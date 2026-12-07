@@ -1,21 +1,29 @@
 import { Component, computed, signal } from '@angular/core';
 import { Invoice } from '../models/invoice.model';
 import { DecimalPipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
+import { DialogModule } from 'primeng/dialog';
+import { ButtonModule } from 'primeng/button';
 import { InvoiceService } from '../data-access/invoice.service';
 import { TopBarComponent } from '../../../layout/top-bar/top-bar';
 
 @Component({
   selector: 'app-invoices-list',
   standalone: true,
-  imports: [DecimalPipe, TopBarComponent],
+  imports: [DecimalPipe, TopBarComponent, DialogModule, ButtonModule],
   templateUrl: './invoices.html',
   styleUrl: './invoices.css',
 })
 export class Invoices {
-  // חיפוש
   search = signal('');
 
-  // נתונים מהשירות
+  // Page-level error shown above the table (load or delete failures).
+  errorMessage = signal<string | null>(null);
+
+  // Invoice awaiting delete confirmation; the dialog is open while it is set.
+  pendingDelete = signal<Invoice | null>(null);
+  isDeleting = signal(false);
+
   private allInvoices = signal<Invoice[]>([]);
 
   /* Filtered invoices — searches across the fields the list endpoint
@@ -26,7 +34,8 @@ export class Invoices {
     if (!term) return this.allInvoices();
     return this.allInvoices().filter((inv) => {
       return (
-        inv.vendor.toLowerCase().includes(term) || inv.invoiceNumber.toLowerCase().includes(term)
+        (inv.vendor ?? '').toLowerCase().includes(term) ||
+        (inv.invoiceNumber ?? '').toLowerCase().includes(term)
       );
     });
   });
@@ -41,7 +50,8 @@ export class Invoices {
   loadInvoices() {
     this.invoiceService.getAll().subscribe({
       next: (data) => this.allInvoices.set(data),
-      error: (err) => console.error('Failed to load invoices', err),
+      error: (err: HttpErrorResponse) =>
+        this.errorMessage.set(this.httpErrorMessage(err, 'טעינת החשבוניות נכשלה.')),
     });
   }
 
@@ -49,10 +59,45 @@ export class Invoices {
     this.search.set(value);
   }
 
-  deleteInvoice(id: number) {
-    this.invoiceService.delete(id).subscribe({
-      next: () => this.loadInvoices(),
-      error: (err) => console.error('Failed to delete invoice', err),
+  requestDelete(invoice: Invoice) {
+    this.pendingDelete.set(invoice);
+  }
+
+  cancelDelete() {
+    if (this.isDeleting()) return;
+    this.pendingDelete.set(null);
+  }
+
+  confirmDelete() {
+    const invoice = this.pendingDelete();
+    if (!invoice || this.isDeleting()) return;
+
+    this.isDeleting.set(true);
+    this.errorMessage.set(null);
+    this.invoiceService.delete(invoice.id).subscribe({
+      next: () => {
+        this.isDeleting.set(false);
+        this.pendingDelete.set(null);
+        this.allInvoices.update((list) => list.filter((inv) => inv.id !== invoice.id));
+      },
+      error: (err: HttpErrorResponse) => {
+        this.isDeleting.set(false);
+        this.pendingDelete.set(null);
+        this.errorMessage.set(this.httpErrorMessage(err, 'מחיקת החשבונית נכשלה.'));
+        // The list may be stale (e.g. already deleted elsewhere), so refresh it.
+        if (err.status === 404) this.loadInvoices();
+      },
     });
+  }
+
+  dismissError() {
+    this.errorMessage.set(null);
+  }
+
+  private httpErrorMessage(err: HttpErrorResponse, action: string): string {
+    if (err.status === 0) return `${action} לא ניתן להתחבר לשרת.`;
+    if (err.status === 404) return `${action} החשבונית לא נמצאה, ייתכן שכבר נמחקה.`;
+    if (err.status === 401 || err.status === 403) return `${action} אין הרשאה לפעולה זו.`;
+    return `${action} נסה שנית.`;
   }
 }

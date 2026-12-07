@@ -1,9 +1,12 @@
 import { Component, ViewChild, ChangeDetectorRef, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { HttpEvent, HttpEventType } from '@angular/common/http';
+import { HttpErrorResponse, HttpEvent, HttpEventType } from '@angular/common/http';
 import { FileUpload } from '../../../shared/components/file-upload/file-upload';
 import { UploadService } from '../data-access/upload.service';
-import { OcrNotificationService } from '../data-access/ocr-notification.service';
+import {
+  OcrNotification,
+  OcrNotificationService,
+} from '../data-access/ocr-notification.service';
 import { Subscription } from 'rxjs';
 import { Router } from '@angular/router';
 import { TopBarComponent } from '../../../layout/top-bar/top-bar';
@@ -35,7 +38,9 @@ export class Upload implements OnInit, OnDestroy {
   isUploading = false;
   validationErrors: string[] = [];
 
-  private signalRSubscription!: Subscription;
+  private signalRSubscription?: Subscription;
+  // Notifications that arrived before their upload's HTTP response, keyed by documentId.
+  private earlyNotifications = new Map<number, OcrNotification>();
 
   constructor(
     private uploadService: UploadService,
@@ -45,33 +50,35 @@ export class Upload implements OnInit, OnDestroy {
   ) {}
 
   ngOnInit() {
-    this.ocrNotification.startConnection();
     this.signalRSubscription = this.ocrNotification.ocrResult$.subscribe((result) => {
-      const statusIndex = this.uploadStatuses.findIndex(
-        (s) => s.documentId === result.data.documentId,
-      );
-
-      if (statusIndex !== -1) {
-        const status = this.uploadStatuses[statusIndex];
-        const statusServer = result.data.status;
-        if (statusServer === 'PendingValidation') {
-          status.status = 'PendingValidation';
-          status.message = 'ה-OCR הושלם. המסמך ממתין לאישורך.';
-          status.canReview = true;
-        } else if (statusServer === 'Failed') {
-          status.status = 'error';
-          status.message = `שגיאת OCR: ${result.data.processingError ?? 'עיבוד נכשל'}`;
-          status.canReview = false;
-        }
-        this.cdr.detectChanges();
+      const status = this.uploadStatuses.find((s) => s.documentId === result.documentId);
+      if (status) {
+        this.applyNotification(status, result);
+      } else {
+        this.earlyNotifications.set(result.documentId, result);
       }
     });
+    // Errors are logged by the service; uploads still work without live updates.
+    this.ocrNotification.startConnection().catch(() => undefined);
   }
 
   ngOnDestroy() {
-    if (this.signalRSubscription) {
-      this.signalRSubscription.unsubscribe();
+    this.signalRSubscription?.unsubscribe();
+    this.earlyNotifications.clear();
+    this.ocrNotification.stopConnection();
+  }
+
+  private applyNotification(status: UploadStatus, result: OcrNotification) {
+    if (result.status === 'PendingValidation') {
+      status.status = 'PendingValidation';
+      status.message = 'ה-OCR הושלם. המסמך ממתין לאישורך.';
+      status.canReview = true;
+    } else if (result.status === 'Failed') {
+      status.status = 'error';
+      status.message = `שגיאת OCR: ${result.processingError ?? 'עיבוד נכשל'}`;
+      status.canReview = false;
     }
+    this.cdr.detectChanges();
   }
 
   onFilesSelected(files: File[]) {
@@ -91,7 +98,7 @@ export class Upload implements OnInit, OnDestroy {
 
   onValidationError(msg: string) {
     this.validationErrors = [...this.validationErrors, msg];
-    // מחיקה אוטומטית אחרי 5 שניות
+    // Auto-dismiss after 5 seconds
     setTimeout(() => {
       this.validationErrors = this.validationErrors.filter((e) => e !== msg);
       this.cdr.detectChanges();
@@ -107,6 +114,10 @@ export class Upload implements OnInit, OnDestroy {
     if (this.files.length === 0) return;
 
     this.isUploading = true;
+
+    // Join the notifications group before uploading, so no OcrFinished is missed.
+    // If the hub is unavailable, upload anyway.
+    await this.ocrNotification.startConnection().catch(() => undefined);
 
     for (let i = 0; i < this.files.length; i++) {
       await this.processFile(this.files[i], i);
@@ -133,23 +144,44 @@ export class Upload implements OnInit, OnDestroy {
             status.progress = Math.round((event.loaded / event.total) * 100);
             this.cdr.detectChanges();
           } else if (event.type === HttpEventType.Response) {
-            status.documentId = event.body.uploadedDocumentId;
+            const documentId: number = event.body.uploadedDocumentId;
+            status.documentId = documentId;
             status.status = 'processing';
             status.progress = 100;
             status.message = 'מעבד נתונים ברקע...';
+
+            // The OCR result may have arrived before this response.
+            const early = this.earlyNotifications.get(documentId);
+            if (early) {
+              this.earlyNotifications.delete(documentId);
+              this.applyNotification(status, early);
+            }
             this.cdr.detectChanges();
             resolve();
           }
         },
         error: (err) => {
-          console.error('Upload Error:', err);
           status.status = 'error';
-          status.message = err?.error?.message ?? 'שגיאה בהעלאת הקובץ. אנא נסה שנית.';
+          status.message = this.uploadErrorMessage(err);
           this.cdr.detectChanges();
           resolve();
         },
       });
     });
+  }
+
+  private uploadErrorMessage(err: HttpErrorResponse): string {
+    if (err.status === 0) return 'לא ניתן להתחבר לשרת. בדוק את החיבור ונסה שנית.';
+    if (err.status === 401) return 'פג תוקף ההתחברות. התחבר מחדש ונסה שנית.';
+    if (err.status === 413) return 'הקובץ גדול מדי. הגודל המרבי הוא 10MB.';
+    if (err.status === 400) {
+      const body = typeof err.error === 'string' ? err.error : '';
+      if (body.startsWith('File type not allowed')) return 'סוג הקובץ אינו נתמך.';
+      if (body.startsWith('File size exceeds')) return 'הקובץ גדול מדי. הגודל המרבי הוא 10MB.';
+      if (body.startsWith('File is empty')) return 'הקובץ ריק.';
+      return 'הקובץ אינו תקין. בדוק אותו ונסה שנית.';
+    }
+    return 'שגיאה בהעלאת הקובץ. אנא נסה שנית.';
   }
 
   openReview(documentId: number | undefined) {
