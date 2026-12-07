@@ -53,6 +53,16 @@ export class OcrNotificationService {
       });
     });
 
+    // Fires when automatic reconnect gives up. Forget this connection so the
+    // next startConnection() opens a fresh one instead of returning a stale promise.
+    // An intentional stopConnection() has already cleared hubConnection.
+    connection.onclose(() => {
+      if (this.hubConnection === connection) {
+        this.hubConnection = null;
+        this.startPromise = null;
+      }
+    });
+
     this.hubConnection = connection;
     this.startPromise = this.stopPromise
       .then(() => connection.start())

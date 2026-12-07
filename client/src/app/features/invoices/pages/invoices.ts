@@ -83,7 +83,11 @@ export class Invoices {
       error: (err: HttpErrorResponse) => {
         this.isDeleting.set(false);
         this.pendingDelete.set(null);
-        this.errorMessage.set(this.httpErrorMessage(err, 'מחיקת החשבונית נכשלה.'));
+        const message =
+          err.status === 404
+            ? 'מחיקת החשבונית נכשלה. החשבונית לא נמצאה, ייתכן שכבר נמחקה.'
+            : this.httpErrorMessage(err, 'מחיקת החשבונית נכשלה.');
+        this.errorMessage.set(message);
         // The list may be stale (e.g. already deleted elsewhere), so refresh it.
         if (err.status === 404) this.loadInvoices();
       },
@@ -96,7 +100,6 @@ export class Invoices {
 
   private httpErrorMessage(err: HttpErrorResponse, action: string): string {
     if (err.status === 0) return `${action} לא ניתן להתחבר לשרת.`;
-    if (err.status === 404) return `${action} החשבונית לא נמצאה, ייתכן שכבר נמחקה.`;
     if (err.status === 401 || err.status === 403) return `${action} אין הרשאה לפעולה זו.`;
     return `${action} נסה שנית.`;
   }
