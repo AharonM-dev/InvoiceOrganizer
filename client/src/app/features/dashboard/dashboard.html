@@ -1,0 +1,178 @@
+<app-top-bar breadcrumb="לוח בקרה" title="סקירה כללית">
+  <div actions class="dash-topbar-actions">
+    <button class="wf-btn wf-btn-ghost" type="button" (click)="exportToExcel()">
+      <i class="pi pi-download"></i>
+      <span>ייצוא</span>
+    </button>
+    <a class="wf-btn wf-btn-primary" routerLink="/upload">
+      <i class="pi pi-plus"></i>
+      <span>חשבונית</span>
+    </a>
+  </div>
+</app-top-bar>
+
+<div class="wf-page dash">
+  @if(state === 'loading'){
+  <!-- Loading -->
+  <div class="dash-state">
+    <i class="pi pi-spin pi-spinner"></i>
+    <span>טוען נתונים…</span>
+  </div>
+  }
+
+  <!-- Error — distinct from the empty/new-user state so a failed load never
+       tells a user with data that they are brand new. -->
+  @if(state === 'error'){
+  <div class="wf-surface dash-empty">
+    <i class="pi pi-exclamation-triangle"></i>
+    <h2>טעינת הנתונים נכשלה</h2>
+    <p>אירעה שגיאה בעת טעינת נתוני לוח הבקרה. בדוק את החיבור לשרת ונסה שוב.</p>
+    <button type="button" class="wf-btn wf-btn-primary" (click)="loadDashboardData()">
+      <i class="pi pi-refresh"></i>
+      <span>נסה שוב</span>
+    </button>
+  </div>
+  }
+
+  <!-- Empty — only after a successful load with zero invoices (real new user) -->
+  @if(state === 'empty'){
+  <div class="wf-surface dash-empty">
+    <i class="pi pi-receipt"></i>
+    <h2>ברוך הבא למערכת</h2>
+    <p>עדיין לא העלית חשבוניות. הוסף חשבונית ראשונה כדי שנוכל להתחיל לנתח עבורך את הנתונים.</p>
+    <a routerLink="/upload" class="wf-btn wf-btn-primary">
+      <i class="pi pi-cloud-upload"></i>
+      <span>העלאת חשבונית ראשונה</span>
+    </a>
+  </div>
+  }
+
+  @if(state === 'ready'){
+  <ng-container>
+    
+    <!-- KPI strip — scoped to the current calendar month. The invoice-list
+         KPIs are filtered client-side; the leading category comes from the
+         month-scoped by-category summary. -->
+    @if(!monthHasActivity){
+    <p class="dash-kpi-note">
+      אין עדיין פעילות בחודש הנוכחי — הגרף והחשבוניות האחרונות עדיין מציגים פעילות קודמת.
+    </p>
+    }
+    <div class="dash-kpi-row">
+      <div class="wf-surface dash-kpi">
+        <span class="wf-mono">סה"כ הוצאות החודש</span>
+        <div class="dash-kpi-value wf-num">{{ monthTotal | currency:'ILS':'symbol':'1.0-0' }}</div>
+        <span class="wf-tag wf-tag-accent">{{ currentMonthLabel }}</span>
+      </div>
+      <div class="wf-surface dash-kpi">
+        <span class="wf-mono">חשבוניות החודש</span>
+        <div class="dash-kpi-value wf-num">{{ monthInvoiceCount }}</div>
+        <span class="wf-tag">התקבלו החודש</span>
+      </div>
+      <div class="wf-surface dash-kpi">
+        <span class="wf-mono">ספקים פעילים החודש</span>
+        <div class="dash-kpi-value wf-num">{{ monthSupplierCount }}</div>
+        <span class="wf-tag">פעילים החודש</span>
+      </div>
+      <div class="wf-surface dash-kpi">
+        <span class="wf-mono">קטגוריה מובילה החודש</span>
+        <div class="dash-kpi-value dash-kpi-value-text">{{ topCategoryName || '—' }}</div>
+        @if(topCategoryName){
+        <span class="wf-tag wf-tag-accent">
+          {{ topCategoryTotal | currency:'ILS':'symbol':'1.0-0' }}
+        </span>
+        }
+        @if(!topCategoryName){
+        <span class="wf-tag">אין נתונים החודש</span>
+        }
+      </div>
+    </div>
+
+    <!-- Main grid: trend + donut -->
+    <div class="dash-grid">
+      <section class="wf-surface dash-chart-card">
+        <header class="dash-card-head">
+          <div>
+            <h3 class="dash-card-title">מגמת הוצאות</h3>
+            <p class="dash-card-sub">מבט מהיר — שישה חודשים אחרונים</p>
+          </div>
+          <a routerLink="/reports" class="dash-card-link">לדוחות מפורטים ←</a>
+        </header>
+        <div class="dash-chart-body">
+          <app-trend-chart [data]="expenseTrendChart" [options]="expenseTrendOptions" height="240px"></app-trend-chart>
+        </div>
+        @if(!trendHasRecentActivity){
+        <p class="dash-chart-note">
+          אין פעילות בששת החודשים האחרונים — החשבוניות הקיימות מתוארכות לתקופה מוקדמת יותר.
+        </p>
+        }
+      </section>
+
+      <section class="wf-surface dash-donut-card">
+        <header>
+          <h3 class="dash-card-title">התפלגות קטגוריות</h3>
+          <p class="dash-card-sub">לפי פריטי חשבונית — החודש הנוכחי</p>
+        </header>
+        @if(!categoryEmpty){
+        <ng-container>
+          <div class="dash-donut-body">
+            <app-category-chart [data]="categoryChart" [options]="categoryOptions" height="180px"></app-category-chart>
+          </div>
+          @if(categoryChart?.labels?.length){
+          <ul class="dash-legend">
+            @for (label of categoryChart.labels; track $index) {
+            <li>
+              <span class="dash-legend-dot" [style.background]="categoryChart.datasets[0].backgroundColor[$index]"></span>
+              <span class="dash-legend-label">{{ label }}</span>
+              <span class="dash-legend-amount wf-num">
+                {{ categoryChart.datasets[0].data[$index] | currency:'ILS':'symbol':'1.0-0' }}
+              </span>
+            </li>
+            }
+          </ul>
+          }
+        </ng-container>
+        }
+
+        @if(categoryEmpty){
+        <div class="dash-donut-empty">
+          <i class="pi pi-tags"></i>
+          <p>אין פריטים מקוטלגים בחשבוניות החודש. הוסף קטגוריות לפריטים כדי לראות את ההתפלגות.</p>
+        </div>
+        }
+      </section>
+    </div>
+
+    <!-- Recent invoices — only fields the list endpoint returns -->
+    <section class="wf-surface dash-table-card">
+      <header class="dash-card-head dash-table-head">
+        <h3 class="dash-card-title">חשבוניות אחרונות</h3>
+        <a routerLink="/invoices" class="dash-table-link">צפייה בכל החשבוניות ←</a>
+      </header>
+      <p-table [value]="expenses" [rows]="5" [paginator]="false" responsiveLayout="scroll">
+        <ng-template pTemplate="header">
+          <tr>
+            <th>ספק</th>
+            <th>תאריך</th>
+            <th>סכום</th>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="body" let-expense>
+          <tr>
+            <td>
+              <div class="dash-vendor">
+                <p-avatar icon="pi pi-building" shape="circle"></p-avatar>
+                <span>{{ expense.vendor || '—' }}</span>
+              </div>
+            </td>
+            <td class="wf-num">{{ expense.date | date:'dd/MM/yyyy' }}</td>
+            <td class="wf-num dash-amount">{{ expense.amount | currency:'ILS':'symbol':'1.0-0' }}</td>
+          </tr>
+        </ng-template>
+      </p-table>
+    </section>
+
+  </ng-container>
+  }
+
+</div>

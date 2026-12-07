@@ -1,0 +1,104 @@
+<app-top-bar breadcrumb="העלאה" title="העלאת חשבוניות">
+  <div actions class="up-topbar-actions">
+    <button class="wf-btn wf-btn-ghost" type="button">היסטוריית העלאות</button>
+  </div>
+</app-top-bar>
+
+<div class="wf-page up">
+
+  <!-- Dropzone -->
+  <app-file-upload
+    (filesSelected)="onFilesSelected($event)"
+    (validationError)="onValidationError($event)"
+  ></app-file-upload>
+
+  <!-- Validation errors -->
+  <div *ngIf="validationErrors.length > 0" class="up-errors">
+    <div *ngFor="let err of validationErrors; let i = index" class="up-error">
+      <i class="pi pi-exclamation-circle"></i>
+      <span class="up-error-text">{{ err }}</span>
+      <button type="button" class="up-error-close" (click)="dismissError(i)" aria-label="סגור">
+        <i class="pi pi-times"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- Upload action -->
+  <div class="up-action">
+    <button
+      type="button"
+      class="wf-btn wf-btn-primary"
+      (click)="onUpload()"
+      [disabled]="files.length === 0 || isUploading"
+    >
+      <i *ngIf="isUploading" class="pi pi-spin pi-spinner"></i>
+      <i *ngIf="!isUploading" class="pi pi-cloud-upload"></i>
+      <span *ngIf="!isUploading">
+        {{ files.length > 0 ? 'העלה ' + files.length + (files.length === 1 ? ' קובץ' : ' קבצים') : 'העלה' }}
+      </span>
+      <span *ngIf="isUploading">מעלה…</span>
+    </button>
+  </div>
+
+  <!-- Status list -->
+  <section *ngIf="uploadStatuses.length > 0" class="up-statuses">
+    <header class="up-statuses-head">
+      <h2>סטטוס עיבוד · {{ uploadStatuses.length }} {{ uploadStatuses.length === 1 ? 'קובץ' : 'קבצים' }}</h2>
+    </header>
+
+    <div class="wf-surface up-status-list">
+      <div *ngFor="let item of uploadStatuses; let last = last"
+           class="up-status-row"
+           [class.is-last]="last">
+        <div class="up-status-glyph" [class.is-pdf]="item.fileIconColor === 'fu-icon-pdf'"
+                                     [class.is-image]="item.fileIconColor === 'fu-icon-image'">
+          <i class="pi" [ngClass]="item.fileIcon"></i>
+        </div>
+
+        <div class="up-status-body">
+          <div class="up-status-row-head">
+            <span class="up-status-name" [title]="item.fileName">{{ item.fileName }}</span>
+            <span class="wf-tag" [ngClass]="getStatusClasses(item.status)">
+              <i *ngIf="item.status === 'processing' || item.status === 'uploading'" class="pi pi-spin pi-spinner up-tag-icon"></i>
+              <i *ngIf="item.status === 'completed'" class="pi pi-check up-tag-icon"></i>
+              <i *ngIf="item.status === 'error'" class="pi pi-times up-tag-icon"></i>
+              <i *ngIf="item.status === 'PendingValidation'" class="pi pi-clock up-tag-icon"></i>
+              <span>{{ getStatusLabel(item.status) }}</span>
+            </span>
+          </div>
+
+          <div class="up-progress">
+            <div class="up-progress-bar">
+              <div class="up-progress-fill"
+                   [class.is-success]="item.status === 'completed'"
+                   [class.is-error]="item.status === 'error'"
+                   [style.width.%]="item.status === 'completed' ? 100 : (item.status === 'error' ? 100 : item.progress)"></div>
+            </div>
+            <div class="up-progress-meta">
+              <span class="up-progress-msg">
+                {{ item.status === 'completed' ? 'הסתיים · מוכן לסקירה'
+                  : item.status === 'PendingValidation' ? (item.message || 'ה-OCR הושלם. ממתין לאישור.')
+                  : item.status === 'processing' ? 'מזהה שדות באמצעות OCR…'
+                  : item.status === 'uploading' ? 'מעלה לשרת…'
+                  : item.status === 'error' ? (item.message || 'שגיאה')
+                  : 'ממתין' }}
+              </span>
+              <span class="wf-mono">{{ item.status === 'completed' ? 100 : (item.status === 'error' ? '!' : item.progress) }}{{ item.status !== 'error' ? '%' : '' }}</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="up-status-actions">
+          <button *ngIf="item.canReview && item.documentId"
+                  type="button"
+                  class="wf-btn wf-btn-ghost"
+                  (click)="openReview(item.documentId)">
+            <i class="pi pi-search"></i>
+            <span>סקור</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div>
