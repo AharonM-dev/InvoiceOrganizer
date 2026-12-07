@@ -1,8 +1,6 @@
 using API.Data;
 using API.DTOs;
-using API.Entities;
 using API.Extensions;
-using API.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -11,15 +9,14 @@ using System.ComponentModel.DataAnnotations;
 
 namespace API.Controllers;
 
+// Invoices are created only through the OCR review flow (OcrController).
+// Date-range contract: every `from`/`to` (and `fromDate`/`toDate`) bound is inclusive.
+// InvoiceDate is a DateOnly, so `to = today` includes every invoice dated today.
 [Authorize]
 [ApiController]
 [Route("api/[controller]")]
-public class InvoicesController(AppDbContext db,
-CategoryAuthorization categoryAuthorization) : ControllerBase
+public class InvoicesController(AppDbContext db) : ControllerBase
 {
-    private readonly AppDbContext db = db;
-    private readonly CategoryAuthorization categoryAuthorization = categoryAuthorization;
-
     [HttpGet]
     public async Task<ActionResult<IEnumerable<InvoiceListDto>>> Get(
         [FromQuery] int? supplierId,
@@ -28,9 +25,8 @@ CategoryAuthorization categoryAuthorization) : ControllerBase
     )
     {
         var userId = User.GetUserId();
-        var q = db.Invoices.AsNoTracking().Include(i => i.Supplier)
-            .Where(i => i.UserId == userId)
-            .AsQueryable();
+        var q = db.Invoices.AsNoTracking()
+            .Where(i => i.UserId == userId);
 
         if (supplierId.HasValue)
             q = q.Where(i => i.SupplierId == supplierId.Value);
@@ -57,107 +53,45 @@ CategoryAuthorization categoryAuthorization) : ControllerBase
     }
 
     [HttpGet("exists")]
-public async Task<ActionResult<bool>> HasAnyInvoices()
-{
-    var userId = User.GetUserId();
+    public async Task<ActionResult<bool>> HasAnyInvoices()
+    {
+        var userId = User.GetUserId();
 
-    var exists = await db.Invoices
-        .AsNoTracking()
-        .AnyAsync(i => i.UserId == userId);
+        var exists = await db.Invoices
+            .AsNoTracking()
+            .AnyAsync(i => i.UserId == userId);
 
-    return Ok(exists);
-}
+        return Ok(exists);
+    }
 
     [HttpGet("{id:int}")]
-    public async Task<ActionResult<Invoice>> GetOne(int id)
+    public async Task<ActionResult<InvoiceDetailDto>> GetOne(int id)
     {
         var userId = User.GetUserId();
         var invoice = await db.Invoices
             .AsNoTracking()
-        .Where(i => i.Id == id && i.UserId == userId)
-        .Select(i => new InvoiceDetailDto
-        {
-            Id = i.Id,
-            InvoiceNumber = i.InvoiceNumber,
-            InvoiceDate = i.InvoiceDate,
-            Total = i.Total,
-            SupplierId = i.SupplierId,
-            SupplierName = i.Supplier != null ? i.Supplier.Name : null,
-            FilePath = i.FilePath,
-            Items = i.Items.Select(item => new InvoiceItemDetailDto
+            .Where(i => i.Id == id && i.UserId == userId)
+            .Select(i => new InvoiceDetailDto
             {
-                Id = item.Id,
-                Name = item.Name,
-                Price = item.Price,
-                Quantity = item.Quantity,
-                CategoryId = item.CategoryId
-            }).ToList()
-        })
-        .FirstOrDefaultAsync();
+                Id = i.Id,
+                InvoiceNumber = i.InvoiceNumber,
+                InvoiceDate = i.InvoiceDate,
+                Total = i.Total,
+                SupplierId = i.SupplierId,
+                SupplierName = i.Supplier != null ? i.Supplier.Name : null,
+                FilePath = i.FilePath,
+                Items = i.Items.Select(item => new InvoiceItemDetailDto
+                {
+                    Id = item.Id,
+                    Name = item.Name,
+                    Price = item.Price,
+                    Quantity = item.Quantity,
+                    CategoryId = item.CategoryId
+                }).ToList()
+            })
+            .FirstOrDefaultAsync();
 
         return invoice is null ? NotFound() : Ok(invoice);
-    }
-
-    [HttpPost]
-    public async Task<ActionResult<Invoice>> Create(Invoice dto)
-    {
-        var userId = User.GetUserId();
-
-        dto.Items ??= new List<InvoiceItem>();
-        dto.Id = 0;
-        dto.UserId = userId;
-
-        foreach (var item in dto.Items)
-            item.Id = 0;
-
-        var categoryIds = dto.Items.Select(i => i.CategoryId);
-
-        var forbidden = await categoryAuthorization
-        .GetForbiddenCategoryIdsAsync(userId, categoryIds);
-        if (forbidden.Any())
-            return BadRequest(new { message = $"Categories not accessible: {string.Join(", ", forbidden)}" });
-
-        dto.ReCalculateTotal();
-
-        db.Invoices.Add(dto);
-        await db.SaveChangesAsync();
-
-        return CreatedAtAction(nameof(GetOne), new { id = dto.Id }, dto);
-    }
-
-    [HttpPut("{id:int}")]
-    public async Task<IActionResult> Update(int id, Invoice dto)
-    {
-        var userId = User.GetUserId();
-        if (id != dto.Id)
-            return BadRequest("Id in URL does not match Id in body");
-
-        var invoice = await db.Invoices
-            .Include(i => i.Items)
-            .FirstOrDefaultAsync(i => i.Id == id && i.UserId == userId);
-
-        if (invoice is null)
-            return NotFound();
-
-        var incomingItems = dto.Items ?? new List<InvoiceItem>();
-        var categoryIds = incomingItems.Select(i => i.CategoryId);
-
-        var forbidden = await categoryAuthorization
-        .GetForbiddenCategoryIdsAsync(userId, categoryIds);
-        if (forbidden.Any())
-            return BadRequest(new { message = $"Categories not accessible: {string.Join(", ", forbidden)}" });
-
-
-        invoice.InvoiceNumber = dto.InvoiceNumber;
-        invoice.InvoiceDate = dto.InvoiceDate;
-        invoice.FilePath = dto.FilePath;
-        invoice.SupplierId = dto.SupplierId;
-
-        ReplaceInvoiceItems(invoice, dto.Items);
-
-
-        await db.SaveChangesAsync();
-        return NoContent();
     }
 
     [HttpDelete("{id:int}")]
@@ -182,27 +116,28 @@ public async Task<ActionResult<bool>> HasAnyInvoices()
     )
     {
         var userId = User.GetUserId();
+        var today = DateOnly.FromDateTime(DateTime.Today);
 
-        DateOnly start, end;
+        // `first` and `last` are both inclusive.
+        DateOnly first, last;
         if (year.HasValue)
         {
-            start = new DateOnly(year.Value, 1, 1);
-            end = start.AddYears(1);
+            first = new DateOnly(year.Value, 1, 1);
+            last = new DateOnly(year.Value, 12, 31);
         }
         else if (from.HasValue || to.HasValue)
         {
-            var today = DateOnly.FromDateTime(DateTime.Today);
-            start = from ?? new DateOnly(today.Year, 1, 1);
-            end = to ?? today.AddDays(1);
+            first = from ?? new DateOnly(today.Year, 1, 1);
+            last = to ?? today;
         }
         else
         {
-            var today = DateOnly.FromDateTime(DateTime.Today);
-            start = new DateOnly(today.Year, 1, 1);
-            end = start.AddYears(1);
+            first = new DateOnly(today.Year, 1, 1);
+            last = new DateOnly(today.Year, 12, 31);
         }
 
-        var q = db.Invoices.AsNoTracking().Where(i => i.InvoiceDate >= start && i.InvoiceDate < end && i.UserId == userId);
+        var q = db.Invoices.AsNoTracking()
+            .Where(i => i.UserId == userId && i.InvoiceDate >= first && i.InvoiceDate <= last);
         if (supplierId.HasValue)
             q = q.Where(i => i.SupplierId == supplierId.Value);
         var data = await q
@@ -233,7 +168,7 @@ public async Task<ActionResult<bool>> HasAnyInvoices()
         if (from.HasValue)
             q = q.Where(i => i.InvoiceDate >= from.Value);
         if (to.HasValue)
-            q = q.Where(i => i.InvoiceDate < to.Value);
+            q = q.Where(i => i.InvoiceDate <= to.Value);
 
         var data = await q
             .GroupBy(i => i.InvoiceDate)
@@ -262,13 +197,13 @@ public async Task<ActionResult<bool>> HasAnyInvoices()
         if (from.HasValue)
             q = q.Where(i => i.InvoiceDate >= from.Value);
         if (to.HasValue)
-            q = q.Where(i => i.InvoiceDate < to.Value);
-
+            q = q.Where(i => i.InvoiceDate <= to.Value);
 
         var rows = await q
             .Select(i => new { i.InvoiceDate, i.Total })
             .ToListAsync();
 
+        // Weeks start on Sunday. Grouped in memory so the week-start expression needs no SQL translation.
         var data = rows
             .GroupBy(r => r.InvoiceDate.AddDays(-(int)r.InvoiceDate.DayOfWeek))
             .Select(g => new WeekSummaryDto
@@ -293,7 +228,6 @@ public async Task<ActionResult<bool>> HasAnyInvoices()
         var end = start.AddMonths(1);
 
         var q = db.Invoices.AsNoTracking()
-            .Include(i => i.Supplier)
             .Where(i => i.InvoiceDate >= start && i.InvoiceDate < end && i.UserId == userId);
         var data = await q
             .GroupBy(i => new { i.SupplierId, SupplierName = i.Supplier != null ? i.Supplier.Name : null })
@@ -309,7 +243,6 @@ public async Task<ActionResult<bool>> HasAnyInvoices()
             .OrderByDescending(ss => ss.Total)
             .ToList();
         return Ok(data);
-
     }
 
     [HttpGet("summary/by-category")]
@@ -323,21 +256,22 @@ public async Task<ActionResult<bool>> HasAnyInvoices()
     {
         var userId = User.GetUserId();
 
-        DateOnly? start = null, end = null;
+        // `first` and `last` are both inclusive.
+        DateOnly? first = null, last = null;
         if (year.HasValue && month.HasValue)
         {
-            start = new DateOnly(year.Value, month.Value, 1);
-            end = start.Value.AddMonths(1);
+            first = new DateOnly(year.Value, month.Value, 1);
+            last = first.Value.AddMonths(1).AddDays(-1);
         }
         else if (year.HasValue)
         {
-            start = new DateOnly(year.Value, 1, 1);
-            end = start.Value.AddYears(1);
+            first = new DateOnly(year.Value, 1, 1);
+            last = new DateOnly(year.Value, 12, 31);
         }
-        else if (from.HasValue || to.HasValue)
+        else
         {
-            if (from.HasValue) start = from.Value;
-            if (to.HasValue) end = to.Value;
+            first = from;
+            last = to;
         }
 
         var q = db.InvoiceItems.AsNoTracking()
@@ -346,10 +280,10 @@ public async Task<ActionResult<bool>> HasAnyInvoices()
         if (supplierId.HasValue)
             q = q.Where(ii => ii.Invoice.SupplierId == supplierId.Value);
 
-        if (start.HasValue)
-            q = q.Where(ii => ii.Invoice.InvoiceDate >= start.Value);
-        if (end.HasValue)
-            q = q.Where(ii => ii.Invoice.InvoiceDate < end.Value);
+        if (first.HasValue)
+            q = q.Where(ii => ii.Invoice.InvoiceDate >= first.Value);
+        if (last.HasValue)
+            q = q.Where(ii => ii.Invoice.InvoiceDate <= last.Value);
 
         var data = await q
             .GroupBy(ii => new { ii.CategoryId, CategoryName = ii.Category.Name })
@@ -376,12 +310,13 @@ public async Task<ActionResult<bool>> HasAnyInvoices()
     {
         var userId = User.GetUserId();
         var today = DateOnly.FromDateTime(DateTime.Today);
-        var defaultStart = new DateOnly(today.Year - 4, 1, 1);
 
-        var start = from ?? defaultStart;
-        var end = to ?? start.AddYears(5);
+        // Default window: the current year and the four before it. Both bounds are inclusive.
+        var first = from ?? new DateOnly(today.Year - 4, 1, 1);
+        var last = to ?? first.AddYears(5).AddDays(-1);
+
         var q = db.Invoices.AsNoTracking()
-            .Where(i => i.InvoiceDate >= start && i.InvoiceDate < end && i.UserId == userId);
+            .Where(i => i.UserId == userId && i.InvoiceDate >= first && i.InvoiceDate <= last);
         var data = await q
             .GroupBy(i => i.InvoiceDate.Year)
             .Select(g => new YearSummaryDto
@@ -389,30 +324,9 @@ public async Task<ActionResult<bool>> HasAnyInvoices()
                 Year = g.Key,
                 Count = g.Count(),
                 Total = g.Sum(x => x.Total)
-            }
-            )
+            })
             .OrderBy(x => x.Year)
             .ToListAsync();
         return Ok(data);
     }
-    private static void ReplaceInvoiceItems(Invoice invoice, IEnumerable<InvoiceItem>? items)
-    {
-        invoice.Items.Clear();
-        if (items is not null)
-        {
-            foreach (var item in items)
-            {
-                invoice.Items.Add(new InvoiceItem
-                {
-                    Name = item.Name,
-                    Price = item.Price,
-                    Quantity = item.Quantity,
-                    CategoryId = item.CategoryId
-                });
-            }
-        }
-        invoice.ReCalculateTotal();
-    }
 }
-
-
