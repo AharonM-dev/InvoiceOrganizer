@@ -31,7 +31,8 @@ export class ExportService {
         key: col.key,
         width: col.width ?? 20,
       }));
-      worksheet.addRow(1).font = { bold: true };
+      // Row 1 is the header row created by `columns`; bold it in place.
+      worksheet.getRow(1).font = { bold: true };
       worksheet.addRows(sheet.rows);
     });
 

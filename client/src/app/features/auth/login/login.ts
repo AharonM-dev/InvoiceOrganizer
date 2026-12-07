@@ -1,8 +1,9 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { AuthService } from '../../../core/auth/auth.service';
+import { authErrorMessage } from '../auth-error-message';
 
 @Component({
   selector: 'app-login',
@@ -16,7 +17,8 @@ export class LoginComponent {
   private fb = inject(FormBuilder);
   private authService = inject(AuthService);
 
-  errorMessage: string | null = null;
+  // Signal so the template updates from async callbacks (the app is zoneless).
+  errorMessage = signal<string | null>(null);
 
   loggingForm = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
@@ -25,21 +27,14 @@ export class LoginComponent {
 
   onSubmit() {
     if (this.loggingForm.valid) {
-      this.errorMessage = null;
+      this.errorMessage.set(null);
       const { email, password } = this.loggingForm.value;
       this.authService.login(email!, password!).subscribe({
         next: () => {
           this.router.navigate(['/dashboard']);
         },
         error: (error) => {
-          // Handle different error types
-          if (error.status === 401) {
-            this.errorMessage = 'אימייל או סיסמה שגויים';
-          } else if (error.status === 400) {
-            this.errorMessage = error.error || 'נתונים לא תקינים';
-          } else {
-            this.errorMessage = 'אירעה שגיאה בהתחברות. נסה שנית';
-          }
+          this.errorMessage.set(authErrorMessage(error, 'login'));
         },
       });
     }
