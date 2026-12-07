@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { ExtractedData } from '../../invoices/models/invoice.model';
+import { ExtractedData, SaveDraftResult } from '../../invoices/models/invoice.model';
 import { environment } from '../../../../environments/environment';
 
 @Injectable({
@@ -15,7 +15,9 @@ export class OCRService {
   getDraft(documentId: number): Observable<ExtractedData> {
     return this.http.get<ExtractedData>(`${this.apiUrl}/draft/${documentId}`);
   }
-  validate(data: ExtractedData): Observable<any> {
-    return this.http.post<any>(`${this.apiUrl}/validate`, data);
+
+  /** Saves the reviewed draft. Fails with a ProblemDetails body (400 / 404 / 409). */
+  validate(data: ExtractedData): Observable<SaveDraftResult> {
+    return this.http.post<SaveDraftResult>(`${this.apiUrl}/validate`, data);
   }
 }

@@ -3,11 +3,12 @@ using API.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
 using System.Text;
-using API.Services.DocumentAI;
+using API.Services.Extraction;
 using API.Hubs;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Diagnostics;
 using System.Security.Authentication;
+using Microsoft.AspNetCore.Mvc;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,11 +17,8 @@ builder.Services.AddDbContext<AppDbContext>(opt =>
     opt.UseSqlite(builder.Configuration.GetConnectionString("DefaultConnection"));
 });
 
-builder.Services.Configure<AzureDocumentIntelligenceOptions>(
-    builder.Configuration.GetSection("Azure:DocumentIntelligence"));
-
-builder.Services.AddScoped<IInvoiceOcrService, AzureDocumentIntelligenceInvoiceParser>();
-builder.Services.AddScoped<IOcrEngine, OcrEngine>();
+// Invoice extraction provider: Extraction:Provider = Fake (default) | Gemini.
+builder.Services.AddInvoiceExtraction(builder.Configuration);
 
 builder.Services.AddScoped<CategoryAuthorization>();
 builder.Services.AddScoped<SupplierResolver>();
@@ -31,7 +29,9 @@ builder.Services.AddSingleton<IBackgroundTaskQueue>(ctx => new BackgroundTaskQue
 builder.Services.AddSingleton<OcrWorker>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<OcrWorker>());
 
-builder.Services.AddControllers();
+// Malformed JSON yields a generic "The input was not valid." instead of serializer internals.
+builder.Services.AddControllers()
+    .AddJsonOptions(o => o.AllowInputFormatterExceptionMessages = false);
 builder.Services.AddSignalR();
 
 builder.Services.AddEndpointsApiExplorer();
@@ -87,25 +87,25 @@ app.UseExceptionHandler(errorApp =>
 {
     errorApp.Run(async context =>
     {
-        var exceptionFeature = context.Features.Get<IExceptionHandlerFeature>();
-        var exception = exceptionFeature?.Error;
-        
-        context.Response.ContentType = "application/json";
+        var exception = context.Features.Get<IExceptionHandlerFeature>()?.Error;
 
-        if (exception is AuthenticationException)
-        {
-            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
-            await context.Response.WriteAsJsonAsync(new
+        // Never expose exception details to the client; they are logged by the middleware.
+        var problem = exception is AuthenticationException or UnauthorizedAccessException
+            ? new ProblemDetails
             {
-                message = "Unauthorized"
-            });
-            return;
-        }
-        context.Response.StatusCode = StatusCodes.Status500InternalServerError;
-        await context.Response.WriteAsJsonAsync(new
-        {
-            message = "An unexpected error occurred."
-        });
+                Status = StatusCodes.Status401Unauthorized,
+                Title = "Unauthorized",
+                Detail = "נדרשת התחברות מחדש."
+            }
+            : new ProblemDetails
+            {
+                Status = StatusCodes.Status500InternalServerError,
+                Title = "An unexpected error occurred.",
+                Detail = "אירעה שגיאה לא צפויה. נסה שוב מאוחר יותר."
+            };
+
+        context.Response.StatusCode = problem.Status!.Value;
+        await context.Response.WriteAsJsonAsync(problem, options: null, contentType: "application/problem+json");
     });
 });
 
@@ -118,6 +118,5 @@ app.UseAuthorization();
 
 app.MapControllers();
 app.MapHub<OcrHub>("/hubs/ocr");
-
 
 app.Run();
