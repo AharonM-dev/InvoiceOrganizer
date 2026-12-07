@@ -1,0 +1,33 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          {
+            "text": "{\n  \"invoiceNumber\": \"INV-2026-00417\",\n  \"invoiceDate\": \"2026-11-24\",\n  \"supplierName\": \"מאפיית הדוגמה בע\\\"מ\",\n  \"supplierTaxId\": \"123456782\",\n  \"currency\": \"ILS\",\n  \"items\": [\n    {\n      \"name\": \"לחם מחמצת\",\n      \"quantity\": 2,\n      \"unitPrice\": 17.5,\n      \"lineTotal\": 35.0\n    },\n    {\n      \"name\": \"גבינה צהובה, ק\\\"ג\",\n      \"quantity\": 0.75,\n      \"unitPrice\": 64.0,\n      \"lineTotal\": 48.0\n    },\n    {\n      \"name\": \"קפה טחון 250 גרם\",\n      \"quantity\": 3,\n      \"unitPrice\": 24.9,\n      \"lineTotal\": 74.7\n    }\n  ],\n  \"subtotal\": 157.7,\n  \"vatAmount\": 28.39,\n  \"total\": 186.09\n}"
+          }
+        ],
+        "role": "model"
+      },
+      "finishReason": "STOP",
+      "index": 0
+    }
+  ],
+  "usageMetadata": {
+    "promptTokenCount": 1873,
+    "candidatesTokenCount": 214,
+    "totalTokenCount": 2087,
+    "promptTokensDetails": [
+      {
+        "modality": "TEXT",
+        "tokenCount": 325
+      },
+      {
+        "modality": "DOCUMENT",
+        "tokenCount": 1548
+      }
+    ]
+  },
+  "modelVersion": "gemini-3.8-flash",
+  "responseId": "fictitious-response-0001"
+}

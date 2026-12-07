@@ -3,7 +3,7 @@
     <button class="wf-btn wf-btn-ghost" type="button">דחה</button>
     <button class="wf-btn wf-btn-primary" type="button"
             (click)="save()"
-            [disabled]="!selectedSupplierId || isSaving">
+            [disabled]="!selectedSupplierId || isSaving || isLocked">
       <i *ngIf="isSaving" class="pi pi-spin pi-spinner"></i>
       <i *ngIf="!isSaving" class="pi pi-check"></i>
       <span>{{ isSaving ? 'שומר…' : 'אשר ושמור' }}</span>
@@ -31,7 +31,7 @@
       <!-- Document preview (skeleton placeholder) -->
       <section class="wf-surface rv-preview">
         <header class="rv-preview-head">
-          <span class="wf-mono">tasher_isatrent_aug.pdf · עמוד 1/1</span>
+          <span class="wf-mono">מסמך #{{ documentId }}</span>
           <div class="rv-zoom">
             <span>−</span><span>100%</span><span>+</span>
           </div>
@@ -75,6 +75,17 @@
         </header>
         <p class="rv-fields-sub">בדוק את הנתונים שחולצו ואשר לפני שמירה.</p>
 
+        <!-- Non-blocking findings from server-side validation of the extraction -->
+        <div *ngIf="draft.warnings.length" class="rv-warnings" role="status">
+          <div class="rv-warnings-head">
+            <i class="pi pi-exclamation-triangle"></i>
+            <span>{{ draft.warnings.length === 1 ? 'נמצאה בעיה אחת שכדאי לבדוק' : 'נמצאו ' + draft.warnings.length + ' בעיות שכדאי לבדוק' }}</span>
+          </div>
+          <ul class="rv-warnings-list">
+            <li *ngFor="let warning of draft.warnings">{{ warning }}</li>
+          </ul>
+        </div>
+
         <!-- Invoice meta -->
         <div class="rv-row-grid">
           <div class="rv-row">
@@ -82,8 +93,6 @@
             <input type="text" class="rv-value wf-num rv-input"
                    [class.rv-input-error]="getFieldError('InvoiceNumber')"
                    [(ngModel)]="draft.invoiceNumber"
-                   inputmode="numeric"
-                   pattern="[0-9]*"
                    placeholder="הכנס מספר חשבונית" />
             <span *ngIf="getFieldError('InvoiceNumber')" class="rv-field-error">
               <i class="pi pi-exclamation-circle"></i>
@@ -93,7 +102,12 @@
           <div class="rv-row">
             <label class="wf-mono">תאריך</label>
             <input type="date" class="rv-value wf-num rv-input"
+                   [class.rv-input-error]="getFieldError('InvoiceDate')"
                    [(ngModel)]="draft.invoiceDate" />
+            <span *ngIf="getFieldError('InvoiceDate')" class="rv-field-error">
+              <i class="pi pi-exclamation-circle"></i>
+              {{ getFieldError('InvoiceDate') }}
+            </span>
           </div>
         </div>
 
@@ -101,10 +115,10 @@
         <div class="rv-section">
           <label class="wf-mono">ספק</label>
 
-          <div *ngIf="ocrSupplierHint" class="rv-hint">
+          <div *ngIf="extractedSupplierHint" class="rv-hint">
             <i class="pi pi-android"></i>
-            OCR זיהה:
-            <span class="rv-hint-strong">{{ ocrSupplierHint }}</span>
+            זוהה במסמך:
+            <span class="rv-hint-strong">{{ extractedSupplierHint }}</span>
           </div>
 
           <div class="rv-pick">
@@ -135,15 +149,37 @@
           </div>
         </div>
 
-        <!-- Items -->
+        <!-- Items: unit price × quantity = line total; the saved total is the sum of the lines -->
         <div *ngIf="draft.items.length" class="rv-section">
           <label class="wf-mono">פריטים</label>
           <div class="rv-items">
             <div *ngFor="let item of draft.items; let i = index" class="rv-item">
               <div class="rv-item-info">
-                <span class="rv-item-name">{{ item.name || 'פריט ללא שם' }}</span>
-                <span class="rv-item-detail wf-num">
-                  {{ item.quantity }} יח׳ × ₪{{ item.price | number:'1.2-2' }}
+                <input type="text" class="rv-item-name rv-item-name-input"
+                       [(ngModel)]="item.name"
+                       placeholder="שם פריט"
+                       aria-label="שם פריט" />
+                <div class="rv-item-amounts wf-num">
+                  <label class="rv-amount">
+                    <span>מחיר ליחידה</span>
+                    <input type="number" class="rv-value rv-input rv-input-sm" step="0.01"
+                           [(ngModel)]="item.unitPrice" />
+                  </label>
+                  <span class="rv-op">×</span>
+                  <label class="rv-amount">
+                    <span>כמות</span>
+                    <input type="number" class="rv-value rv-input rv-input-sm rv-input-qty" step="1" min="1"
+                           [(ngModel)]="item.quantity" />
+                  </label>
+                  <span class="rv-op">=</span>
+                  <div class="rv-amount">
+                    <span>סכום שורה</span>
+                    <strong class="rv-line-total">{{ lineTotal(item) | currency: currencyCode : 'symbol-narrow' : '1.2-2' }}</strong>
+                  </div>
+                </div>
+                <span *ngIf="printedLineDiffers(item)" class="rv-item-detail rv-item-mismatch">
+                  <i class="pi pi-info-circle"></i>
+                  בחשבונית מופיע סכום שורה של {{ item.lineTotal | currency: currencyCode : 'symbol-narrow' : '1.2-2' }}
                 </span>
               </div>
               <div class="rv-item-cat">
@@ -170,6 +206,31 @@
               </div>
             </div>
           </div>
+
+          <!-- Totals: what will be saved vs. what the document says -->
+          <dl class="rv-totals wf-num">
+            <div class="rv-total-row rv-total-main" [class.rv-total-mismatch]="itemsTotalDiffers">
+              <dt>סה״כ לשמירה (לפי השורות)</dt>
+              <dd>{{ itemsTotal | currency: currencyCode : 'symbol-narrow' : '1.2-2' }}</dd>
+            </div>
+            <div *ngIf="draft.subtotal != null" class="rv-total-row">
+              <dt>בחשבונית: לפני מע״מ</dt>
+              <dd>{{ draft.subtotal | currency: currencyCode : 'symbol-narrow' : '1.2-2' }}</dd>
+            </div>
+            <div *ngIf="draft.vatAmount != null" class="rv-total-row">
+              <dt>בחשבונית: מע״מ</dt>
+              <dd>{{ draft.vatAmount | currency: currencyCode : 'symbol-narrow' : '1.2-2' }}</dd>
+            </div>
+            <div *ngIf="draft.total != null" class="rv-total-row">
+              <dt>בחשבונית: סה״כ לתשלום</dt>
+              <dd>{{ draft.total | currency: currencyCode : 'symbol-narrow' : '1.2-2' }}</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div *ngIf="!draft.items.length" class="rv-warning">
+          <i class="pi pi-exclamation-triangle"></i>
+          לא זוהו פריטים במסמך, ולכן לא ניתן לשמור אותו כחשבונית.
         </div>
 
         <!-- Messages -->
