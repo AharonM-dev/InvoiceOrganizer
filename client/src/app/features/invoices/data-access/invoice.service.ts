@@ -31,14 +31,6 @@ export class InvoiceService {
     return this.http.get<any>(`${this.apiUrl}/${id}`).pipe(map((b) => this.mapDetail(b)));
   }
 
-  create(invoice: Partial<Invoice>): Observable<Invoice> {
-    return this.http.post<any>(this.apiUrl, invoice).pipe(map((b) => this.mapDetail(b)));
-  }
-
-  update(invoice: Invoice): Observable<void> {
-    return this.http.put<void>(`${this.apiUrl}/${invoice.id}`, invoice);
-  }
-
   delete(id: number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
@@ -57,13 +49,14 @@ export class InvoiceService {
     };
   }
 
-  /* Detail endpoint mapper. The full Invoice entity is returned with
-     Items, Supplier, User. Surface the additional fields when present. */
+  /* Detail endpoint mapper. Reads InvoiceDetailDto:
+       id, invoiceNumber, invoiceDate, total, supplierId, supplierName,
+       filePath, items (id, name, price per unit, quantity, categoryId). */
   private mapDetail(b: any): Invoice {
     return {
       id: b.id,
       invoiceNumber: b.invoiceNumber != null ? String(b.invoiceNumber) : '',
-      vendor: b.supplier?.name ?? b.supplierName ?? '',
+      vendor: b.supplierName ?? '',
       vendorId: b.supplierId,
       date: b.invoiceDate,
       amount: b.total,
