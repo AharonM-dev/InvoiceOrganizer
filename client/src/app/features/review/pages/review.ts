@@ -94,7 +94,10 @@ export class Review implements OnInit {
         this.cdr.detectChanges();
       },
       error: (err) => {
-        this.errorMessage = parseHttpError(err, 'שגיאה בטעינת הנתונים. אנא נסה שוב.').message;
+        const parsed = parseHttpError(err, 'שגיאה בטעינת הנתונים. אנא נסה שוב.');
+        this.errorMessage = parsed.message;
+        // 409: already saved, failed or still processing; there is no draft to save.
+        if (parsed.status === 409) this.isLocked = true;
         this.loading = false;
         this.cdr.detectChanges();
       },

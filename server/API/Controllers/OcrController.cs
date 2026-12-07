@@ -105,7 +105,8 @@ namespace API.Controllers
             if (doc == null)
                 return DocumentNotFound();
 
-            if (string.IsNullOrWhiteSpace(doc.ExtractedJson))
+            // Only a document awaiting review has an editable draft; a saved one must not reopen as a form.
+            if (doc.OcrStatus != OcrStatuses.PendingValidation || string.IsNullOrWhiteSpace(doc.ExtractedJson))
                 return NotPendingValidation(doc.OcrStatus);
 
             ExtractedData? extracted;
