@@ -1,8 +1,9 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
+import { authErrorMessage } from '../auth-error-message';
 
 @Component({
   selector: 'app-register',
@@ -16,8 +17,9 @@ export class RegisterComponent {
   private fb = inject(FormBuilder);
   private authService = inject(AuthService);
 
-  errorMessage: string | null = null;
-  successMessage: string = '';
+  // Signals so the template updates from async callbacks (the app is zoneless).
+  errorMessage = signal<string | null>(null);
+  successMessage = signal('');
 
   registerForm = this.fb.group({
     username: ['', Validators.required],
@@ -26,37 +28,24 @@ export class RegisterComponent {
   });
 
   onSubmit() {
-    this.errorMessage = '';
-    this.successMessage = '';
+    this.errorMessage.set(null);
+    this.successMessage.set('');
     if (this.registerForm.invalid) {
-      this.errorMessage = 'אנא בדוק את הטופס, נראה שיש שדות חסרים או לא תקינים.';
+      this.errorMessage.set('אנא בדוק את הטופס, נראה שיש שדות חסרים או לא תקינים.');
       this.registerForm.markAllAsTouched();
       return;
     }
     if (this.registerForm.valid) {
-      this.errorMessage = null; // Clear previous errors
       const { username, email, password } = this.registerForm.value;
       this.authService.register(username!, email!, password!).subscribe({
         next: (_data: any) => {
-          this.successMessage = 'ההרשמה בוצעה בהצלחה! מועבר למערכת...';
+          this.successMessage.set('ההרשמה בוצעה בהצלחה! מועבר למערכת...');
           setTimeout(() => {
             this.router.navigate(['/dashboard']);
           }, 1500);
         },
         error: (error) => {
-          // Handle different error types
-          if (error.status === 400) {
-            if (typeof error.error === 'string') {
-              this.errorMessage =
-                error.error === 'Email is already in use'
-                  ? 'כתובת האימייל כבר קיימת במערכת'
-                  : error.error;
-            } else {
-              this.errorMessage = 'נתונים לא תקינים';
-            }
-          } else {
-            this.errorMessage = 'אירעה שגיאה ברישום. נסה שנית';
-          }
+          this.errorMessage.set(authErrorMessage(error, 'register'));
         },
       });
     }
