@@ -1,24 +1,28 @@
+using System.Text.Json;
+using API.Constants;
 using API.Data;
 using API.DTOs.Ocr;
 using API.Entities;
-using API.Services;
 using API.Extensions;
-using API.Constants;
+using API.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
-using System.Text.Json;
-
 
 namespace API.Controllers
 {
+    /// <summary>
+    /// Review step of the extraction pipeline: read a draft, then save it as an invoice.
+    /// Every error is an RFC 7807 ProblemDetails: 400 (with per-field <c>errors</c>), 404 or 409.
+    /// Messages are user-facing, so they are in Hebrew.
+    /// </summary>
     [Authorize]
     [Route("api/[controller]")]
     [ApiController]
     public class OcrController : ControllerBase
     {
         private readonly AppDbContext _context;
-       
         private readonly CategoryAuthorization _categoryAuthorization;
         private readonly SupplierResolver _supplierResolver;
 
@@ -31,88 +35,67 @@ namespace API.Controllers
             _supplierResolver = supplierResolver;
         }
 
+        /// <summary>Validates a reviewed draft and saves it as an invoice (once per document).</summary>
         [HttpPost("validate")]
-        public async Task<ActionResult<ValidationResult>> ValidateExtractedData(
-            [FromBody] ExtractedData data)
+        [ProducesResponseType<ValidationResult>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+        public async Task<ActionResult<ValidationResult>> ValidateExtractedData([FromBody] ExtractedData data)
         {
-            var result = ValidateExtractedDataInput(data);
-
-            if (!result.IsValid)
-                return Ok(result);
-
             var userId = User.GetUserId();
-            var doc = await _context.UploadedDocuments
-                .Include(d => d.User)
-                .FirstOrDefaultAsync(d => d.Id == data.UploadedDocumentId && d.UserId == userId);
 
+            var doc = await _context.UploadedDocuments
+                .FirstOrDefaultAsync(d => d.Id == data.UploadedDocumentId && d.UserId == userId);
             if (doc == null)
-            {
-                result.Errors.Add(new ValidationErrorDto { Field = "UploadedDocumentId", Message = "Uploaded document not found" });
-                result.IsValid = false;
-                return Ok(result);
-            }
+                return DocumentNotFound();
+
+            if (doc.OcrStatus != OcrStatuses.PendingValidation)
+                return NotPendingValidation(doc.OcrStatus);
+
+            var errors = ValidateInput(data);
+            if (errors.ErrorCount > 0)
+                return ValidationProblem(errors);
 
             var supplier = await _supplierResolver.ResolveAsync(
-                userId,
-                data.SupplierId,
-                data.SupplierSupNum,
-                data.SupplierName
-            );
+                userId, data.SupplierId, ParseSupNum(data.SupplierTaxId), data.SupplierName);
             if (supplier == null)
             {
-                result.Errors.Add(new ValidationErrorDto
-                {
-                    Field = "Supplier",
-                    Message = data.SupplierId.HasValue
-                        ? "הספק שנבחר לא נמצא או אינו שייך למשתמש זה."
-                        : "לא ניתן לזהות את הספק. אנא בחר ספק מהרשימה."
-                });
-                result.IsValid = false;
-                return Ok(result);
+                errors.AddModelError("Supplier", data.SupplierId.HasValue
+                    ? "הספק שנבחר לא נמצא או אינו שייך למשתמש זה."
+                    : "לא ניתן לזהות את הספק. אנא בחר ספק מהרשימה.");
+                return ValidationProblem(errors);
             }
-
-            if (data.Items == null || data.Items.Any(i => i.CategoryId == null))
-            {
-                result.Errors.Add(new ValidationErrorDto
-                {
-                    Field = "Items",
-                    Message = "Each item must have CategoryId"
-                });
-                result.IsValid = false;
-                return Ok(result);
-            }
-
-            var categoryIds = data.Items.Select(i => i.CategoryId!.Value);
-
 
             var forbidden = await _categoryAuthorization
-            .GetForbiddenCategoryIdsAsync(userId, categoryIds);
-
-            if (forbidden.Any())
+                .GetForbiddenCategoryIdsAsync(userId, data.Items.Select(i => i.CategoryId!.Value));
+            if (forbidden.Count > 0)
             {
-                result.Errors.Add(new ValidationErrorDto
-                {
-                    Field = "Items",
-                    Message = $"Categories not accessible: {string.Join(", ", forbidden)}"
-                });
-                result.IsValid = false;
-                return Ok(result);
+                errors.AddModelError("Items", $"קטגוריות לא זמינות: {string.Join(", ", forbidden)}");
+                return ValidationProblem(errors);
             }
 
-            var invoice = CreateInvoiceFromExtractedData(data, doc, supplier);
+            await using var transaction = await _context.Database.BeginTransactionAsync();
 
+            // Claim the document atomically so two concurrent saves cannot both create an invoice.
+            var claimed = await _context.UploadedDocuments
+                .Where(d => d.Id == doc.Id && d.OcrStatus == OcrStatuses.PendingValidation)
+                .ExecuteUpdateAsync(s => s.SetProperty(d => d.OcrStatus, OcrStatuses.Saved));
+            if (claimed == 0)
+                return NotPendingValidation(OcrStatuses.Saved);
+
+            var invoice = CreateInvoice(data, doc, supplier);
             _context.Invoices.Add(invoice);
-
-            doc.OcrStatus = OcrStatuses.Saved;
-
             await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
 
-            result.IsValid = true;
-            result.InvoiceId = invoice.Id;
-
-            return Ok(result);
+            return Ok(new ValidationResult { IsValid = true, InvoiceId = invoice.Id });
         }
-        [HttpGet("draft/{documentId}")]
+
+        [HttpGet("draft/{documentId:int}")]
+        [ProducesResponseType<ExtractedData>(StatusCodes.Status200OK)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+        [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
         public async Task<ActionResult<ExtractedData>> GetDraft(int documentId)
         {
             var userId = User.GetUserId();
@@ -120,10 +103,10 @@ namespace API.Controllers
                 .FirstOrDefaultAsync(d => d.Id == documentId && d.UserId == userId);
 
             if (doc == null)
-                return NotFound("Uploaded document not found");
+                return DocumentNotFound();
 
             if (string.IsNullOrWhiteSpace(doc.ExtractedJson))
-                return BadRequest("No extracted draft found for this document");
+                return NotPendingValidation(doc.OcrStatus);
 
             ExtractedData? extracted;
             try
@@ -132,89 +115,85 @@ namespace API.Controllers
             }
             catch (JsonException)
             {
-                return BadRequest("Draft data is corrupted");
+                extracted = null;
             }
 
             if (extracted == null)
-                return BadRequest("Draft data is invalid");
+                return Problem(statusCode: StatusCodes.Status500InternalServerError,
+                               title: "Corrupted draft",
+                               detail: "נתוני הטיוטה פגומים. יש להעלות את המסמך מחדש.");
 
             return Ok(extracted);
         }
-        private static ValidationResult ValidateExtractedDataInput(ExtractedData data)
-        {
-            var result = new ValidationResult
-            {
-                IsValid = true
-            };
 
-            if (data.UploadedDocumentId <= 0)
-                result.Errors.Add(new ValidationErrorDto
-                {
-                    Field = "UploadedDocumentId",
-                    Message = "UploadedDocumentId is required"
-                });
+        private ObjectResult DocumentNotFound() =>
+            Problem(statusCode: StatusCodes.Status404NotFound,
+                    title: "Document not found",
+                    detail: "המסמך לא נמצא.");
+
+        private ObjectResult NotPendingValidation(string status) =>
+            Problem(statusCode: StatusCodes.Status409Conflict,
+                    title: "Document is not awaiting review",
+                    detail: status switch
+                    {
+                        OcrStatuses.Saved => "החשבונית כבר נשמרה. לא ניתן לשמור את אותו מסמך פעמיים.",
+                        OcrStatuses.Failed => "עיבוד המסמך נכשל, ולכן אין טיוטה לשמירה.",
+                        _ => "המסמך עדיין בעיבוד. נסה שוב בעוד רגע."
+                    });
+
+        private static ModelStateDictionary ValidateInput(ExtractedData data)
+        {
+            var errors = new ModelStateDictionary();
 
             if (data.InvoiceDate == null)
-                result.Errors.Add(new ValidationErrorDto
-                {
-                    Field = "InvoiceDate",
-                    Message = "Invoice date is required"
-                });
+                errors.AddModelError(nameof(ExtractedData.InvoiceDate), "יש להזין תאריך חשבונית.");
 
             if (string.IsNullOrWhiteSpace(data.InvoiceNumber))
-                result.Errors.Add(new ValidationErrorDto
-                {
-                    Field = "InvoiceNumber",
-                    Message = "Invoice number is required"
-                });
-            else if (!System.Text.RegularExpressions.Regex.IsMatch(data.InvoiceNumber.Trim(), @"^\d+$"))
-                result.Errors.Add(new ValidationErrorDto
-                {
-                    Field = "InvoiceNumber",
-                    Message = "Invoice number must contain digits only"
-                });
+                errors.AddModelError(nameof(ExtractedData.InvoiceNumber), "יש להזין מספר חשבונית.");
 
-            if (data.Items == null || data.Items.Count == 0)
-                result.Errors.Add(new ValidationErrorDto
-                {
-                    Field = "Items",
-                    Message = "At least one item is required"
-                });
+            if (data.Items.Count == 0)
+                errors.AddModelError(nameof(ExtractedData.Items), "יש לכלול לפחות פריט אחד.");
+            else if (data.Items.Any(i => i.CategoryId == null))
+                errors.AddModelError(nameof(ExtractedData.Items), "יש לבחור קטגוריה לכל פריט.");
+            else if (data.Items.Any(i => i.Quantity < 1))
+                errors.AddModelError(nameof(ExtractedData.Items), "הכמות בכל פריט חייבת להיות לפחות 1.");
 
-            result.IsValid = !result.Errors.Any();
-            return result;
+            return errors;
         }
-        private static Invoice CreateInvoiceFromExtractedData(
-            ExtractedData data,
-            UploadedDocument doc,
-            Supplier supplier)
+
+        // Supplier.SupNum is numeric; the extracted tax id is a digit string.
+        private static int? ParseSupNum(string? taxId)
+        {
+            if (string.IsNullOrWhiteSpace(taxId)) return null;
+            var digits = new string(taxId.Where(char.IsAsciiDigit).ToArray());
+            return int.TryParse(digits, out var value) ? value : null;
+        }
+
+        private static Invoice CreateInvoice(ExtractedData data, UploadedDocument doc, Supplier supplier)
         {
             var invoice = new Invoice
             {
                 SupplierId = supplier.Id,
                 UserId = doc.UserId ?? string.Empty,
                 InvoiceNumber = data.InvoiceNumber!.Trim(),
-                InvoiceDate = data.InvoiceDate ?? DateOnly.FromDateTime(DateTime.Now),
+                InvoiceDate = data.InvoiceDate!.Value,
                 FilePath = doc.FilePath
             };
-            if (data.Items != null)
-                foreach (var item in data.Items)
+
+            foreach (var item in data.Items)
+            {
+                invoice.Items.Add(new InvoiceItem
                 {
-                    var invoiceItem = new InvoiceItem
-                    {
-                        Name = item.Name,
-                        Price = item.Price,
-                        Quantity = item.Quantity,
-                        CategoryId = item.CategoryId!.Value
-                    };
-                    invoice.Items.Add(invoiceItem);
-                }
+                    Name = item.Name.Trim(),
+                    // InvoiceItem.Price is the unit price; Invoice.Total = Σ Price × Quantity.
+                    Price = item.UnitPrice,
+                    Quantity = item.Quantity,
+                    CategoryId = item.CategoryId!.Value
+                });
+            }
 
             invoice.ReCalculateTotal();
             return invoice;
-
         }
     }
-
 }
-
