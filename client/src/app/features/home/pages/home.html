@@ -1,0 +1,142 @@
+<div class="home" dir="rtl">
+
+  <!-- Nav -->
+  <nav class="home-nav">
+    <div class="home-brand">
+      <div class="home-brand-logo">IH</div>
+      <span class="home-brand-text">InvoiceHub</span>
+    </div>
+    <div class="home-nav-links">
+      <a class="home-nav-link" href="#features-heading">תכונות</a>
+      <a class="home-nav-link" href="#features-heading">תמחור</a>
+      <a class="home-nav-link" href="#features-heading">למה אנחנו</a>
+      <a routerLink="/login" class="wf-btn wf-btn-ghost">כניסה</a>
+      <a routerLink="/register" class="wf-btn wf-btn-primary">פתח חשבון</a>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <main class="home-hero">
+    <div class="home-hero-copy">
+      <span class="wf-mono">חדש · עיבוד חשבוניות באמצעות בינה מלאכותית</span>
+      <h1 class="home-hero-title">
+        חשבוניות שמסתדרות
+        <br>
+        <span class="home-hero-title-accent">בעצמן.</span>
+      </h1>
+      <p class="home-hero-sub">
+        העלאה, סיווג, אימות ודיווח — בלי גיליונות, בלי תיקיות, בלי לחפש איפה
+        שמת את החשבונית של ספטמבר.
+      </p>
+      <div class="home-hero-ctas">
+        <a routerLink="/register" class="wf-btn wf-btn-primary">התחל ניסיון חינם</a>
+        <a routerLink="/login" class="wf-btn wf-btn-ghost">צפה בהדגמה · 2 דקות</a>
+      </div>
+      <div class="home-hero-logos">
+        <span class="wf-mono">בשימוש אצל</span>
+        <span class="home-bar home-bar-1"></span>
+        <span class="home-bar home-bar-2"></span>
+        <span class="home-bar home-bar-3"></span>
+        <span class="home-bar home-bar-4"></span>
+      </div>
+    </div>
+
+    <!-- Product peek -->
+    <aside class="home-peek wf-surface">
+      <div class="home-peek-head">
+        <span class="home-peek-title">הוצאות · ספטמבר</span>
+        <span class="wf-tag wf-tag-accent">+12%</span>
+      </div>
+      <div class="home-peek-amount wf-num">₪ 42,580</div>
+      <div class="home-peek-budget">מתוך ₪ 50,000 תקציב</div>
+
+      <svg class="home-peek-chart" viewBox="0 0 600 200" aria-hidden="true">
+        <defs>
+          <linearGradient id="home-lc" x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0%" stop-color="var(--wf-accent)" stop-opacity="0.18"/>
+            <stop offset="100%" stop-color="var(--wf-accent)" stop-opacity="0"/>
+          </linearGradient>
+          <pattern id="home-grid" width="60" height="40" patternUnits="userSpaceOnUse">
+            <path d="M 60 0 L 0 0 0 40" fill="none" stroke="var(--wf-border)" stroke-width="1" opacity="0.5"/>
+          </pattern>
+        </defs>
+        <rect width="600" height="200" fill="url(#home-grid)"/>
+        <path d="M 10 140 C 60 90, 110 160, 160 120 S 260 80, 310 100 S 410 60, 460 80 S 560 50, 590 60"
+              fill="none" stroke="var(--wf-accent)" stroke-width="1.8"/>
+        <path d="M 10 140 C 60 90, 110 160, 160 120 S 260 80, 310 100 S 410 60, 460 80 S 560 50, 590 60 L 590 200 L 10 200 Z"
+              fill="url(#home-lc)"/>
+        <path d="M 10 170 C 60 150, 110 175, 160 165 S 260 155, 310 162 S 410 150, 460 156 S 560 145, 590 152"
+              fill="none" stroke="var(--wf-text-muted)" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.6"/>
+      </svg>
+
+      <div class="home-peek-list">
+        <div class="home-peek-row">
+          <span>מסעדות</span>
+          <span class="wf-num home-peek-amount-sm">₪ 1,240</span>
+        </div>
+        <div class="home-peek-row">
+          <span>נסיעות</span>
+          <span class="wf-num home-peek-amount-sm">₪ 820</span>
+        </div>
+        <div class="home-peek-row">
+          <span>משרד</span>
+          <span class="wf-num home-peek-amount-sm">₪ 360</span>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Features -->
+  <section class="home-features" aria-labelledby="features-heading">
+    <div class="home-features-inner">
+      <span class="wf-mono home-features-eyebrow">פיצ'רים</span>
+      <h2 id="features-heading" class="home-features-title">
+        כל מה שצריך כדי לנהל את ההוצאות שלך
+      </h2>
+      <p class="home-features-sub">
+        פיצ'רים חכמים שחוסכים לך זמן ומספקים שליטה מלאה.
+      </p>
+
+      <div class="home-features-grid">
+        <article class="wf-surface home-feature-card">
+          <div class="home-feature-icon"><i class="pi pi-bolt"></i></div>
+          <h3 class="home-feature-h">סריקה אוטומטית עם AI</h3>
+          <p class="home-feature-p">העלה תמונה של חשבונית — המערכת מחלצת ספק, סכום, תאריך וקטגוריה בשניות.</p>
+        </article>
+
+        <article class="wf-surface home-feature-card">
+          <div class="home-feature-icon"><i class="pi pi-chart-bar"></i></div>
+          <h3 class="home-feature-h">דוחות ותובנות בזמן אמת</h3>
+          <p class="home-feature-p">גרפים אינטראקטיביים, פילוח לפי קטגוריה ומעקב אחרי התקציב החודשי שלך.</p>
+        </article>
+
+        <article class="wf-surface home-feature-card">
+          <div class="home-feature-icon"><i class="pi pi-folder"></i></div>
+          <h3 class="home-feature-h">ניהול ספקים וקטגוריות</h3>
+          <p class="home-feature-p">ארגן את ההוצאות שלך לפי ספקים וקטגוריות מותאמים אישית — הכל במקום אחד.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="home-footer">
+    <div class="home-footer-inner">
+      <div class="home-footer-brand">
+        <div class="home-brand">
+          <div class="home-brand-logo">IH</div>
+          <span class="home-brand-text">InvoiceHub</span>
+        </div>
+        <p class="home-footer-tag">ניהול הוצאות חכם, פשוט וזמין מכל מקום.</p>
+      </div>
+      <nav class="home-footer-links">
+        <a routerLink="/login">כניסה</a>
+        <a routerLink="/register">הרשמה</a>
+        <a href="#features-heading">פיצ'רים</a>
+      </nav>
+    </div>
+    <div class="home-footer-bottom">
+      © {{ currentYear }} InvoiceHub. כל הזכויות שמורות.
+    </div>
+  </footer>
+</div>

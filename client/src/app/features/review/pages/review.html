@@ -1,0 +1,202 @@
+<app-top-bar [breadcrumb]="'חשבוניות · סקירה'" title="סקירת חשבונית">
+  <div actions class="rv-topbar-actions">
+    <button class="wf-btn wf-btn-ghost" type="button">דחה</button>
+    <button class="wf-btn wf-btn-primary" type="button"
+            (click)="save()"
+            [disabled]="!selectedSupplierId || isSaving">
+      <i *ngIf="isSaving" class="pi pi-spin pi-spinner"></i>
+      <i *ngIf="!isSaving" class="pi pi-check"></i>
+      <span>{{ isSaving ? 'שומר…' : 'אשר ושמור' }}</span>
+    </button>
+  </div>
+</app-top-bar>
+
+<div class="wf-page rv">
+
+  <!-- Loading -->
+  <div *ngIf="loading" class="rv-state">
+    <i class="pi pi-spin pi-spinner"></i>
+    <span>טוען נתונים…</span>
+  </div>
+
+  <!-- Error before draft loads -->
+  <div *ngIf="!loading && errorMessage && !draft" class="rv-error">
+    <i class="pi pi-exclamation-circle"></i>
+    <span>{{ errorMessage }}</span>
+  </div>
+
+  <ng-container *ngIf="!loading && draft">
+    <div class="rv-grid">
+
+      <!-- Document preview (skeleton placeholder) -->
+      <section class="wf-surface rv-preview">
+        <header class="rv-preview-head">
+          <span class="wf-mono">tasher_isatrent_aug.pdf · עמוד 1/1</span>
+          <div class="rv-zoom">
+            <span>−</span><span>100%</span><span>+</span>
+          </div>
+        </header>
+        <div class="rv-preview-body">
+          <div class="rv-page">
+            <div class="rv-bar" style="width: 40%; height: 14px;"></div>
+            <div class="rv-bar rv-bar-faded" style="width: 28%; height: 9px;"></div>
+            <div class="rv-spacer"></div>
+            <div class="rv-bar rv-bar-faded" style="width: 100%; height: 8px;"></div>
+            <div class="rv-bar rv-bar-faded" style="width: 90%; height: 8px;"></div>
+            <div class="rv-bar rv-bar-faded" style="width: 60%; height: 8px;"></div>
+            <div class="rv-spacer"></div>
+            <div class="rv-line">
+              <div class="rv-bar" style="width: 80px; height: 10px;"></div>
+              <div class="rv-bar rv-bar-hl" style="width: 60px; height: 10px;"></div>
+            </div>
+            <div class="rv-line">
+              <div class="rv-bar" style="width: 80px; height: 10px;"></div>
+              <div class="rv-bar rv-bar-hl" style="width: 70px; height: 10px;"></div>
+            </div>
+            <div class="rv-line">
+              <div class="rv-bar" style="width: 80px; height: 10px;"></div>
+              <div class="rv-bar rv-bar-hl" style="width: 90px; height: 10px;"></div>
+            </div>
+            <div class="rv-spacer"></div>
+            <div class="rv-rule"></div>
+            <div class="rv-line">
+              <div class="rv-bar" style="width: 60px; height: 12px;"></div>
+              <div class="rv-bar rv-bar-hl" style="width: 100px; height: 14px;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Extracted fields -->
+      <section class="wf-surface rv-fields">
+        <header class="rv-fields-head">
+          <h3 class="rv-fields-title">שדות מזוהים</h3>
+          <span class="wf-tag wf-tag-accent">בדוק וערוך</span>
+        </header>
+        <p class="rv-fields-sub">בדוק את הנתונים שחולצו ואשר לפני שמירה.</p>
+
+        <!-- Invoice meta -->
+        <div class="rv-row-grid">
+          <div class="rv-row">
+            <label class="wf-mono">מספר חשבונית</label>
+            <input type="text" class="rv-value wf-num rv-input"
+                   [class.rv-input-error]="getFieldError('InvoiceNumber')"
+                   [(ngModel)]="draft.invoiceNumber"
+                   inputmode="numeric"
+                   pattern="[0-9]*"
+                   placeholder="הכנס מספר חשבונית" />
+            <span *ngIf="getFieldError('InvoiceNumber')" class="rv-field-error">
+              <i class="pi pi-exclamation-circle"></i>
+              {{ getFieldError('InvoiceNumber') }}
+            </span>
+          </div>
+          <div class="rv-row">
+            <label class="wf-mono">תאריך</label>
+            <input type="date" class="rv-value wf-num rv-input"
+                   [(ngModel)]="draft.invoiceDate" />
+          </div>
+        </div>
+
+        <!-- Supplier -->
+        <div class="rv-section">
+          <label class="wf-mono">ספק</label>
+
+          <div *ngIf="ocrSupplierHint" class="rv-hint">
+            <i class="pi pi-android"></i>
+            OCR זיהה:
+            <span class="rv-hint-strong">{{ ocrSupplierHint }}</span>
+          </div>
+
+          <div class="rv-pick">
+            <p-select
+              [(ngModel)]="selectedSupplierId"
+              [options]="suppliers"
+              optionLabel="name"
+              optionValue="id"
+              placeholder="בחר ספק…"
+              [filter]="true"
+              filterPlaceholder="חפש ספק"
+              [showClear]="true"
+              styleClass="rv-select"
+              appendTo="body"
+              class="rv-select-host"
+            />
+            <button type="button"
+                    class="wf-btn wf-btn-ghost rv-pick-add"
+                    (click)="showSupplierModal = true">
+              <i class="pi pi-plus"></i>
+              <span>ספק חדש</span>
+            </button>
+          </div>
+
+          <div *ngIf="!selectedSupplierId" class="rv-warning">
+            <i class="pi pi-exclamation-triangle"></i>
+            יש לבחור ספק כדי לשמור את החשבונית
+          </div>
+        </div>
+
+        <!-- Items -->
+        <div *ngIf="draft.items.length" class="rv-section">
+          <label class="wf-mono">פריטים</label>
+          <div class="rv-items">
+            <div *ngFor="let item of draft.items; let i = index" class="rv-item">
+              <div class="rv-item-info">
+                <span class="rv-item-name">{{ item.name || 'פריט ללא שם' }}</span>
+                <span class="rv-item-detail wf-num">
+                  {{ item.quantity }} יח׳ × ₪{{ item.price | number:'1.2-2' }}
+                </span>
+              </div>
+              <div class="rv-item-cat">
+                <p-select
+                  [(ngModel)]="item.categoryId"
+                  [options]="categories"
+                  optionLabel="name"
+                  optionValue="id"
+                  placeholder="קטגוריה…"
+                  [filter]="true"
+                  filterPlaceholder="חפש קטגוריה"
+                  [showClear]="false"
+                  styleClass="rv-select"
+                  appendTo="body"
+                  [class.ng-invalid]="!item.categoryId"
+                />
+                <button type="button"
+                        class="rv-pick-add-mini"
+                        (click)="openCategoryModal(i)"
+                        title="קטגוריה חדשה"
+                        aria-label="קטגוריה חדשה">
+                  <i class="pi pi-plus"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Messages -->
+        <div *ngIf="errorMessage" class="rv-error">
+          <i class="pi pi-exclamation-circle"></i>
+          <span>{{ errorMessage }}</span>
+        </div>
+
+        <div *ngIf="successMessage" class="rv-success">
+          <i class="pi pi-check-circle"></i>
+          <span>{{ successMessage }}</span>
+        </div>
+      </section>
+
+    </div>
+  </ng-container>
+</div>
+
+<!-- Modals (visual untouched, dialogs themed globally via PrimeNG overrides) -->
+<app-supplier-form-modal
+  [visible]="showSupplierModal"
+  (saved)="onSupplierCreated($event)"
+  (cancelled)="showSupplierModal = false"
+/>
+
+<app-category-form-modal
+  [visible]="showCategoryModal"
+  (saved)="onCategoryCreated($event)"
+  (cancelled)="showCategoryModal = false; categoryModalForItemIndex = null"
+/>

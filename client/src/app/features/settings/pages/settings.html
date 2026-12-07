@@ -1,0 +1,216 @@
+<app-top-bar breadcrumb="הגדרות" title="הגדרות חשבון"></app-top-bar>
+
+<div class="wf-page st">
+
+  <div class="st-grid">
+
+    <!-- Sub-nav -->
+    <nav class="st-subnav" aria-label="הגדרות">
+      <button type="button"
+              class="st-subnav-item"
+              [class.is-active]="activeTab() === 'profile'"
+              (click)="setTab('profile')">
+        <span>פרופיל</span>
+      </button>
+      <button type="button"
+              class="st-subnav-item"
+              [class.is-active]="activeTab() === 'categories'"
+              (click)="setTab('categories')">
+        <span>קטגוריות</span>
+      </button>
+      <button type="button"
+              class="st-subnav-item"
+              [class.is-active]="activeTab() === 'suppliers'"
+              (click)="setTab('suppliers')">
+        <span>ספקים</span>
+      </button>
+    </nav>
+
+    <!-- Main panel -->
+    <div class="st-main">
+
+      <!-- Profile -->
+      <ng-container *ngIf="activeTab() === 'profile'">
+        <section class="wf-surface st-card">
+          <header class="st-card-head">
+            <h3 class="st-card-title">פרטים אישיים</h3>
+            <p class="st-card-sub">פרטי הקשר שלך במערכת</p>
+          </header>
+
+          <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" class="st-form">
+            <div class="st-form-grid">
+              <div class="st-field">
+                <label for="set-username" class="wf-mono">שם משתמש</label>
+                <input id="set-username" pInputText formControlName="username" placeholder="הכנס שם משתמש" autocomplete="username" />
+              </div>
+              <div class="st-field">
+                <label for="set-budget" class="wf-mono">תקציב יעד חודשי (₪)</label>
+                <input id="set-budget"
+                       pInputText
+                       type="number"
+                       min="0"
+                       formControlName="budget"
+                       placeholder="לדוגמה: 5000" />
+                <span class="st-field-hint wf-mono" *ngIf="profileForm.get('budget')?.invalid">
+                  ערך חייב להיות 0 ומעלה
+                </span>
+              </div>
+              <div class="st-field">
+                <label for="set-email" class="wf-mono">אימייל</label>
+                <input id="set-email" pInputText [value]="profileEmail" dir="ltr" readonly aria-readonly="true" />
+                <span class="st-field-hint wf-mono">לקריאה בלבד · לא ניתן לשינוי דרך מסך זה</span>
+              </div>
+            </div>
+
+            <div class="st-form-actions">
+              <button type="submit" class="wf-btn wf-btn-primary" [disabled]="isSavingProfile">
+                <i *ngIf="isSavingProfile" class="pi pi-spin pi-spinner"></i>
+                <i *ngIf="!isSavingProfile" class="pi pi-check"></i>
+                <span>{{ isSavingProfile ? 'שומר…' : 'שמור שינויים' }}</span>
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Appearance — theme selector (persisted in localStorage). -->
+        <section class="wf-surface st-card">
+          <div class="st-appearance-row">
+            <div>
+              <h3 class="st-card-title">מראה</h3>
+              <p class="st-card-sub">בחר ערכת צבעים. ברירת המחדל היא כהה.</p>
+            </div>
+            <div class="st-theme-switch" role="group" aria-label="ערכת צבעים">
+              <button type="button"
+                      class="st-theme-option"
+                      [class.is-active]="theme() === 'dark'"
+                      (click)="setTheme('dark')"
+                      [attr.aria-pressed]="theme() === 'dark'">
+                <i class="pi pi-moon"></i>
+                <span>כהה</span>
+              </button>
+              <button type="button"
+                      class="st-theme-option"
+                      [class.is-active]="theme() === 'light'"
+                      (click)="setTheme('light')"
+                      [attr.aria-pressed]="theme() === 'light'">
+                <i class="pi pi-sun"></i>
+                <span>בהיר</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Danger zone — visual placeholder; only wire up if a deleteAccount() exists. -->
+        <section class="wf-surface st-card st-danger">
+          <div class="st-danger-row">
+            <div>
+              <h3 class="st-card-title">אזור מסוכן</h3>
+              <p class="st-card-sub">פעולות בלתי הפיכות</p>
+            </div>
+            <button type="button" class="wf-btn wf-btn-danger" disabled
+                    title="לא מחובר לפעולה — מקום שמור לעתיד">
+              מחק חשבון
+            </button>
+          </div>
+        </section>
+      </ng-container>
+
+      <!-- Categories -->
+      <ng-container *ngIf="activeTab() === 'categories'">
+        <section class="wf-surface st-card">
+          <header class="st-card-head st-card-head-row">
+            <div>
+              <h3 class="st-card-title">ניהול קטגוריות</h3>
+              <p class="st-card-sub">קטגוריות שמוגדרות כאן יהיו זמינות לבחירה בעת אישור חשבוניות</p>
+            </div>
+            <button type="button"
+                    class="wf-btn wf-btn-ghost"
+                    (click)="showCategoryModal = true">
+              <i class="pi pi-plus"></i>
+              <span>הוסף קטגוריה</span>
+            </button>
+          </header>
+
+          <div *ngIf="categories.length === 0" class="st-empty">
+            <i class="pi pi-tags"></i>
+            <p>לא הוגדרו קטגוריות עדיין</p>
+          </div>
+
+          <ul *ngIf="categories.length > 0" class="st-list">
+            <li *ngFor="let cat of categories" class="st-list-row">
+              <div class="st-list-info">
+                <span class="st-list-name">{{ cat.name }}</span>
+                <span *ngIf="cat.isGlobal" class="wf-tag">ברירת מחדל</span>
+              </div>
+              <button *ngIf="!cat.isGlobal"
+                      type="button"
+                      class="st-list-action"
+                      [disabled]="isDeletingCategoryId !== null"
+                      (click)="deleteCategory(cat)"
+                      [attr.aria-label]="'מחק ' + cat.name">
+                <i *ngIf="isDeletingCategoryId === cat.id" class="pi pi-spin pi-spinner"></i>
+                <i *ngIf="isDeletingCategoryId !== cat.id" class="pi pi-trash"></i>
+              </button>
+            </li>
+          </ul>
+        </section>
+      </ng-container>
+
+      <!-- Suppliers -->
+      <ng-container *ngIf="activeTab() === 'suppliers'">
+        <section class="wf-surface st-card">
+          <header class="st-card-head st-card-head-row">
+            <div>
+              <h3 class="st-card-title">ניהול ספקים</h3>
+              <p class="st-card-sub">ספקים שמוגדרים כאן יהיו זמינים לבחירה בעת אישור חשבוניות</p>
+            </div>
+            <button type="button"
+                    class="wf-btn wf-btn-ghost"
+                    (click)="showSupplierModal = true">
+              <i class="pi pi-plus"></i>
+              <span>הוסף ספק</span>
+            </button>
+          </header>
+
+          <div *ngIf="suppliers.length === 0" class="st-empty">
+            <i class="pi pi-building"></i>
+            <p>לא הוגדרו ספקים עדיין</p>
+          </div>
+
+          <ul *ngIf="suppliers.length > 0" class="st-list">
+            <li *ngFor="let s of suppliers" class="st-list-row">
+              <div class="st-list-info">
+                <span class="st-list-name">{{ s.name }}</span>
+                <span class="st-list-sub wf-num">ח.פ {{ s.supNum }}</span>
+              </div>
+              <button type="button"
+                      class="st-list-action"
+                      [disabled]="isDeletingId !== null"
+                      (click)="deleteSupplier(s)"
+                      [attr.aria-label]="'מחק ' + s.name">
+                <i *ngIf="isDeletingId === s.id" class="pi pi-spin pi-spinner"></i>
+                <i *ngIf="isDeletingId !== s.id" class="pi pi-trash"></i>
+              </button>
+            </li>
+          </ul>
+        </section>
+      </ng-container>
+
+    </div>
+  </div>
+
+  <p-toast position="bottom-center"></p-toast>
+</div>
+
+<!-- Modals -->
+<app-supplier-form-modal
+  [visible]="showSupplierModal"
+  (saved)="onSupplierCreated($event)"
+  (cancelled)="showSupplierModal = false"
+/>
+
+<app-category-form-modal
+  [visible]="showCategoryModal"
+  (saved)="onCategoryCreated($event)"
+  (cancelled)="showCategoryModal = false"
+/>

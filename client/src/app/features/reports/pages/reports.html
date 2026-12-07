@@ -1,0 +1,147 @@
+<app-top-bar breadcrumb="דוחות" title="ניתוח הוצאות">
+  <div actions class="rp-topbar-actions">
+    <button class="wf-btn wf-btn-ghost" type="button" (click)="exportToExcel()">
+      <i class="pi pi-download"></i>
+      <span>Excel</span>
+    </button>
+  </div>
+</app-top-bar>
+
+<div class="wf-page rp">
+
+  <!-- Loading state -->
+  <div *ngIf="state === 'loading'" class="wf-surface rp-empty">
+    <i class="pi pi-spin pi-spinner"></i>
+    <h2>טוען דוחות</h2>
+    <p>טוען את נתוני הדוחות...</p>
+  </div>
+
+  <div *ngIf="state === 'error'" class="wf-surface rp-empty">
+    <i class="pi pi-exclamation-triangle"></i>
+    <h2>טעינת הדוחות נכשלה</h2>
+    <p>אירעה שגיאה בעת טעינת נתוני הדוחות. נסה שוב.</p>
+    <button type="button" class="wf-btn wf-btn-primary" (click)="fetchData()">
+      נסה שוב
+    </button>
+  </div>
+
+  <!-- Empty state -->
+  <div *ngIf="state === 'empty'" class="wf-surface rp-empty">
+    <i class="pi pi-chart-pie"></i>
+    <h2>אין נתונים להצגה</h2>
+    <p>כדי שנוכל לנתח ולהציג פילוח מדויק של ההוצאות, יש להעלות חשבוניות למערכת.</p>
+    <a routerLink="/upload" class="wf-btn wf-btn-primary">
+      <i class="pi pi-cloud-upload"></i>
+      <span>מעבר להעלאת חשבוניות</span>
+    </a>
+  </div>
+
+  <ng-container *ngIf="state === 'ready'">
+
+    <!-- Range + date filter -->
+    <div class="rp-controls">
+      <div class="rp-segment" role="tablist" aria-label="טווח דיווח">
+        <button type="button" [class.is-active]="range === 'daily'" (click)="setRange('daily')">יומי</button>
+        <button type="button" [class.is-active]="range === 'weekly'" (click)="setRange('weekly')">שבועי</button>
+        <button type="button" [class.is-active]="range === 'monthly'" (click)="setRange('monthly')">חודשי</button>
+        <button type="button" [class.is-active]="range === 'yearly'" (click)="setRange('yearly')">שנתי</button>
+      </div>
+
+      <div class="rp-date">
+        <span class="wf-mono">טווח</span>
+        <p-datepicker [(ngModel)]="dateRange" (ngModelChange)="onDateRangeChange()" selectionMode="range"
+          [readonlyInput]="true" appendTo="body" [showButtonBar]="true" placeholder="בחר טווח תאריכים" />
+        <button *ngIf="dateRange?.[0]" type="button" class="wf-btn wf-btn-ghost" (click)="clearDateRange()"
+          title="נקה טווח">
+          <i class="pi pi-times"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- KPI strip -->
+    <div class="rp-kpi-row">
+      <div class="wf-surface rp-kpi">
+        <span class="wf-mono">סה"כ הוצאות</span>
+        <div class="rp-kpi-value wf-num">{{ totalSpend | currency:'ILS':'symbol':'1.0-0' }}</div>
+        <span class="wf-tag">סך כל החשבוניות</span>
+      </div>
+      <div class="wf-surface rp-kpi">
+        <span class="wf-mono">ממוצע חודשי</span>
+        <div class="rp-kpi-value wf-num">{{ monthlyAverage | currency:'ILS':'symbol':'1.0-0' }}</div>
+        <span class="wf-tag">ממוצע לחודש פעיל</span>
+      </div>
+      <div class="wf-surface rp-kpi">
+        <span class="wf-mono">קטגוריה מובילה</span>
+        <div class="rp-kpi-value rp-kpi-value-text">{{ topCategory }}</div>
+        <span class="wf-tag">לאורך כל התקופה</span>
+      </div>
+      <div class="wf-surface rp-kpi">
+        <span class="wf-mono">יתרת תקציב</span>
+        <div class="rp-kpi-value wf-num">{{ savings | currency:'ILS':'symbol':'1.0-0' }}</div>
+        <span *ngIf="monthlyBudget <= 0" class="wf-tag">לא הוגדר תקציב</span>
+        <span *ngIf="monthlyBudget > 0 && savings >= 0" class="wf-tag wf-tag-success">נותר בתקציב</span>
+        <span *ngIf="monthlyBudget > 0 && savings < 0" class="wf-tag wf-tag-danger">חריגה מהתקציב</span>
+      </div>
+    </div>
+
+    <!-- Monthly trend (full width) -->
+    <section class="wf-surface rp-chart-card">
+      <header class="rp-card-head">
+        <div>
+          <h3 class="rp-card-title">{{ trendTitle }}</h3>
+          <p class="rp-card-sub">{{ trendSubtitle }}</p>
+        </div>
+        <div class="rp-legend">
+          <span><i class="rp-legend-line"></i><span class="wf-mono">הוצאות</span></span>
+        </div>
+      </header>
+      <div class="rp-chart-body">
+        <app-trend-chart [data]="monthlyTrendData" [options]="monthlyTrendOptions" height="320px">
+        </app-trend-chart>
+      </div>
+    </section>
+
+    <!-- Bottom row: top vendors (list) + categories donut -->
+    <div class="rp-bottom-grid">
+      <section class="wf-surface rp-vendors-card">
+        <header>
+          <h3 class="rp-card-title">5 ספקים מובילים</h3>
+          <p class="rp-card-sub">לפי הוצאה מצטברת</p>
+        </header>
+        <ul class="rp-vendors">
+          <li *ngFor="let v of topVendorsList">
+            <span class="rp-vendor-name">{{ v.name }}</span>
+            <span class="rp-vendor-bar">
+              <span class="rp-vendor-bar-fill" [style.width.%]="v.pct"></span>
+            </span>
+            <span class="rp-vendor-value wf-num">
+              {{ v.value | currency:'ILS':'symbol':'1.0-0' }}
+            </span>
+          </li>
+          <li *ngIf="!topVendorsList.length" class="rp-vendors-empty">אין נתונים</li>
+        </ul>
+      </section>
+
+      <section class="wf-surface rp-donut-card">
+        <header>
+          <h3 class="rp-card-title">התפלגות קטגוריות</h3>
+          <p class="rp-card-sub">פילוח לפי פריטי החשבוניות — כלל התקופה (עשוי להיות שונה מסך החשבוניות)</p>
+        </header>
+        <div class="rp-donut-body">
+          <div class="rp-donut-chart">
+            <app-category-chart [data]="categoryData" [options]="categoryOptions" height="180px">
+            </app-category-chart>
+          </div>
+          <ul class="rp-donut-legend">
+            <li *ngFor="let c of categoryLegend">
+              <span class="rp-donut-dot" [style.background]="c.color"></span>
+              <span class="rp-donut-name">{{ c.name }}</span>
+              <span class="rp-donut-value wf-num">{{ c.value | currency:'ILS':'symbol':'1.0-0' }}</span>
+            </li>
+          </ul>
+        </div>
+      </section>
+    </div>
+
+  </ng-container>
+</div>

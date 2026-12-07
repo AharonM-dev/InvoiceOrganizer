@@ -1,0 +1,50 @@
+import { Routes } from '@angular/router';
+import { authGuard } from './core/auth/auth.guard';
+
+export const routes: Routes = [
+  {
+    path: '',
+    loadComponent: () => import('./features/home/pages/home').then((m) => m.HomeComponent),
+  },
+  {
+    path: 'login',
+    loadComponent: () => import('./features/auth/login/login').then((m) => m.LoginComponent),
+  },
+  {
+    path: 'register',
+    loadComponent: () =>
+      import('./features/auth/register/register').then((m) => m.RegisterComponent),
+  },
+  {
+    path: '',
+    loadComponent: () => import('./layout/main-layout/main-layout').then((m) => m.MainLayout),
+    canActivate: [authGuard],
+    children: [
+      {
+        path: 'dashboard',
+        loadComponent: () =>
+          import('./features/dashboard/dashboard').then((m) => m.DashboardComponent),
+      },
+      {
+        path: 'upload',
+        loadComponent: () => import('./features/upload/pages/upload').then((m) => m.Upload),
+      },
+      {
+        path: 'review/:documentId',
+        loadComponent: () => import('./features/review/pages/review').then((m) => m.Review),
+      },
+      {
+        path: 'invoices',
+        loadComponent: () => import('./features/invoices/pages/invoices').then((m) => m.Invoices),
+      },
+      {
+        path: 'reports',
+        loadComponent: () => import('./features/reports/pages/reports').then((m) => m.Reports),
+      },
+      {
+        path: 'settings',
+        loadComponent: () => import('./features/settings/pages/settings').then((m) => m.Settings),
+      },
+    ],
+  },
+];
