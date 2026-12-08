@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
@@ -19,8 +19,9 @@ export class CategoryFormModal implements OnChanges {
   @Output() cancelled = new EventEmitter<void>();
 
   form: FormGroup;
-  isSaving = false;
-  errorMessage = '';
+  // Signals: set from HTTP callbacks, which don't trigger change detection in a zoneless app.
+  readonly isSaving = signal(false);
+  readonly errorMessage = signal('');
 
   constructor(
     private fb: FormBuilder,
@@ -34,8 +35,8 @@ export class CategoryFormModal implements OnChanges {
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['visible']?.currentValue === true) {
       this.form.reset();
-      this.errorMessage = '';
-      this.isSaving = false;
+      this.errorMessage.set('');
+      this.isSaving.set(false);
     }
   }
 
@@ -45,22 +46,22 @@ export class CategoryFormModal implements OnChanges {
       return;
     }
 
-    this.isSaving = true;
-    this.errorMessage = '';
+    this.isSaving.set(true);
+    this.errorMessage.set('');
 
     const dto: CreateCategoryDto = { name: this.form.value.name.trim() };
 
     this.categoryService.create(dto).subscribe({
       next: (category) => {
-        this.isSaving = false;
+        this.isSaving.set(false);
         this.saved.emit(category);
       },
       error: (err) => {
-        this.isSaving = false;
+        this.isSaving.set(false);
         if (err?.status === 409) {
-          this.errorMessage = err?.error?.message ?? 'קטגוריה בשם זה כבר קיימת.';
+          this.errorMessage.set(err?.error?.message ?? 'קטגוריה בשם זה כבר קיימת.');
         } else {
-          this.errorMessage = 'שמירת הקטגוריה נכשלה. נסה שוב.';
+          this.errorMessage.set('שמירת הקטגוריה נכשלה. נסה שוב.');
         }
       },
     });
