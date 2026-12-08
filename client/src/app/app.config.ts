@@ -24,6 +24,9 @@ export const appConfig: ApplicationConfig = {
     providePrimeNG({
       theme: {
         preset: Aura,
+        // Follow the app theme (ThemeService sets data-theme on <html>),
+        // not the OS prefers-color-scheme.
+        options: { darkModeSelector: '[data-theme="dark"]' },
       },
     }),
     // Apply the persisted theme to <html> before the first paint, so a
