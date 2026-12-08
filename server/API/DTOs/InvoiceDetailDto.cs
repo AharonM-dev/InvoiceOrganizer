@@ -10,7 +10,7 @@ public class InvoiceDetailDto
     public int? SupplierId { get; set; }
     public string? SupplierName { get; set; }
 
-    public string? FilePath { get; set; }
+    public bool HasFile { get; set; }
 
     public List<InvoiceItemDetailDto> Items { get; set; } = new();
 }

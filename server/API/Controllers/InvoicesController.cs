@@ -46,7 +46,7 @@ public class InvoicesController(AppDbContext db) : ControllerBase
                 InvoiceDate = i.InvoiceDate,
                 Total = i.Total,
                 SupplierName = i.Supplier != null ? i.Supplier.Name : null,
-                FilePath = i.FilePath
+                HasFile = i.FilePath != null
             })
             .ToListAsync();
         return Ok(data);
@@ -79,7 +79,7 @@ public class InvoicesController(AppDbContext db) : ControllerBase
                 Total = i.Total,
                 SupplierId = i.SupplierId,
                 SupplierName = i.Supplier != null ? i.Supplier.Name : null,
-                FilePath = i.FilePath,
+                HasFile = i.FilePath != null,
                 Items = i.Items.Select(item => new InvoiceItemDetailDto
                 {
                     Id = item.Id,
