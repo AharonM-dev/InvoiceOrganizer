@@ -65,8 +65,7 @@ namespace API.Controllers
             return Ok(new
             {
                 UploadedDocumentId = doc.Id,
-                Status = doc.OcrStatus,
-                FilePath = doc.FilePath
+                Status = doc.OcrStatus
             });
         }
 

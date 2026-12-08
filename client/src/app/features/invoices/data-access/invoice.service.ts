@@ -36,7 +36,7 @@ export class InvoiceService {
   }
 
   /* List endpoint mapper. Reads ONLY fields present on InvoiceListDto:
-       id, invoiceNumber, invoiceDate, total, supplierName, filePath.
+       id, invoiceNumber, invoiceDate, total, supplierName, hasFile.
      No invented status / category / currency / timestamps. */
   private mapListItem(b: any): Invoice {
     return {
@@ -45,13 +45,13 @@ export class InvoiceService {
       vendor: b.supplierName ?? '',
       date: b.invoiceDate,
       amount: b.total,
-      filePath: b.filePath,
+      hasFile: b.hasFile === true,
     };
   }
 
   /* Detail endpoint mapper. Reads InvoiceDetailDto:
        id, invoiceNumber, invoiceDate, total, supplierId, supplierName,
-       filePath, items (id, name, price per unit, quantity, categoryId). */
+       hasFile, items (id, name, price per unit, quantity, categoryId). */
   private mapDetail(b: any): Invoice {
     return {
       id: b.id,
@@ -60,7 +60,7 @@ export class InvoiceService {
       vendorId: b.supplierId,
       date: b.invoiceDate,
       amount: b.total,
-      filePath: b.filePath,
+      hasFile: b.hasFile === true,
       items: b.items,
     };
   }

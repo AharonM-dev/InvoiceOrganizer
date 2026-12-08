@@ -171,14 +171,11 @@ public class AccountController(
     private void DeleteUploadedFiles(IEnumerable<string> relativePaths)
     {
         var webRoot = env.WebRootPath ?? Path.Combine(env.ContentRootPath, "wwwroot");
-        var uploadsRoot = Path.GetFullPath(Path.Combine(webRoot, "uploads")) + Path.DirectorySeparatorChar;
-        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
 
         foreach (var relativePath in relativePaths.Where(p => !string.IsNullOrWhiteSpace(p)).Distinct())
         {
             // Resolve and confine to the uploads folder, so a bad DB value can never delete anything else.
-            var fullPath = Path.GetFullPath(Path.Combine(webRoot, relativePath));
-            if (!fullPath.StartsWith(uploadsRoot, comparison))
+            if (!UploadPaths.TryResolve(webRoot, relativePath, out var fullPath))
             {
                 logger.LogWarning("Skipped deleting a file outside the uploads folder: {Path}", relativePath);
                 continue;
