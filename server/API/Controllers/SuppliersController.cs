@@ -50,9 +50,31 @@ public class SuppliersController(AppDbContext db) : ControllerBase
     }
 
     [HttpPost]
+    [ProducesResponseType<SupplierDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     public async Task<ActionResult<SupplierDto>> Create(CreateSupplierRequest req)
     {
         var userId = User.GetUserId();
+
+        // One supplier per tax id per user (no unique index: wave 1.5 has no migrations).
+        // The 409 carries the existing supplier so the review screen can select it instead.
+        if (req.SupNum > 0)
+        {
+            var existing = await db.Suppliers.AsNoTracking()
+                .Where(s => s.UserId == userId && s.SupNum == req.SupNum)
+                .Select(ToDtoExpr)
+                .FirstOrDefaultAsync();
+            if (existing != null)
+            {
+                var problem = ProblemDetailsFactory.CreateProblemDetails(
+                    HttpContext,
+                    statusCode: StatusCodes.Status409Conflict,
+                    title: "Supplier already exists",
+                    detail: $"ספק עם ח.פ זה כבר קיים ברשימה: {existing.Name}.");
+                problem.Extensions["existingSupplier"] = existing;
+                return new ObjectResult(problem) { StatusCode = StatusCodes.Status409Conflict };
+            }
+        }
 
         var supplier = new Supplier
         {

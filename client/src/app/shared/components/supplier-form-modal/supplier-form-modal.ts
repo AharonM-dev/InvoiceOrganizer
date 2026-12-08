@@ -1,5 +1,6 @@
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
@@ -15,12 +16,24 @@ import { SupplierService } from '../../../shared/data-access/suppliers/supplier.
 })
 export class SupplierFormModal implements OnChanges {
   @Input() visible = false;
+  /**
+   * Optional values to pre-fill when the modal opens (e.g. the supplier details extracted from an
+   * invoice on the review screen). Without it the form opens empty, as in settings.
+   */
+  @Input() initialValues: Partial<CreateSupplierDto> | null = null;
   @Output() saved = new EventEmitter<Supplier>();
   @Output() cancelled = new EventEmitter<void>();
+  /**
+   * Optional: emitted with the user's existing supplier when the tax id already exists (409).
+   * A parent that listens (the review screen) can select it; without a listener (settings)
+   * the modal just shows the server's message.
+   */
+  @Output() existing = new EventEmitter<Supplier>();
 
   form: FormGroup;
-  isSaving = false;
-  errorMessage = '';
+  // Signals: set from HTTP callbacks, which don't trigger change detection in a zoneless app.
+  readonly isSaving = signal(false);
+  readonly errorMessage = signal('');
 
   constructor(
     private fb: FormBuilder,
@@ -39,8 +52,27 @@ export class SupplierFormModal implements OnChanges {
     // איפוס הטופס בכל פעם שהמודאל נפתח מחדש
     if (changes['visible']?.currentValue === true) {
       this.form.reset();
-      this.errorMessage = '';
-      this.isSaving = false;
+      this.errorMessage.set('');
+      this.isSaving.set(false);
+      this.applyInitialValues();
+    } else if (changes['initialValues'] && this.visible) {
+      this.applyInitialValues();
+    }
+  }
+
+  private applyInitialValues(): void {
+    const initial = this.initialValues;
+    if (!initial) return;
+    this.form.patchValue({
+      name: initial.name ?? '',
+      supNum: initial.supNum != null ? String(initial.supNum) : '',
+      contactEmail: initial.contactEmail ?? '',
+      phoneNumber: initial.phoneNumber ?? '',
+      address: initial.address ?? '',
+    });
+    // Show problems with pre-filled values (e.g. a tax id with letters) right away.
+    for (const control of Object.values(this.form.controls)) {
+      if (control.value) control.markAsTouched();
     }
   }
 
@@ -50,8 +82,8 @@ export class SupplierFormModal implements OnChanges {
       return;
     }
 
-    this.isSaving = true;
-    this.errorMessage = '';
+    this.isSaving.set(true);
+    this.errorMessage.set('');
 
     const raw = this.form.value;
     const dto: CreateSupplierDto = {
@@ -64,12 +96,21 @@ export class SupplierFormModal implements OnChanges {
 
     this.supplierService.create(dto).subscribe({
       next: (supplier) => {
-        this.isSaving = false;
+        this.isSaving.set(false);
         this.saved.emit(supplier);
       },
-      error: () => {
-        this.errorMessage = 'שמירת הספק נכשלה. בדוק את הנתונים ונסה שוב.';
-        this.isSaving = false;
+      error: (err: unknown) => {
+        this.isSaving.set(false);
+        if (err instanceof HttpErrorResponse && err.status === 409) {
+          const existing: Supplier | undefined = err.error?.existingSupplier;
+          if (existing && this.existing.observed) {
+            this.existing.emit(existing);
+            return;
+          }
+          this.errorMessage.set(err.error?.detail || 'ספק עם ח.פ זה כבר קיים ברשימה.');
+          return;
+        }
+        this.errorMessage.set('שמירת הספק נכשלה. בדוק את הנתונים ונסה שוב.');
       },
     });
   }

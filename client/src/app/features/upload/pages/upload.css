@@ -142,7 +142,28 @@
   flex: 1;
 }
 
-.up-status-actions { flex-shrink: 0; }
+.up-status-actions { flex-shrink: 0; display: flex; gap: 8px; }
+
+.up-progress-msg.is-error { color: var(--wf-danger); white-space: normal; }
+
+/* Awaiting review / failed panel */
+.up-pending-head { display: flex; align-items: center; gap: 8px; }
+
+.up-pending-empty {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 18px;
+  font-size: 13px;
+  color: var(--wf-text-muted);
+}
+.up-pending-error { color: var(--wf-danger); }
+.up-pending-error .wf-btn { margin-inline-start: auto; }
+
+.up-doc-date { font-weight: 400; color: var(--wf-text-muted); font-size: 12px; }
+.up-doc-error { font-size: 12px; }
+
+.up-confirm-text { margin: 0; font-size: 13px; line-height: 1.6; }
 
 @media (max-width: 640px) {
   .up-status-row { flex-direction: column; align-items: stretch; }
@@ -156,6 +177,7 @@
     gap: 4px;
   }
   .up-status-actions { align-self: stretch; }
+  .up-status-actions .wf-btn { flex: 1; justify-content: center; }
   .up-status-actions .wf-btn,
   .up-action .wf-btn {
     width: 100%;
