@@ -1,4 +1,4 @@
-import { Component, Input } from '@angular/core';
+import { Component, input } from '@angular/core';
 import { ChartModule } from 'primeng/chart';
 
 @Component({
@@ -8,14 +8,15 @@ import { ChartModule } from 'primeng/chart';
   template: `
     <p-chart
       type="line"
-      [data]="data"
-      [options]="options"
-      [height]="height">
+      [data]="data()"
+      [options]="options()"
+      [height]="height()">
     </p-chart>
   `,
 })
 export class TrendChartComponent {
-  @Input({ required: true }) data: any;
-  @Input({ required: true }) options: any;
-  @Input() height = '240px';
+  // Signal inputs: the app is zoneless, so the chart re-renders whenever the parent's signals change.
+  readonly data = input.required<any>();
+  readonly options = input.required<any>();
+  readonly height = input('240px');
 }
