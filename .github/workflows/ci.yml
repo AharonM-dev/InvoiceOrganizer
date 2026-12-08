@@ -61,6 +61,10 @@ jobs:
           cache: npm
           cache-dependency-path: client/package-lock.json
 
+      # package-lock.json was written by npm 11; the npm 10 bundled with Node 22 rejects it in `npm ci`.
+      - name: Use npm 11
+        run: npm install --global npm@11.17.0
+
       - name: Install
         run: npm ci
 
