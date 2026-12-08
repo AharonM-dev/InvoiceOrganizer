@@ -1,0 +1,13 @@
+{
+  "capturedAt": "2026-12-08",
+  "user": {
+    "id": "4bd46d63-ca19-4697-bc12-1e8f72faf834",
+    "email": "demo@invoiceorganizer.test",
+    "username": "משתמש דמו"
+  },
+  "reviewDocuments": {
+    "clean": 2,
+    "attention": 3
+  },
+  "invoiceWithFile": 13
+}

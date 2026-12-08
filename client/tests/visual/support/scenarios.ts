@@ -1,0 +1,345 @@
+import { Page, expect } from '@playwright/test';
+import { appUrls, loadFixtures } from './fixtures';
+import { MockResponse } from './mock-api';
+
+export type ViewportName = 'desktop' | 'tablet' | 'mobile';
+
+export const VIEWPORTS: Record<ViewportName, { width: number; height: number }> = {
+  desktop: { width: 1440, height: 900 },
+  tablet: { width: 1024, height: 768 }, // the app's max-width: 1024px breakpoint (sidebar becomes a drawer)
+  mobile: { width: 390, height: 844 },
+};
+
+export interface Combo {
+  /** File name of the screenshot, e.g. "desktop-app-dark-os-light". */
+  name: string;
+  viewport: ViewportName;
+  app: 'dark' | 'light';
+  os: 'dark' | 'light';
+}
+
+/**
+ * Viewport × app theme × OS colour scheme, trimmed:
+ * - all four app/OS combinations at desktop width. A mismatch (app dark on a light OS and the
+ *   reverse) is where PrimeNG overlays drift from the app theme, and colours don't depend on width;
+ * - at tablet and mobile width only app = OS (dark/dark, light/light): layout depends on width,
+ *   not on the colour scheme, so the mismatched pairs there would repeat the desktop ones.
+ */
+export const COMBOS: Combo[] = (['desktop', 'tablet', 'mobile'] as const).flatMap((viewport) =>
+  (
+    [
+      ['dark', 'dark'],
+      ['light', 'light'],
+      ...(viewport === 'desktop'
+        ? ([
+            ['dark', 'light'],
+            ['light', 'dark'],
+          ] as const)
+        : []),
+    ] as const
+  ).map(([app, os]) => ({ name: `${viewport}-app-${app}-os-${os}`, viewport, app, os })),
+);
+
+export interface Scenario {
+  name: string;
+  path: string;
+  /** Logged-in user in localStorage (default true). */
+  auth?: boolean;
+  overrides?: Record<string, MockResponse>;
+  /** Waits for the page's own content after navigation (the spinner check is generic). */
+  ready: (page: Page) => Promise<void>;
+  /** Opens an overlay (dialog, picker, drawer). Overlay states are shot at the viewport size. */
+  open?: (page: Page) => Promise<void>;
+  /** Limit to some combinations, e.g. a state that only exists at narrow widths. */
+  only?: (combo: Combo) => boolean;
+  /** Skip with this reason, e.g. while the page is about to change and has no baseline yet. */
+  skip?: string;
+}
+
+const { meta } = loadFixtures();
+const url = appUrls(meta);
+
+const serverError: MockResponse = {
+  status: 500,
+  body: {
+    title: 'An unexpected error occurred.',
+    status: 500,
+    detail: 'אירעה שגיאה לא צפויה. נסה שוב מאוחר יותר.',
+  },
+};
+
+const heading = (text: string) => (page: Page) =>
+  expect(page.getByRole('heading', { name: text })).toBeVisible();
+const text = (value: string | RegExp) => (page: Page) =>
+  expect(page.getByText(value).first()).toBeVisible();
+
+const dialog = (page: Page) => expect(page.getByRole('dialog')).toBeVisible();
+const click = (name: string | RegExp) => async (page: Page) => {
+  await page.getByRole('button', { name }).first().click();
+};
+const openDialog = (name: string | RegExp) => async (page: Page) => {
+  await click(name)(page);
+  await dialog(page);
+};
+
+const narrow = (combo: Combo) => combo.viewport !== 'desktop';
+
+const dashboardReady = text('הוצאות החודש');
+const invoicesReady = text(/מציג \d+ מתוך \d+ חשבוניות/);
+const reportsReady = text('5 ספקים מובילים');
+const uploadReady = (page: Page) => expect(page.locator('#up-pending-title')).toBeVisible();
+const reviewReady = (page: Page) => expect(page.locator('app-document-viewer img')).toBeVisible();
+const settingsReady = (page: Page) =>
+  expect(page.getByRole('group', { name: 'ערכת צבעים' })).toBeVisible();
+
+export const SCENARIOS: Scenario[] = [
+  // ---- Public pages ----
+  {
+    name: 'home',
+    path: '/',
+    auth: false,
+    ready: (page) => expect(page.locator('app-home')).toBeVisible(),
+  },
+  {
+    name: 'login',
+    path: '/login',
+    auth: false,
+    ready: (page) => expect(page.getByTestId('login-submit')).toBeVisible(),
+  },
+  {
+    name: 'login-error',
+    path: '/login',
+    auth: false,
+
+    overrides: { 'POST /api/account/login': { status: 401, body: 'Invalid credentials' } },
+    ready: async (page) => {
+      await page.getByTestId('login-email').fill(meta.user.email);
+      await page.getByTestId('login-password').fill('wrong-password');
+      await page.getByTestId('login-submit').click();
+      await text('אימייל או סיסמה שגויים')(page);
+    },
+  },
+  {
+    name: 'register',
+    path: '/register',
+    auth: false,
+    ready: (page) => expect(page.locator('app-register form')).toBeVisible(),
+  },
+
+  // ---- Dashboard ----
+  { name: 'dashboard', path: '/dashboard', ready: dashboardReady },
+  {
+    name: 'dashboard-empty',
+    path: '/dashboard',
+    overrides: {
+      [`GET ${url.hasInvoices}`]: { body: false },
+      [`GET ${url.monthInvoices}`]: { body: [] },
+      [`GET ${url.monthCategorySummary}`]: { body: [] },
+      [`GET ${url.trend}`]: { body: [] },
+    },
+    ready: text('העלאת חשבונית'),
+  },
+  {
+    name: 'dashboard-error',
+    path: '/dashboard',
+    overrides: { [`GET ${url.monthInvoices}`]: serverError },
+    ready: text('נסה שוב'),
+  },
+  {
+    name: 'dashboard-sidebar-open',
+    path: '/dashboard',
+    ready: dashboardReady,
+    open: async (page) => {
+      await page.getByRole('button', { name: 'פתח תפריט' }).click();
+      await expect(page.locator('.wf-side-overlay.show')).toBeVisible();
+    },
+    only: narrow,
+  },
+  {
+    name: 'dashboard-sidebar-collapsed',
+    path: '/dashboard',
+    ready: async (page) => {
+      await dashboardReady(page);
+      await page.getByRole('button', { name: 'כווץ תפריט' }).click();
+      await expect(page.getByRole('button', { name: 'הרחב תפריט' })).toBeVisible();
+    },
+    only: (combo) => combo.viewport === 'desktop',
+  },
+
+  // ---- Upload ----
+  { name: 'upload', path: '/upload', ready: uploadReady },
+  {
+    name: 'upload-empty',
+    path: '/upload',
+    overrides: { [`GET ${url.pendingDocuments}`]: { body: [] } },
+    ready: uploadReady,
+  },
+  {
+    name: 'upload-error',
+    path: '/upload',
+    overrides: { [`GET ${url.pendingDocuments}`]: serverError },
+    ready: text('אירעה שגיאה לא צפויה'),
+  },
+  {
+    name: 'upload-reject-dialog',
+    path: '/upload',
+    ready: uploadReady,
+    open: openDialog('דחה'),
+  },
+
+  // ---- Review ----
+  { name: 'review', path: `/review/${meta.reviewDocuments.clean}`, ready: reviewReady },
+  {
+    name: 'review-warnings',
+    path: `/review/${meta.reviewDocuments.attention}`,
+    ready: reviewReady,
+  },
+  {
+    name: 'review-error',
+    path: `/review/${meta.reviewDocuments.clean}`,
+    overrides: {
+      [`GET ${url.draftClean}`]: {
+        status: 409,
+        body: {
+          title: 'Conflict',
+          status: 409,
+          detail: 'החשבונית כבר נשמרה. לא ניתן לשמור את אותו מסמך פעמיים.',
+        },
+      },
+    },
+    ready: text('החשבונית כבר נשמרה'),
+  },
+  {
+    name: 'review-supplier-select',
+    path: `/review/${meta.reviewDocuments.attention}`,
+    ready: reviewReady,
+    open: async (page) => {
+      await page.locator('.rv-pick p-select').click();
+      await expect(page.getByRole('option').first()).toBeVisible();
+    },
+  },
+  {
+    name: 'review-supplier-dialog',
+    path: `/review/${meta.reviewDocuments.clean}`,
+    ready: reviewReady,
+    open: openDialog('ספק חדש'),
+  },
+  {
+    name: 'review-category-dialog',
+    path: `/review/${meta.reviewDocuments.clean}`,
+    ready: reviewReady,
+    open: openDialog('קטגוריה חדשה'),
+  },
+  {
+    name: 'review-reject-dialog',
+    path: `/review/${meta.reviewDocuments.clean}`,
+    ready: reviewReady,
+    open: openDialog('דחה'),
+  },
+
+  // ---- Invoices ----
+  { name: 'invoices', path: '/invoices', ready: invoicesReady },
+  {
+    name: 'invoices-empty',
+    path: '/invoices',
+    overrides: { [`GET ${url.invoices}`]: { body: [] } },
+    ready: text('אין חשבוניות תואמות לחיפוש.'),
+  },
+  {
+    name: 'invoices-error',
+    path: '/invoices',
+    overrides: { [`GET ${url.invoices}`]: serverError },
+    ready: text('טעינת החשבוניות נכשלה.'),
+  },
+  {
+    name: 'invoices-delete-dialog',
+    path: '/invoices',
+    ready: invoicesReady,
+    open: openDialog('מחיקה'),
+  },
+  {
+    name: 'invoices-file-drawer',
+    path: '/invoices',
+    ready: invoicesReady,
+    open: async (page) => {
+      await click('צפה בקובץ')(page);
+      await expect(page.locator('.inv-file-drawer app-document-viewer img')).toBeVisible();
+    },
+  },
+
+  // ---- Reports ----
+  { name: 'reports', path: '/reports', ready: reportsReady },
+  {
+    name: 'reports-empty',
+    path: '/reports',
+    overrides: {
+      [`GET ${url.hasInvoices}`]: { body: false },
+      [`GET ${url.invoices}`]: { body: [] },
+      [`GET ${url.categorySummary}`]: { body: [] },
+      [`GET ${url.trend}`]: { body: [] },
+    },
+    ready: heading('אין נתונים להצגה'),
+  },
+  {
+    name: 'reports-error',
+    path: '/reports',
+    overrides: { [`GET ${url.invoices}`]: serverError },
+    ready: heading('טעינת הדוחות נכשלה'),
+  },
+  {
+    name: 'reports-datepicker',
+    path: '/reports',
+    ready: reportsReady,
+    open: async (page) => {
+      await page.locator('.rp-date p-datepicker input').click();
+      await expect(
+        page.locator('.p-datepicker-panel, .p-datepicker-calendar').first(),
+      ).toBeVisible();
+    },
+  },
+
+  // ---- Settings ----
+  { name: 'settings-profile', path: '/settings', ready: settingsReady },
+  {
+    name: 'settings-categories',
+    path: '/settings',
+    ready: async (page) => {
+      await settingsReady(page);
+      await click('קטגוריות')(page);
+      await heading('ניהול קטגוריות')(page);
+    },
+  },
+  {
+    name: 'settings-suppliers',
+    path: '/settings',
+    ready: async (page) => {
+      await settingsReady(page);
+      await click('ספקים')(page);
+      await text('הוסף ספק')(page);
+    },
+  },
+  {
+    name: 'settings-category-dialog',
+    path: '/settings',
+    ready: async (page) => {
+      await settingsReady(page);
+      await click('קטגוריות')(page);
+    },
+    open: openDialog('הוסף קטגוריה'),
+  },
+  {
+    name: 'settings-supplier-dialog',
+    path: '/settings',
+    ready: async (page) => {
+      await settingsReady(page);
+      await click('ספקים')(page);
+    },
+    open: openDialog('הוסף ספק'),
+  },
+  {
+    name: 'settings-delete-account-dialog',
+    path: '/settings',
+    ready: settingsReady,
+    open: openDialog('מחק חשבון'),
+  },
+];

@@ -89,5 +89,34 @@ jobs:
       - name: Unit tests
         run: npx ng test --watch=false --browsers=ChromeHeadless
 
-  # The Playwright e2e test (client/tests) is not run here: it needs the API and the client running
-  # together with the dev seed user. Run it locally, see client/playwright.config.ts.
+  # Screenshot tests against a mocked API (client/tests/visual): no server needed. They run inside
+  # the official Playwright image that matches @playwright/test, the same image the baselines were
+  # rendered in, so the comparison is exact.
+  visual:
+    name: Client (visual regression)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Visual tests (Docker)
+        run: node tests/visual/docker.mjs
+
+      - name: Upload the report and diffs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: visual-report
+          path: |
+            client/playwright-report/
+            client/test-results/
+          retention-days: 7
+
+  # The functional Playwright tests (client/tests, project e2e) are not run here: they need the API
+  # and the client running together with the dev seed user. Run them locally, see
+  # client/playwright.config.ts.

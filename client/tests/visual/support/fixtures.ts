@@ -1,0 +1,83 @@
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+
+export const FIXTURES_DIR = path.resolve(__dirname, '../fixtures');
+
+/** Written by capture-fixtures.ts next to api.json. */
+export interface FixtureMeta {
+  /** Local date (YYYY-MM-DD) of the capture; the visual tests freeze the clock to it. */
+  capturedAt: string;
+  user: { id: string; email: string; username: string };
+  /** Documents awaiting review: the Fake "clean" scenario and the one with warnings. */
+  reviewDocuments: { clean: number; attention: number };
+  /** A saved invoice that has its original file (opens in the invoices drawer). */
+  invoiceWithFile: number;
+}
+
+export interface Fixtures {
+  meta: FixtureMeta;
+  /** Response bodies keyed by "GET /api/...?query", exactly as the app requests them. */
+  api: Record<string, unknown>;
+  file(name: 'document-clean.png' | 'document-attention.png' | 'document-invoice.png'): Buffer;
+}
+
+let cached: Fixtures | undefined;
+
+export function loadFixtures(): Fixtures {
+  cached ??= {
+    meta: readJson('meta.json'),
+    api: readJson('api.json'),
+    file: (name) => fs.readFileSync(path.join(FIXTURES_DIR, name)),
+  };
+  return cached;
+}
+
+/** The fixed "now" of the visual tests: noon on the capture date, Israel time. */
+export function fixedNow(meta: FixtureMeta): Date {
+  return new Date(`${meta.capturedAt}T12:00:00+02:00`);
+}
+
+/**
+ * Every GET the routed pages make in their default state, with "today" = meta.capturedAt.
+ * Mirrors the request building in invoiceAnalytics.service.ts, document.service.ts and the pages;
+ * the mock fails a test on any API request that is not in this list, so a drift shows up at once.
+ */
+export function appUrls(meta: FixtureMeta) {
+  const [y, m, d] = meta.capturedAt.split('-').map(Number);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const ymd = (date: Date) =>
+    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+
+  const monthStart = `${y}-${pad(m)}-01`;
+  const monthEnd = `${y}-${pad(m)}-${pad(new Date(y, m, 0).getDate())}`;
+  const trendFrom = ymd(new Date(y, m - 1 - 5, 1));
+  const today = ymd(new Date(y, m - 1, d));
+
+  return {
+    // Shared
+    profile: '/api/account/profile',
+    categories: '/api/categories',
+    suppliers: '/api/suppliers',
+    hasInvoices: '/api/invoices/exists',
+    // Dashboard: the current month, and the 6-month trend (dashboard + reports)
+    monthInvoices: `/api/invoices?fromDate=${monthStart}&toDate=${monthEnd}`,
+    monthCategorySummary: `/api/invoices/summary/by-category?year=${y}&month=${m}`,
+    trend: `/api/invoices/summary/by-month?from=${trendFrom}&to=${today}`,
+    // Reports (all time) and the invoices list
+    invoices: '/api/invoices',
+    categorySummary: '/api/invoices/summary/by-category',
+    // Upload: the "awaiting review / failed" panel
+    pendingDocuments: '/api/documents?status=PendingValidation,Failed',
+    // Review
+    draftClean: `/api/ocr/draft/${meta.reviewDocuments.clean}`,
+    draftAttention: `/api/ocr/draft/${meta.reviewDocuments.attention}`,
+  };
+}
+
+export function appGetUrls(meta: FixtureMeta): string[] {
+  return Object.values(appUrls(meta));
+}
+
+function readJson<T>(name: string): T {
+  return JSON.parse(fs.readFileSync(path.join(FIXTURES_DIR, name), 'utf8')) as T;
+}

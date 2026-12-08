@@ -1,0 +1,398 @@
+{
+  "GET /api/account/profile": {
+    "id": "4bd46d63-ca19-4697-bc12-1e8f72faf834",
+    "username": "משתמש דמו",
+    "email": "demo@invoiceorganizer.test",
+    "budget": 3000
+  },
+  "GET /api/categories": [
+    {
+      "id": 7,
+      "name": "אחר",
+      "isGlobal": false
+    },
+    {
+      "id": 3,
+      "name": "דלק ותחבורה",
+      "isGlobal": false
+    },
+    {
+      "id": 1,
+      "name": "מזון ושתייה",
+      "isGlobal": false
+    },
+    {
+      "id": 2,
+      "name": "ציוד משרדי",
+      "isGlobal": false
+    },
+    {
+      "id": 6,
+      "name": "שירותים מקצועיים",
+      "isGlobal": false
+    },
+    {
+      "id": 5,
+      "name": "תוכנה ומנויים",
+      "isGlobal": false
+    },
+    {
+      "id": 4,
+      "name": "תחזוקה ותיקונים",
+      "isGlobal": false
+    }
+  ],
+  "GET /api/suppliers": [
+    {
+      "id": 3,
+      "name": "דלק בדיקה בע״מ",
+      "supNum": 518881115,
+      "contactEmail": null,
+      "phoneNumber": null,
+      "address": null
+    },
+    {
+      "id": 2,
+      "name": "משרדיה לדוגמה בע״מ",
+      "supNum": 517654323,
+      "contactEmail": null,
+      "phoneNumber": null,
+      "address": null
+    },
+    {
+      "id": 1,
+      "name": "ספק לדוגמה בע״מ",
+      "supNum": 999999998,
+      "contactEmail": null,
+      "phoneNumber": null,
+      "address": null
+    }
+  ],
+  "GET /api/invoices/exists": true,
+  "GET /api/invoices?fromDate=2026-12-01&toDate=2026-12-31": [
+    {
+      "id": 1,
+      "invoiceNumber": "DEMO-001",
+      "invoiceDate": "2026-12-06",
+      "total": 186.08,
+      "supplierName": "ספק לדוגמה בע״מ",
+      "hasFile": false
+    },
+    {
+      "id": 9,
+      "invoiceNumber": "DEMO-009",
+      "invoiceDate": "2026-12-06",
+      "total": 206.04,
+      "supplierName": "דלק בדיקה בע״מ",
+      "hasFile": false
+    },
+    {
+      "id": 13,
+      "invoiceNumber": "VIS-0001",
+      "invoiceDate": "2026-12-05",
+      "total": 710,
+      "supplierName": "ספק לדוגמה בע״מ",
+      "hasFile": true
+    },
+    {
+      "id": 5,
+      "invoiceNumber": "DEMO-005",
+      "invoiceDate": "2026-12-04",
+      "total": 194.31,
+      "supplierName": "משרדיה לדוגמה בע״מ",
+      "hasFile": false
+    }
+  ],
+  "GET /api/invoices/summary/by-category?year=2026&month=12": [
+    {
+      "categoryId": 3,
+      "categoryName": "דלק ותחבורה",
+      "count": 1,
+      "total": 500
+    },
+    {
+      "categoryId": 1,
+      "categoryName": "מזון ושתייה",
+      "count": 3,
+      "total": 472.59
+    },
+    {
+      "categoryId": 5,
+      "categoryName": "תוכנה ומנויים",
+      "count": 1,
+      "total": 186.08
+    },
+    {
+      "categoryId": 7,
+      "categoryName": "אחר",
+      "count": 1,
+      "total": 120
+    },
+    {
+      "categoryId": 2,
+      "categoryName": "ציוד משרדי",
+      "count": 1,
+      "total": 17.76
+    }
+  ],
+  "GET /api/invoices/summary/by-month?from=2026-07-01&to=2026-12-08": [
+    {
+      "year": 2026,
+      "month": 9,
+      "count": 3,
+      "total": 2654.83
+    },
+    {
+      "year": 2026,
+      "month": 10,
+      "count": 3,
+      "total": 676.37
+    },
+    {
+      "year": 2026,
+      "month": 11,
+      "count": 3,
+      "total": 2864.66
+    },
+    {
+      "year": 2026,
+      "month": 12,
+      "count": 4,
+      "total": 1296.43
+    }
+  ],
+  "GET /api/invoices": [
+    {
+      "id": 1,
+      "invoiceNumber": "DEMO-001",
+      "invoiceDate": "2026-12-06",
+      "total": 186.08,
+      "supplierName": "ספק לדוגמה בע״מ",
+      "hasFile": false
+    },
+    {
+      "id": 9,
+      "invoiceNumber": "DEMO-009",
+      "invoiceDate": "2026-12-06",
+      "total": 206.04,
+      "supplierName": "דלק בדיקה בע״מ",
+      "hasFile": false
+    },
+    {
+      "id": 13,
+      "invoiceNumber": "VIS-0001",
+      "invoiceDate": "2026-12-05",
+      "total": 710,
+      "supplierName": "ספק לדוגמה בע״מ",
+      "hasFile": true
+    },
+    {
+      "id": 5,
+      "invoiceNumber": "DEMO-005",
+      "invoiceDate": "2026-12-04",
+      "total": 194.31,
+      "supplierName": "משרדיה לדוגמה בע״מ",
+      "hasFile": false
+    },
+    {
+      "id": 6,
+      "invoiceNumber": "DEMO-006",
+      "invoiceDate": "2026-11-23",
+      "total": 1506.87,
+      "supplierName": "דלק בדיקה בע״מ",
+      "hasFile": false
+    },
+    {
+      "id": 10,
+      "invoiceNumber": "DEMO-010",
+      "invoiceDate": "2026-11-18",
+      "total": 790.47,
+      "supplierName": "ספק לדוגמה בע״מ",
+      "hasFile": false
+    },
+    {
+      "id": 2,
+      "invoiceNumber": "DEMO-002",
+      "invoiceDate": "2026-11-05",
+      "total": 567.32,
+      "supplierName": "משרדיה לדוגמה בע״מ",
+      "hasFile": false
+    },
+    {
+      "id": 7,
+      "invoiceNumber": "DEMO-007",
+      "invoiceDate": "2026-10-20",
+      "total": 137.24,
+      "supplierName": "ספק לדוגמה בע״מ",
+      "hasFile": false
+    },
+    {
+      "id": 11,
+      "invoiceNumber": "DEMO-011",
+      "invoiceDate": "2026-10-09",
+      "total": 322.59,
+      "supplierName": "משרדיה לדוגמה בע״מ",
+      "hasFile": false
+    },
+    {
+      "id": 3,
+      "invoiceNumber": "DEMO-003",
+      "invoiceDate": "2026-10-05",
+      "total": 216.54,
+      "supplierName": "דלק בדיקה בע״מ",
+      "hasFile": false
+    },
+    {
+      "id": 8,
+      "invoiceNumber": "DEMO-008",
+      "invoiceDate": "2026-09-23",
+      "total": 766.08,
+      "supplierName": "משרדיה לדוגמה בע״מ",
+      "hasFile": false
+    },
+    {
+      "id": 4,
+      "invoiceNumber": "DEMO-004",
+      "invoiceDate": "2026-09-15",
+      "total": 736.86,
+      "supplierName": "ספק לדוגמה בע״מ",
+      "hasFile": false
+    },
+    {
+      "id": 12,
+      "invoiceNumber": "DEMO-012",
+      "invoiceDate": "2026-09-02",
+      "total": 1151.89,
+      "supplierName": "דלק בדיקה בע״מ",
+      "hasFile": false
+    }
+  ],
+  "GET /api/invoices/summary/by-category": [
+    {
+      "categoryId": 6,
+      "categoryName": "שירותים מקצועיים",
+      "count": 4,
+      "total": 2132.65
+    },
+    {
+      "categoryId": 3,
+      "categoryName": "דלק ותחבורה",
+      "count": 3,
+      "total": 2027.33
+    },
+    {
+      "categoryId": 4,
+      "categoryName": "תחזוקה ותיקונים",
+      "count": 2,
+      "total": 1859.51
+    },
+    {
+      "categoryId": 5,
+      "categoryName": "תוכנה ומנויים",
+      "count": 4,
+      "total": 649.99
+    },
+    {
+      "categoryId": 1,
+      "categoryName": "מזון ושתייה",
+      "count": 5,
+      "total": 626.31
+    },
+    {
+      "categoryId": 7,
+      "categoryName": "אחר",
+      "count": 1,
+      "total": 120
+    },
+    {
+      "categoryId": 2,
+      "categoryName": "ציוד משרדי",
+      "count": 3,
+      "total": 76.5
+    }
+  ],
+  "GET /api/documents?status=PendingValidation,Failed": [
+    {
+      "id": 3,
+      "uploadedAt": "2026-12-08T14:20:02.3158336Z",
+      "status": "PendingValidation",
+      "fileType": "png",
+      "errorMessage": null
+    },
+    {
+      "id": 2,
+      "uploadedAt": "2026-12-08T14:20:02.2337215Z",
+      "status": "PendingValidation",
+      "fileType": "png",
+      "errorMessage": null
+    }
+  ],
+  "GET /api/ocr/draft/2": {
+    "uploadedDocumentId": 2,
+    "supplierId": 1,
+    "supplierName": "ספק לדוגמה בע״מ",
+    "supplierTaxId": "999999998",
+    "invoiceNumber": "DEMO-1001",
+    "invoiceDate": "2026-12-05",
+    "subtotal": 710,
+    "vatAmount": 127.8,
+    "total": 837.8,
+    "currency": "ILS",
+    "items": [
+      {
+        "name": "מנוי חודשי לתוכנה (הדגמה)",
+        "unitPrice": 120,
+        "quantity": 1,
+        "lineTotal": 120,
+        "categoryId": null
+      },
+      {
+        "name": "שעת ייעוץ טכני (הדגמה)",
+        "unitPrice": 250,
+        "quantity": 2,
+        "lineTotal": 500,
+        "categoryId": null
+      },
+      {
+        "name": "נייר מדפסת A4, חבילה (הדגמה)",
+        "unitPrice": 22.5,
+        "quantity": 4,
+        "lineTotal": 90,
+        "categoryId": null
+      }
+    ],
+    "warnings": []
+  },
+  "GET /api/ocr/draft/3": {
+    "uploadedDocumentId": 3,
+    "supplierId": null,
+    "supplierName": "חברת הדגמה לציוד משרדי בע״מ",
+    "supplierTaxId": "999999999",
+    "invoiceNumber": "DEMO-2002",
+    "invoiceDate": "2026-11-28",
+    "subtotal": 999.9,
+    "vatAmount": 179.98,
+    "total": 1179.88,
+    "currency": "ILS",
+    "items": [
+      {
+        "name": "כיסא משרדי (הדגמה)",
+        "unitPrice": 450,
+        "quantity": 2,
+        "lineTotal": 900,
+        "categoryId": null
+      },
+      {
+        "name": "מנורת שולחן (הדגמה)",
+        "unitPrice": 89.9,
+        "quantity": 1,
+        "lineTotal": 89.9,
+        "categoryId": null
+      }
+    ],
+    "warnings": [
+      "סכום השורות (989.90) אינו תואם לסכום לפני מע״מ (999.90).",
+      "מספר ח.פ / ע.מ של הספק (999999999) אינו תקין (ספרת ביקורת שגויה)."
+    ]
+  }
+}
