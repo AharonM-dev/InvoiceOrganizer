@@ -1,0 +1,12 @@
+/* Unit tests (ng test, Karma + Jasmine). Referenced by the "test" target in angular.json. */
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./out-tsc/spec",
+    "types": ["jasmine"]
+  },
+  "include": [
+    "src/**/*.spec.ts",
+    "src/**/*.d.ts"
+  ]
+}

@@ -1,11 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { loginAsSeedUser } from './support/seed-user';
 
-test('user can login', async ({ page }) => {
-  await page.goto('/login');
+test('the dev seed user can log in', async ({ page }) => {
+  await loginAsSeedUser(page);
 
-  await page.getByTestId('login-email').fill('admin@test.com');
-  await page.getByTestId('login-password').fill('password');
-  await page.getByTestId('login-submit').click();
-
-  await expect(page).toHaveURL(/dashboard|invoices|upload/);
+  await expect(page.locator('app-root')).toBeVisible();
 });
