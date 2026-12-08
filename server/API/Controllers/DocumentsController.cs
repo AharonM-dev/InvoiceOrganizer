@@ -179,11 +179,8 @@ public class DocumentsController(
 
     private IActionResult ServeFile(string? storedPath, string downloadName)
     {
-        if (string.IsNullOrWhiteSpace(storedPath))
-            return DocumentNotFound();
-
-        var fullPath = ResolveUploadPath(storedPath);
-        if (fullPath == null || !System.IO.File.Exists(fullPath))
+        var webRoot = env.WebRootPath ?? Path.Combine(env.ContentRootPath, "wwwroot");
+        if (!UploadPaths.TryResolve(webRoot, storedPath, out var fullPath) || !System.IO.File.Exists(fullPath))
             return DocumentNotFound();
 
         var extension = Path.GetExtension(fullPath);
@@ -197,22 +194,6 @@ public class DocumentsController(
                 .ToString();
 
         return PhysicalFile(fullPath, type.ContentType);
-    }
-
-    /// <summary>
-    /// Maps a path stored in the database (e.g. "uploads/invoices/&lt;guid&gt;.pdf") to a full path,
-    /// or null if it would escape the uploads folder (path traversal or an absolute path).
-    /// </summary>
-    private string? ResolveUploadPath(string storedPath)
-    {
-        var webRoot = env.WebRootPath ?? Path.Combine(env.ContentRootPath, "wwwroot");
-        var uploadsRoot = Path.GetFullPath(Path.Combine(webRoot, "uploads")) + Path.DirectorySeparatorChar;
-
-        if (Path.IsPathRooted(storedPath))
-            return null;
-
-        var fullPath = Path.GetFullPath(Path.Combine(webRoot, storedPath));
-        return fullPath.StartsWith(uploadsRoot, StringComparison.OrdinalIgnoreCase) ? fullPath : null;
     }
 
     private Task<string?> CurrentStatusAsync(int id, string userId) =>

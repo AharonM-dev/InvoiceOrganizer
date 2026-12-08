@@ -11,7 +11,8 @@ export interface Invoice {
 
   items?: ExtractedItemDto[];
 
-  filePath?: string;
+  /** Whether a stored file exists (fetch it via DocumentsService, never by path). */
+  hasFile?: boolean;
 }
 
 /** A line of an extracted invoice draft (server: DTOs/Ocr/ExtractedItemDto). */
@@ -57,7 +58,7 @@ export interface InvoiceListDto {
   invoiceDate: string;
   total: number;
   supplierName: string | null;
-  filePath: string | null;
+  hasFile: boolean;
 }
 
 export interface CategorySummaryDto {
