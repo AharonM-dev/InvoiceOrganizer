@@ -54,6 +54,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Full history, so format:check can diff against the merge base with origin/main.
+          fetch-depth: 0
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -67,6 +69,18 @@ jobs:
 
       - name: Install
         run: npm ci
+
+      # Rules with violations today are warnings (baseline); only errors fail the job.
+      # --quiet prints errors only; run the scripts locally to see the warnings.
+      - name: Lint (ESLint)
+        run: npm run lint -- --quiet
+
+      - name: Lint styles (Stylelint)
+        run: npm run lint:styles -- --quiet
+
+      # Prettier on the files this change touches only (FRONTEND_DESIGN_PLAN.md, stage 0).
+      - name: Format check (changed files)
+        run: npm run format:check
 
       - name: Build
         run: npx ng build
