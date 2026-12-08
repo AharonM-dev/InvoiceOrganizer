@@ -223,10 +223,31 @@
   color: var(--wf-text-secondary);
   flex-shrink: 0;
 }
-.rp-vendors-empty {
+.rp-vendors-empty,
+.rp-donut-empty {
   text-align: center;
   color: var(--wf-text-muted);
   font-size: 12px;
+}
+.rp-donut-empty {
+  margin: 24px 0;
+}
+
+/* Filter note, e.g. a selected range with no invoices */
+.rp-note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--wf-text-muted);
+}
+
+.rp-kpi-value-danger {
+  color: var(--wf-danger);
+}
+.rp-kpi-link {
+  text-decoration: none;
+}
+.rp-kpi-link:hover {
+  border-color: var(--wf-accent);
 }
 
 .rp-donut-body {

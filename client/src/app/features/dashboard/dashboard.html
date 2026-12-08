@@ -12,7 +12,7 @@
 </app-top-bar>
 
 <div class="wf-page dash">
-  @if(state === 'loading'){
+  @if(state() === 'loading'){
   <!-- Loading -->
   <div class="dash-state">
     <i class="pi pi-spin pi-spinner"></i>
@@ -22,7 +22,7 @@
 
   <!-- Error — distinct from the empty/new-user state so a failed load never
        tells a user with data that they are brand new. -->
-  @if(state === 'error'){
+  @if(state() === 'error'){
   <div class="wf-surface dash-empty">
     <i class="pi pi-exclamation-triangle"></i>
     <h2>טעינת הנתונים נכשלה</h2>
@@ -35,7 +35,7 @@
   }
 
   <!-- Empty — only after a successful load with zero invoices (real new user) -->
-  @if(state === 'empty'){
+  @if(state() === 'empty'){
   <div class="wf-surface dash-empty">
     <i class="pi pi-receipt"></i>
     <h2>ברוך הבא למערכת</h2>
@@ -47,42 +47,55 @@
   </div>
   }
 
-  @if(state === 'ready'){
+  @if(state() === 'ready'){
   <ng-container>
     
     <!-- KPI strip — scoped to the current calendar month. The invoice-list
          KPIs are filtered client-side; the leading category comes from the
          month-scoped by-category summary. -->
-    @if(!monthHasActivity){
+    @if(!monthHasActivity()){
     <p class="dash-kpi-note">
-      אין עדיין פעילות בחודש הנוכחי — הגרף והחשבוניות האחרונות עדיין מציגים פעילות קודמת.
+      אין עדיין חשבוניות בחודש הנוכחי — הגרף מציג את הפעילות בחודשים הקודמים.
     </p>
     }
     <div class="dash-kpi-row">
       <div class="wf-surface dash-kpi">
         <span class="wf-mono">סה"כ הוצאות החודש</span>
-        <div class="dash-kpi-value wf-num">{{ monthTotal | currency:'ILS':'symbol':'1.0-0' }}</div>
-        <span class="wf-tag wf-tag-accent">{{ currentMonthLabel }}</span>
+        <div class="dash-kpi-value wf-num">{{ monthTotal() | currency:'ILS':'symbol':'1.0-0' }}</div>
+        <!-- Budget alert: neutral < 80%, warn 80–100%, danger > 100% -->
+        @if (budgetUsage(); as usage) {
+        <div class="dash-budget">
+          <span class="wf-tag" [class.wf-tag-warn]="usage.level === 'warn'"
+            [class.wf-tag-danger]="usage.level === 'over'">
+            {{ usage.percent }}% מהתקציב
+          </span>
+          @if (usage.level === 'over') {
+          <span class="dash-budget-over">חריגה של {{ usage.overBy | currency:'ILS':'symbol':'1.0-0' }}</span>
+          }
+        </div>
+        } @else {
+        <a routerLink="/settings" class="wf-tag wf-tag-accent dash-budget-link">הגדר תקציב</a>
+        }
+        <span class="dash-kpi-sub">{{ currentMonthLabel }}</span>
       </div>
       <div class="wf-surface dash-kpi">
         <span class="wf-mono">חשבוניות החודש</span>
-        <div class="dash-kpi-value wf-num">{{ monthInvoiceCount }}</div>
+        <div class="dash-kpi-value wf-num">{{ monthInvoiceCount() }}</div>
         <span class="wf-tag">התקבלו החודש</span>
       </div>
       <div class="wf-surface dash-kpi">
         <span class="wf-mono">ספקים פעילים החודש</span>
-        <div class="dash-kpi-value wf-num">{{ monthSupplierCount }}</div>
+        <div class="dash-kpi-value wf-num">{{ monthSupplierCount() }}</div>
         <span class="wf-tag">פעילים החודש</span>
       </div>
       <div class="wf-surface dash-kpi">
         <span class="wf-mono">קטגוריה מובילה החודש</span>
-        <div class="dash-kpi-value dash-kpi-value-text">{{ topCategoryName || '—' }}</div>
-        @if(topCategoryName){
+        <div class="dash-kpi-value dash-kpi-value-text">{{ topCategory()?.name || '—' }}</div>
+        @if (topCategory(); as top) {
         <span class="wf-tag wf-tag-accent">
-          {{ topCategoryTotal | currency:'ILS':'symbol':'1.0-0' }}
+          {{ top.total | currency:'ILS':'symbol':'1.0-0' }}
         </span>
-        }
-        @if(!topCategoryName){
+        } @else {
         <span class="wf-tag">אין נתונים החודש</span>
         }
       </div>
@@ -99,9 +112,9 @@
           <a routerLink="/reports" class="dash-card-link">לדוחות מפורטים ←</a>
         </header>
         <div class="dash-chart-body">
-          <app-trend-chart [data]="expenseTrendChart" [options]="expenseTrendOptions" height="240px"></app-trend-chart>
+          <app-trend-chart [data]="expenseTrendChart()" [options]="expenseTrendOptions" height="240px"></app-trend-chart>
         </div>
-        @if(!trendHasRecentActivity){
+        @if(!trendHasRecentActivity()){
         <p class="dash-chart-note">
           אין פעילות בששת החודשים האחרונים — החשבוניות הקיימות מתוארכות לתקופה מוקדמת יותר.
         </p>
@@ -113,28 +126,26 @@
           <h3 class="dash-card-title">התפלגות קטגוריות</h3>
           <p class="dash-card-sub">לפי פריטי חשבונית — החודש הנוכחי</p>
         </header>
-        @if(!categoryEmpty){
+        @if(!categoryEmpty()){
         <ng-container>
           <div class="dash-donut-body">
-            <app-category-chart [data]="categoryChart" [options]="categoryOptions" height="180px"></app-category-chart>
+            <app-category-chart [data]="categoryChart()" [options]="categoryOptions" height="180px"></app-category-chart>
           </div>
-          @if(categoryChart?.labels?.length){
           <ul class="dash-legend">
-            @for (label of categoryChart.labels; track $index) {
+            @for (c of categoryLegend(); track $index) {
             <li>
-              <span class="dash-legend-dot" [style.background]="categoryChart.datasets[0].backgroundColor[$index]"></span>
-              <span class="dash-legend-label">{{ label }}</span>
+              <span class="dash-legend-dot" [style.background]="c.color"></span>
+              <span class="dash-legend-label">{{ c.name }}</span>
               <span class="dash-legend-amount wf-num">
-                {{ categoryChart.datasets[0].data[$index] | currency:'ILS':'symbol':'1.0-0' }}
+                {{ c.value | currency:'ILS':'symbol':'1.0-0' }}
               </span>
             </li>
             }
           </ul>
-          }
         </ng-container>
         }
 
-        @if(categoryEmpty){
+        @if(categoryEmpty()){
         <div class="dash-donut-empty">
           <i class="pi pi-tags"></i>
           <p>אין פריטים מקוטלגים בחשבוניות החודש. הוסף קטגוריות לפריטים כדי לראות את ההתפלגות.</p>
@@ -149,7 +160,7 @@
         <h3 class="dash-card-title">חשבוניות אחרונות</h3>
         <a routerLink="/invoices" class="dash-table-link">צפייה בכל החשבוניות ←</a>
       </header>
-      <p-table [value]="expenses" [rows]="5" [paginator]="false" responsiveLayout="scroll">
+      <p-table [value]="recentExpenses()" [paginator]="false" responsiveLayout="scroll">
         <ng-template pTemplate="header">
           <tr>
             <th>ספק</th>
@@ -167,6 +178,11 @@
             </td>
             <td class="wf-num">{{ expense.date | date:'dd/MM/yyyy' }}</td>
             <td class="wf-num dash-amount">{{ expense.amount | currency:'ILS':'symbol':'1.0-0' }}</td>
+          </tr>
+        </ng-template>
+        <ng-template pTemplate="emptymessage">
+          <tr>
+            <td colspan="3" class="dash-table-empty">אין חשבוניות בחודש הנוכחי</td>
           </tr>
         </ng-template>
       </p-table>
