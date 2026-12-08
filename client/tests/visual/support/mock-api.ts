@@ -1,0 +1,199 @@
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { Page, Route } from '@playwright/test';
+import { Fixtures, fixedNow, loadFixtures } from './fixtures';
+
+export type AppTheme = 'dark' | 'light';
+
+/** A replacement response for one API request, keyed like the fixtures: "GET /api/...?query". */
+export interface MockResponse {
+  status?: number;
+  body?: unknown;
+}
+
+export interface MockOptions {
+  theme: AppTheme;
+  /** Put a logged-in user in localStorage (default true). */
+  auth?: boolean;
+  overrides?: Record<string, MockResponse>;
+}
+
+/** What the mock saw; a test fails if the app made an API request that has no fixture. */
+export interface MockLog {
+  unmatched: string[];
+  blocked: string[];
+}
+
+const FONT_CSS_URL = /^https:\/\/fonts\.googleapis\.com\/css2/;
+const LOCAL_FONT_PREFIX = 'https://fonts.gstatic.com/__visual-tests__/';
+
+/**
+ * Makes a page fully deterministic and offline:
+ * - the browser clock starts at noon on the fixtures' capture date and runs normally. Not
+ *   setFixedTime: Chart.js animates with Date.now(), so a frozen clock leaves charts at frame 0;
+ * - the user and the app theme are in localStorage before the app boots (no login);
+ * - /api/** is answered from the captured fixtures (or `overrides`), the SignalR hub is faked;
+ * - the Google Fonts stylesheet is answered with the same families from @fontsource;
+ * - any other request off the dev server is aborted and logged.
+ */
+export async function mockApp(page: Page, options: MockOptions): Promise<MockLog> {
+  const fixtures = loadFixtures();
+  const log: MockLog = { unmatched: [], blocked: [] };
+  const auth = options.auth ?? true;
+
+  await page.clock.setSystemTime(fixedNow(fixtures.meta));
+
+  await page.addInitScript(
+    ({ theme, user }) => {
+      localStorage.setItem('theme', theme);
+      if (user) localStorage.setItem('user', JSON.stringify(user));
+      else localStorage.removeItem('user');
+    },
+    {
+      theme: options.theme,
+      user: auth ? { ...fixtures.meta.user, token: 'visual-test-token' } : null,
+    },
+  );
+
+  await page.context().route(
+    (url) => url.hostname !== '127.0.0.1' && url.hostname !== 'localhost',
+    (route) => routeExternal(route, log),
+  );
+  await page.route(
+    (url) => url.pathname.startsWith('/api/'),
+    (route) => routeApi(route, fixtures, options.overrides ?? {}, log),
+  );
+  await mockSignalR(page);
+
+  return log;
+}
+
+// ---- API ---------------------------------------------------------------------------------------
+
+async function routeApi(
+  route: Route,
+  fixtures: Fixtures,
+  overrides: Record<string, MockResponse>,
+  log: MockLog,
+): Promise<void> {
+  const request = route.request();
+  const url = new URL(request.url());
+  const key = `${request.method()} ${url.pathname}${decodeURIComponent(url.search)}`;
+
+  const override = overrides[key];
+  if (override) {
+    const status = override.status ?? 200;
+    return route.fulfill({
+      status,
+      contentType: status >= 400 ? 'application/problem+json' : 'application/json',
+      body: override.body === undefined ? '' : JSON.stringify(override.body),
+    });
+  }
+
+  const file = documentFile(url.pathname, fixtures);
+  if (request.method() === 'GET' && file) {
+    return route.fulfill({ status: 200, contentType: 'image/png', body: file });
+  }
+
+  if (key in fixtures.api) {
+    return route.fulfill({ status: 200, json: fixtures.api[key] });
+  }
+
+  log.unmatched.push(key);
+  return route.fulfill({ status: 404, json: { title: `No visual fixture for ${key}` } });
+}
+
+function documentFile(pathname: string, { meta, file }: Fixtures): Buffer | null {
+  switch (pathname) {
+    case `/api/documents/${meta.reviewDocuments.clean}/file`:
+      return file('document-clean.png');
+    case `/api/documents/${meta.reviewDocuments.attention}/file`:
+      return file('document-attention.png');
+    case `/api/documents/by-invoice/${meta.invoiceWithFile}/file`:
+      return file('document-invoice.png');
+    default:
+      return null;
+  }
+}
+
+// ---- SignalR (/hubs/ocr) -----------------------------------------------------------------------
+
+const RS = '\u001e'; // SignalR JSON protocol record separator
+
+/** A hub that accepts the connection and JoinUserGroup, and never sends a notification. */
+async function mockSignalR(page: Page): Promise<void> {
+  await page.route('**/hubs/ocr/negotiate**', (route) =>
+    route.fulfill({
+      json: {
+        negotiateVersion: 1,
+        connectionId: 'visual-tests',
+        connectionToken: 'visual-tests',
+        availableTransports: [{ transport: 'WebSockets', transferFormats: ['Text', 'Binary'] }],
+      },
+    }),
+  );
+  await page.routeWebSocket(/\/hubs\/ocr/, (ws) => {
+    ws.onMessage((message) => {
+      for (const record of String(message).split(RS).filter(Boolean)) {
+        const msg = JSON.parse(record);
+        if (msg.protocol)
+          ws.send(`{}${RS}`); // handshake
+        else if (msg.type === 1 && msg.invocationId) {
+          ws.send(JSON.stringify({ type: 3, invocationId: msg.invocationId, result: null }) + RS);
+        } else if (msg.type === 6) ws.send(`{"type":6}${RS}`); // ping
+      }
+    });
+  });
+}
+
+// ---- Fonts and other external requests ---------------------------------------------------------
+
+async function routeExternal(route: Route, log: MockLog): Promise<void> {
+  const url = route.request().url();
+  if (FONT_CSS_URL.test(url)) {
+    return route.fulfill({ status: 200, contentType: 'text/css', body: localFontCss() });
+  }
+  if (url.startsWith(LOCAL_FONT_PREFIX)) {
+    const [pkg, file] = url.slice(LOCAL_FONT_PREFIX.length).split('/');
+    return route.fulfill({
+      status: 200,
+      contentType: 'font/woff2',
+      body: fs.readFileSync(fontFile(pkg, file)),
+      headers: { 'Access-Control-Allow-Origin': '*' },
+    });
+  }
+  log.blocked.push(url);
+  return route.abort('blockedbyclient');
+}
+
+const FONTSOURCE_DIR = path.resolve(__dirname, '../../../node_modules/@fontsource');
+let fontCss: string | undefined;
+
+/**
+ * The families and weights index.html asks Google Fonts for (Heebo 300–700, JetBrains Mono
+ * 400–500), from the @fontsource packages, so the rendering never depends on the network or on
+ * Google updating the font files.
+ */
+function localFontCss(): string {
+  fontCss ??= [
+    ...[300, 400, 500, 600, 700].map((w) => ['heebo', w] as const),
+    ...[400, 500].map((w) => ['jetbrains-mono', w] as const),
+  ]
+    .map(([pkg, weight]) =>
+      fs
+        .readFileSync(fontFile(pkg, `${weight}.css`), 'utf8')
+        .replace(
+          /url\(\.\/files\/([^)]+\.woff2)\) format\('woff2'\), url\([^)]+\) format\('woff'\)/g,
+          (_, file) => `url(${LOCAL_FONT_PREFIX}${pkg}/${file}) format('woff2')`,
+        ),
+    )
+    .join('\n');
+  return fontCss;
+}
+
+function fontFile(pkg: string, file: string): string {
+  const dir = path.join(FONTSOURCE_DIR, pkg);
+  return file.endsWith('.css')
+    ? path.join(dir, file)
+    : path.join(dir, 'files', path.basename(file));
+}

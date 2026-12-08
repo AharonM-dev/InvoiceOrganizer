@@ -1,6 +1,5 @@
-import { createHash } from 'node:crypto';
-import { crc32, deflateSync } from 'node:zlib';
 import { test, expect } from '@playwright/test';
+import { scenarioPng } from './support/png';
 import { loginAsSeedUser } from './support/seed-user';
 
 /**
@@ -20,7 +19,7 @@ test('upload, review, correct a quantity and save', async ({ page }) => {
   await page.locator('input[type="file"]').setInputFiles({
     name: 'e2e-invoice.png',
     mimeType: 'image/png',
-    buffer: cleanScenarioPng(),
+    buffer: scenarioPng('clean'),
   });
   await page.getByRole('button', { name: 'העלה 1 קובץ' }).click();
 
@@ -57,40 +56,3 @@ test('upload, review, correct a quantity and save', async ({ page }) => {
   await expect(row).toHaveCount(1);
   await expect(row.locator('.inv-cell-amount')).toHaveText('950.00');
 });
-
-/**
- * A small valid PNG. The Fake extractor picks its scenario from SHA-256(file)[0]:
- * even → the "clean" invoice, so the pixel colour is varied until the hash is even.
- */
-function cleanScenarioPng(): Buffer {
-  for (let seed = 0; ; seed++) {
-    const png = solidPng(64, 40, [seed % 256, 120, 200]);
-    if (createHash('sha256').update(png).digest()[0] % 2 === 0) return png;
-  }
-}
-
-function solidPng(width: number, height: number, [r, g, b]: number[]): Buffer {
-  const row = Buffer.concat([Buffer.from([0]), Buffer.alloc(width * 3).map((_, i) => [r, g, b][i % 3])]);
-  const pixels = Buffer.concat(Array.from({ length: height }, () => row));
-
-  const header = Buffer.alloc(13);
-  header.writeUInt32BE(width, 0);
-  header.writeUInt32BE(height, 4);
-  header.set([8, 2, 0, 0, 0], 8); // 8-bit RGB
-
-  return Buffer.concat([
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    chunk('IHDR', header),
-    chunk('IDAT', deflateSync(pixels)),
-    chunk('IEND', Buffer.alloc(0)),
-  ]);
-}
-
-function chunk(type: string, data: Buffer): Buffer {
-  const typeAndData = Buffer.concat([Buffer.from(type, 'ascii'), data]);
-  const length = Buffer.alloc(4);
-  length.writeUInt32BE(data.length);
-  const crc = Buffer.alloc(4);
-  crc.writeUInt32BE(crc32(typeAndData));
-  return Buffer.concat([length, typeAndData, crc]);
-}
