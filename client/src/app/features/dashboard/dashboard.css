@@ -89,6 +89,39 @@
   margin-top: 6px;
 }
 
+/* Budget alert on the month-spend card */
+.dash-budget {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 6px;
+}
+.dash-kpi .dash-budget .wf-tag {
+  margin-top: 0;
+}
+.dash-budget-over {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--wf-danger);
+}
+.dash-budget-link {
+  text-decoration: none;
+}
+.dash-budget-link:hover {
+  border-color: var(--wf-accent);
+}
+.dash-kpi-sub {
+  font-size: 11px;
+  color: var(--wf-text-muted);
+}
+
+.dash-table-empty {
+  text-align: center;
+  color: var(--wf-text-muted);
+  font-size: 12px;
+}
+
 /* Main grid */
 .dash-grid {
   display: grid;
