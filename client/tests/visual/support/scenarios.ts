@@ -2,11 +2,10 @@ import { Page, expect } from '@playwright/test';
 import { appUrls, loadFixtures } from './fixtures';
 import { MockResponse } from './mock-api';
 
-export type ViewportName = 'desktop' | 'tablet' | 'mobile';
+export type ViewportName = 'desktop' | 'mobile';
 
 export const VIEWPORTS: Record<ViewportName, { width: number; height: number }> = {
   desktop: { width: 1440, height: 900 },
-  tablet: { width: 1024, height: 768 }, // the app's max-width: 1024px breakpoint (sidebar becomes a drawer)
   mobile: { width: 390, height: 844 },
 };
 
@@ -18,27 +17,36 @@ export interface Combo {
   os: 'dark' | 'light';
 }
 
+const combo = (viewport: ViewportName, app: Combo['app'], os: Combo['os']): Combo => ({
+  name: `${viewport}-app-${app}-os-${os}`,
+  viewport,
+  app,
+  os,
+});
+
 /**
- * Viewport × app theme × OS colour scheme, trimmed:
- * - all four app/OS combinations at desktop width. A mismatch (app dark on a light OS and the
- *   reverse) is where PrimeNG overlays drift from the app theme, and colours don't depend on width;
- * - at tablet and mobile width only app = OS (dark/dark, light/light): layout depends on width,
- *   not on the colour scheme, so the mismatched pairs there would repeat the desktop ones.
+ * Desktop and mobile × app theme, with the OS colour scheme matching the app theme (dark/dark,
+ * light/light). The 1024px tablet width was dropped too (the sidebar is a drawer there, as on mobile). Since PrimeNG follows the app theme (darkModeSelector, PR #11), a mismatched OS
+ * scheme rendered the same pixels in 62 of 68 shots; the other 6 differed only in Chromium's
+ * focus ring. So the OS dimension is not multiplied in; see OS_GUARD for the one check kept.
  */
-export const COMBOS: Combo[] = (['desktop', 'tablet', 'mobile'] as const).flatMap((viewport) =>
-  (
-    [
-      ['dark', 'dark'],
-      ['light', 'light'],
-      ...(viewport === 'desktop'
-        ? ([
-            ['dark', 'light'],
-            ['light', 'dark'],
-          ] as const)
-        : []),
-    ] as const
-  ).map(([app, os]) => ({ name: `${viewport}-app-${app}-os-${os}`, viewport, app, os })),
-);
+export const COMBOS: Combo[] = (['desktop', 'mobile'] as const).flatMap((viewport) => [
+  combo(viewport, 'dark', 'dark'),
+  combo(viewport, 'light', 'light'),
+]);
+
+/**
+ * One app/OS mismatch, for scenarios with `osGuard`: app dark on a light OS. If PrimeNG overlays
+ * ever follow the OS again instead of the app theme, the datepicker panel turns light here.
+ */
+export const OS_GUARD: Combo = combo('desktop', 'dark', 'light');
+
+/** The combinations a scenario is shot in. */
+export function combosFor(scenario: Scenario): Combo[] {
+  return [...COMBOS, ...(scenario.osGuard ? [OS_GUARD] : [])].filter(
+    (c) => !scenario.only || scenario.only(c),
+  );
+}
 
 export interface Scenario {
   name: string;
@@ -52,6 +60,8 @@ export interface Scenario {
   open?: (page: Page) => Promise<void>;
   /** Limit to some combinations, e.g. a state that only exists at narrow widths. */
   only?: (combo: Combo) => boolean;
+  /** Also shoot OS_GUARD (app theme ≠ OS colour scheme). */
+  osGuard?: boolean;
   /** Skip with this reason, e.g. while the page is about to change and has no baseline yet. */
   skip?: string;
 }
@@ -289,6 +299,7 @@ export const SCENARIOS: Scenario[] = [
   {
     name: 'reports-datepicker',
     path: '/reports',
+    osGuard: true,
     ready: reportsReady,
     open: async (page) => {
       await page.locator('.rp-date p-datepicker input').click();

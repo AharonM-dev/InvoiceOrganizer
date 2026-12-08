@@ -35,7 +35,11 @@ rendered by Linux Chromium in `mcr.microsoft.com/playwright:v<@playwright/test v
 
 ## Matrix
 
-`support/scenarios.ts`: scenarios × `COMBOS`. All four app theme × OS colour scheme pairs at
-1440px; only matching pairs (dark/dark, light/light) at 1024px and 390px. Page shots grow the
-viewport to the full height of the app's scroll container; overlay shots (dialogs, pickers,
-drawer, mobile menu) are taken at the viewport size.
+`support/scenarios.ts`: 34 scenarios per viewport × 2 viewports (desktop 1440, mobile 390) ×
+2 themes, where the OS colour scheme matches the app theme (dark/dark, light/light). That is 136
+shots, plus one guard shot with the app dark and the OS light (`OS_GUARD`, the Reports
+datepicker): 137 baselines. The mismatched pairs were dropped because the app theme drives every colour,
+so they rendered the same pixels.
+
+Page shots grow the viewport to the full height of the app's scroll container; overlay shots
+(dialogs, pickers, drawer, mobile menu) are taken at the viewport size.
