@@ -79,6 +79,7 @@ var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
 {
+    await DevSeeder.SeedAsync(app.Services);
     app.UseSwagger();
     app.UseSwaggerUI();
 }
