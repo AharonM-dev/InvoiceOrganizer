@@ -13,6 +13,7 @@ import Aura from '@primeng/themes/aura';
 import { routes } from './app.routes';
 import { authInterceptor } from './core/auth/auth.interceptor';
 import { ThemeService } from './core/theme/theme.service';
+import { primeNgLocaleHe } from './core/theme/primeng-locale.he';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -28,6 +29,7 @@ export const appConfig: ApplicationConfig = {
         // not the OS prefers-color-scheme.
         options: { darkModeSelector: '[data-theme="dark"]' },
       },
+      translation: primeNgLocaleHe,
     }),
     // Apply the persisted theme to <html> before the first paint, so a
     // refresh on light mode doesn't flash dark.
