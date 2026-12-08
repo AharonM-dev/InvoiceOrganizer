@@ -1,5 +1,7 @@
 # Invoice Organizer
 
+[![CI](https://github.com/AharonM-dev/InvoiceOrganizer/actions/workflows/ci.yml/badge.svg)](https://github.com/AharonM-dev/InvoiceOrganizer/actions/workflows/ci.yml)
+
 Capture supplier invoices, check what was extracted against the original document, and keep everything organized for your accountant.
 
 Angular 21 · ASP.NET Core 9 · EF Core + SQLite · SignalR · LLM extraction (Gemini, or a built-in fake provider that needs no key)
@@ -38,7 +40,7 @@ The interface is in Hebrew (RTL).
 
 ![Review screen with the document side by side](docs/screenshots/review-side-by-side.png)
 
-**Dashboard:** December spend is 175% of the monthly budget, so the card shows the overspend.
+**Dashboard:** December spend is 128% of the monthly budget, so the card shows the overspend.
 
 ![Dashboard with the budget alert](docs/screenshots/dashboard-budget-alert.png)
 
@@ -159,7 +161,9 @@ Open `http://localhost:4200`. The dev server proxies `/api` and `/hubs` to the A
 
 ### 5. Log in
 
-In Development, the API creates a demo user at startup. Its email and password are in [`server/API/appsettings.Development.json`](server/API/appsettings.Development.json), in the `SeedUser` section. It's a local, development-only account; it is never created in other environments.
+Log in with the demo user. Its email and password are in [`server/API/appsettings.Development.json`](server/API/appsettings.Development.json), in the `SeedUser` section.
+
+When the API starts in Development, it creates this user if it doesn't exist yet ([`DevSeeder`](server/API/Data/DevSeeder.cs)), with the default categories, a ₪3,000 monthly budget, three fictitious suppliers and 12 demo invoices over the last 4 months, so the dashboard and reports aren't empty. It's a local, development-only account: it is never created in other environments, and it's skipped while the database has pending migrations.
 
 You can also register a new account: sign-up creates 7 default categories, so you can save your first invoice right away.
 
@@ -190,21 +194,38 @@ Gemini receives PDF, JPG and PNG files. A TIFF upload fails with a message askin
 
 ## Running tests
 
+All commands run from the repository root.
+
+**API tests** (xUnit, 38 tests): integration tests through `WebApplicationFactory` with in-memory SQLite, the Fake provider and a test-only JWT key, plus unit tests for the extraction validator and the Gemini response parser (against a recorded, fictitious response). No secrets or running API needed.
+
 ```bash
-# From the repository root: API tests (xUnit)
-cd server
-dotnet test
+dotnet test server/API.Tests
+```
 
-# Client unit tests
-cd ../client
-npm test -- --watch=false
+**Client unit tests** (Karma + Jasmine, in headless Chrome):
 
-# End-to-end tests (Playwright), also from client/
-npx playwright install chromium
+```bash
+cd client
+npx ng test --watch=false --browsers=ChromeHeadless
+```
+
+**End-to-end tests** (Playwright, [`client/tests`](client/tests)): log in as the seed user, then upload → open for review → fix a quantity → save → check the corrected total in the invoices list. They need the API running in Development on `http://localhost:5042` (step 3), because they log in with the `SeedUser` from `appsettings.Development.json`. Playwright starts the Angular dev server itself if it isn't running.
+
+```bash
+cd client
+npx playwright install chromium   # first time only
 npm run e2e
 ```
 
-The end-to-end tests start the Angular dev server themselves; the API must already be running on `http://localhost:5042` (step 3 above).
+To run them against a client on another port, set `E2E_BASE_URL` (for example `http://localhost:4300`).
+
+### Continuous integration
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every pull request and on pushes to `main`, with no secrets:
+- **Server:** restore, build (Release) and the xUnit tests.
+- **Client:** `npm ci` (with npm 11, which the lockfile needs), `ng build` and the unit tests in headless Chrome.
+
+The Playwright tests aren't run in CI, because they need the API and the client running together; run them locally.
 
 ## Design decisions
 
@@ -255,10 +276,14 @@ Phase 2 is driven by the [product review](docs/product-review.md):
 
 ```
 client/          Angular app (features: upload, review, invoices, dashboard, reports, settings)
+  tests/         Playwright end-to-end tests
 server/API/      ASP.NET Core API
   Controllers/   REST endpoints (upload, ocr, documents, invoices, suppliers, categories, account)
   Services/      OcrWorker, background queue, extraction providers (Services/Extraction), token service
   Hubs/          SignalR hub for extraction updates
   Migrations/    EF Core migrations
+  Data/          DbContext and the Development seed user (DevSeeder)
+server/API.Tests/  xUnit unit and integration tests
+.github/workflows/ CI (build and tests)
 docs/            Product review and screenshots
 ```
