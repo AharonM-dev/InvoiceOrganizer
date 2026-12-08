@@ -87,19 +87,6 @@
   text-transform: uppercase;
 }
 
-.auth-field-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.auth-field-aside {
-  font-size: 11px;
-  color: var(--wf-accent);
-  text-decoration: none;
-  letter-spacing: 0.04em;
-}
-
 .auth-submit {
   width: 100%;
   justify-content: center;
@@ -117,19 +104,6 @@
   background: transparent;
   color: var(--wf-danger);
   font-size: 12px;
-}
-
-.auth-or {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 4px 0;
-}
-
-.auth-or-line {
-  flex: 1;
-  height: 1px;
-  background: var(--wf-border);
 }
 
 .auth-foot {
@@ -230,8 +204,4 @@
     padding: 34px 20px;
   }
   .auth-heading h2 { font-size: 28px; }
-  .auth-field-head {
-    align-items: flex-start;
-    gap: 6px;
-  }
 }

@@ -22,10 +22,7 @@
         </div>
 
         <div class="auth-field">
-          <div class="auth-field-head">
-            <label for="login-password" class="wf-mono">סיסמה</label>
-            <a routerLink="/login" class="auth-field-aside">שכחת?</a>
-          </div>
+          <label for="login-password" class="wf-mono">סיסמה</label>
           <input data-testid="login-password" id="login-password" class="wf-input" type="password"
             formControlName="password" placeholder="••••••••" dir="ltr" autocomplete="current-password">
         </div>
@@ -38,14 +35,6 @@
         }
 
         <button data-testid="login-submit" type="submit" class="wf-btn wf-btn-primary auth-submit">כניסה</button>
-
-        <div class="auth-or">
-          <span class="auth-or-line"></span>
-          <span class="wf-mono">או</span>
-          <span class="auth-or-line"></span>
-        </div>
-
-        <button type="button" class="wf-btn wf-btn-ghost auth-submit" disabled>המשך עם Google</button>
       </form>
 
       <div class="auth-foot">
