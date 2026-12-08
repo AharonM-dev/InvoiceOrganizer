@@ -106,4 +106,37 @@ describe('calculateReportKpis', () => {
     expect(calculateReportKpis(invoices, categories, 0, null, today).topCategory).toBe('דלק ותחבורה');
     expect(calculateReportKpis(invoices, [category(null, 10)], 0, null, today).topCategory).toBe('אחר');
   });
+
+  it('shows "-" as the top category when categories are missing', () => {
+    const missing = undefined as unknown as CategorySummaryDto[];
+
+    expect(calculateReportKpis(invoices, missing, 0, null, today).topCategory).toBe('-');
+  });
+
+  it('counts an invoice without a date in the total but not in the month span or this month', () => {
+    const withUndated = [...invoices, invoice('', 50)];
+
+    const kpis = calculateReportKpis(withUndated, [], 1000, null, today);
+
+    expect(kpis.totalSpend).toBe(650); // 600.4 + 50
+    expect(kpis.averageMonths).toBe(4); // still Sep..Dec
+    expect(kpis.budget?.spent).toBe(300); // December only
+  });
+
+  it('averages over 0 months, not NaN, when no invoice has a date', () => {
+    const kpis = calculateReportKpis([invoice('', 50)], [], 0, null, today);
+
+    expect(kpis.totalSpend).toBe(50);
+    expect(kpis.averageMonths).toBe(0);
+    expect(kpis.monthlyAverage).toBe(0);
+  });
+
+  it('treats a non-numeric total as 0', () => {
+    const bad = invoice('2026-12-02', NaN);
+
+    const kpis = calculateReportKpis([bad, invoice('2026-12-03', 40)], [], 100, null, today);
+
+    expect(kpis.totalSpend).toBe(40);
+    expect(kpis.budget?.spent).toBe(40);
+  });
 });
