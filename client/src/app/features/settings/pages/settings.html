@@ -57,16 +57,16 @@
               </div>
               <div class="st-field">
                 <label for="set-email" class="wf-mono">אימייל</label>
-                <input id="set-email" pInputText [value]="profileEmail" dir="ltr" readonly aria-readonly="true" />
+                <input id="set-email" pInputText [value]="profileEmail()" dir="ltr" readonly aria-readonly="true" />
                 <span class="st-field-hint wf-mono">לקריאה בלבד · לא ניתן לשינוי דרך מסך זה</span>
               </div>
             </div>
 
             <div class="st-form-actions">
-              <button type="submit" class="wf-btn wf-btn-primary" [disabled]="isSavingProfile">
-                <i *ngIf="isSavingProfile" class="pi pi-spin pi-spinner"></i>
-                <i *ngIf="!isSavingProfile" class="pi pi-check"></i>
-                <span>{{ isSavingProfile ? 'שומר…' : 'שמור שינויים' }}</span>
+              <button type="submit" class="wf-btn wf-btn-primary" [disabled]="isSavingProfile()">
+                <i *ngIf="isSavingProfile()" class="pi pi-spin pi-spinner"></i>
+                <i *ngIf="!isSavingProfile()" class="pi pi-check"></i>
+                <span>{{ isSavingProfile() ? 'שומר…' : 'שמור שינויים' }}</span>
               </button>
             </div>
           </form>
@@ -100,16 +100,16 @@
           </div>
         </section>
 
-        <!-- Danger zone — visual placeholder; only wire up if a deleteAccount() exists. -->
+        <!-- Danger zone — opens a confirmation dialog (DELETE /api/account). -->
         <section class="wf-surface st-card st-danger">
           <div class="st-danger-row">
             <div>
               <h3 class="st-card-title">אזור מסוכן</h3>
-              <p class="st-card-sub">פעולות בלתי הפיכות</p>
+              <p class="st-card-sub">מחיקת החשבון וכל הנתונים שלו. פעולה בלתי הפיכה.</p>
             </div>
-            <button type="button" class="wf-btn wf-btn-danger" disabled
-                    title="לא מחובר לפעולה — מקום שמור לעתיד">
-              מחק חשבון
+            <button type="button" class="wf-btn wf-btn-danger" (click)="openDeleteDialog()">
+              <i class="pi pi-trash"></i>
+              <span>מחק חשבון</span>
             </button>
           </div>
         </section>
@@ -125,19 +125,19 @@
             </div>
             <button type="button"
                     class="wf-btn wf-btn-ghost"
-                    (click)="showCategoryModal = true">
+                    (click)="showCategoryModal.set(true)">
               <i class="pi pi-plus"></i>
               <span>הוסף קטגוריה</span>
             </button>
           </header>
 
-          <div *ngIf="categories.length === 0" class="st-empty">
+          <div *ngIf="categories().length === 0" class="st-empty">
             <i class="pi pi-tags"></i>
             <p>לא הוגדרו קטגוריות עדיין</p>
           </div>
 
-          <ul *ngIf="categories.length > 0" class="st-list">
-            <li *ngFor="let cat of categories" class="st-list-row">
+          <ul *ngIf="categories().length > 0" class="st-list">
+            <li *ngFor="let cat of categories()" class="st-list-row">
               <div class="st-list-info">
                 <span class="st-list-name">{{ cat.name }}</span>
                 <span *ngIf="cat.isGlobal" class="wf-tag">ברירת מחדל</span>
@@ -145,11 +145,11 @@
               <button *ngIf="!cat.isGlobal"
                       type="button"
                       class="st-list-action"
-                      [disabled]="isDeletingCategoryId !== null"
+                      [disabled]="isDeletingCategoryId() !== null"
                       (click)="deleteCategory(cat)"
                       [attr.aria-label]="'מחק ' + cat.name">
-                <i *ngIf="isDeletingCategoryId === cat.id" class="pi pi-spin pi-spinner"></i>
-                <i *ngIf="isDeletingCategoryId !== cat.id" class="pi pi-trash"></i>
+                <i *ngIf="isDeletingCategoryId() === cat.id" class="pi pi-spin pi-spinner"></i>
+                <i *ngIf="isDeletingCategoryId() !== cat.id" class="pi pi-trash"></i>
               </button>
             </li>
           </ul>
@@ -166,30 +166,30 @@
             </div>
             <button type="button"
                     class="wf-btn wf-btn-ghost"
-                    (click)="showSupplierModal = true">
+                    (click)="showSupplierModal.set(true)">
               <i class="pi pi-plus"></i>
               <span>הוסף ספק</span>
             </button>
           </header>
 
-          <div *ngIf="suppliers.length === 0" class="st-empty">
+          <div *ngIf="suppliers().length === 0" class="st-empty">
             <i class="pi pi-building"></i>
             <p>לא הוגדרו ספקים עדיין</p>
           </div>
 
-          <ul *ngIf="suppliers.length > 0" class="st-list">
-            <li *ngFor="let s of suppliers" class="st-list-row">
+          <ul *ngIf="suppliers().length > 0" class="st-list">
+            <li *ngFor="let s of suppliers()" class="st-list-row">
               <div class="st-list-info">
                 <span class="st-list-name">{{ s.name }}</span>
                 <span class="st-list-sub wf-num">ח.פ {{ s.supNum }}</span>
               </div>
               <button type="button"
                       class="st-list-action"
-                      [disabled]="isDeletingId !== null"
+                      [disabled]="isDeletingId() !== null"
                       (click)="deleteSupplier(s)"
                       [attr.aria-label]="'מחק ' + s.name">
-                <i *ngIf="isDeletingId === s.id" class="pi pi-spin pi-spinner"></i>
-                <i *ngIf="isDeletingId !== s.id" class="pi pi-trash"></i>
+                <i *ngIf="isDeletingId() === s.id" class="pi pi-spin pi-spinner"></i>
+                <i *ngIf="isDeletingId() !== s.id" class="pi pi-trash"></i>
               </button>
             </li>
           </ul>
@@ -204,13 +204,71 @@
 
 <!-- Modals -->
 <app-supplier-form-modal
-  [visible]="showSupplierModal"
+  [visible]="showSupplierModal()"
   (saved)="onSupplierCreated($event)"
-  (cancelled)="showSupplierModal = false"
+  (cancelled)="showSupplierModal.set(false)"
 />
 
 <app-category-form-modal
-  [visible]="showCategoryModal"
+  [visible]="showCategoryModal()"
   (saved)="onCategoryCreated($event)"
-  (cancelled)="showCategoryModal = false"
+  (cancelled)="showCategoryModal.set(false)"
 />
+
+<p-dialog
+  [visible]="showDeleteDialog()"
+  (onHide)="closeDeleteDialog()"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="!isDeletingAccount()"
+  [style]="{ width: 'min(440px, calc(100vw - 32px))' }"
+  header="מחיקת חשבון"
+  dir="rtl"
+>
+  <form class="wf-modal-form" dir="rtl" (ngSubmit)="deleteAccount()">
+    <p class="st-delete-warning">
+      כל החשבוניות, הספקים, הקטגוריות והקבצים שהעלית יימחקו לצמיתות, ואי אפשר לשחזר אותם.
+    </p>
+
+    <div class="wf-modal-field">
+      <label for="delete-confirm-email" class="wf-mono">
+        לאישור, הקלד את האימייל שלך: <span class="st-delete-email" dir="ltr">{{ profileEmail() }}</span>
+      </label>
+      <input
+        id="delete-confirm-email"
+        pInputText
+        type="email"
+        dir="ltr"
+        autocomplete="off"
+        name="deleteConfirmEmail"
+        [ngModel]="deleteConfirmEmail()"
+        (ngModelChange)="deleteConfirmEmail.set($event)"
+        [disabled]="isDeletingAccount()"
+      />
+    </div>
+
+    <p *ngIf="deleteAccountError()" class="wf-modal-banner">{{ deleteAccountError() }}</p>
+  </form>
+
+  <ng-template pTemplate="footer">
+    <div class="wf-modal-actions" dir="rtl">
+      <p-button
+        label="מחק את החשבון לצמיתות"
+        icon="pi pi-trash"
+        severity="danger"
+        [loading]="isDeletingAccount()"
+        [disabled]="!canConfirmDelete()"
+        (click)="deleteAccount()"
+      />
+      <p-button
+        label="ביטול"
+        icon="pi pi-times"
+        severity="secondary"
+        styleClass="p-button-outlined"
+        [disabled]="isDeletingAccount()"
+        (click)="closeDeleteDialog()"
+      />
+    </div>
+  </ng-template>
+</p-dialog>

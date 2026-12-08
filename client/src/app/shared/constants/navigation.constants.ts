@@ -3,6 +3,5 @@ export const SIDEBAR_LABELS = {
   invoices: 'חשבוניות',
   upload: 'העלאת חשבונית',
   reports: 'דוחות',
-  categories: 'קטגוריות',
   settings: 'הגדרות',
 } as const;

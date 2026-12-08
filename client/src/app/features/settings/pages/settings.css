@@ -260,3 +260,17 @@
     justify-content: center;
   }
 }
+
+/* Delete-account dialog */
+.st-delete-warning {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--wf-danger);
+}
+/* Show the email exactly as it must be typed (the mono label style uppercases text). */
+.st-delete-email {
+  text-transform: none;
+  letter-spacing: normal;
+  font-weight: 600;
+}

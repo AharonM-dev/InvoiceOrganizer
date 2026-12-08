@@ -1,5 +1,6 @@
-import { Component, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
 import {
   FormBuilder,
   FormGroup,
@@ -19,6 +20,7 @@ import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 import { TagModule } from 'primeng/tag';
 
+import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../core/auth/auth.service';
 import { ThemeService, Theme } from '../../../core/theme/theme.service';
 import { SupplierService } from '../../../shared/data-access/suppliers/supplier.service';
@@ -56,6 +58,7 @@ type SettingsTab = 'profile' | 'categories' | 'suppliers';
 })
 export class Settings implements OnInit {
   private fb = inject(FormBuilder);
+  private http = inject(HttpClient);
   private messageService = inject(MessageService);
   private authService = inject(AuthService);
   private themeService = inject(ThemeService);
@@ -73,23 +76,34 @@ export class Settings implements OnInit {
   profileForm!: FormGroup;
   /** Read-only email derived from the auth state. Email cannot be changed
    *  via this screen — that would require a separate re-auth flow. */
-  profileEmail = '';
-  profileId = '';
-  isSavingProfile = false;
+  readonly profileEmail = signal('');
+  readonly isSavingProfile = signal(false);
 
-  // Categories Data
-  categories: Category[] = [];
-  showCategoryModal = false;
-  isDeletingCategoryId: number | null = null;
+  // Categories data
+  readonly categories = signal<Category[]>([]);
+  readonly showCategoryModal = signal(false);
+  readonly isDeletingCategoryId = signal<number | null>(null);
 
-  // Suppliers Data
-  suppliers: Supplier[] = [];
-  showSupplierModal = false;
-  isDeletingId: number | null = null;
+  // Suppliers data
+  readonly suppliers = signal<Supplier[]>([]);
+  readonly showSupplierModal = signal(false);
+  readonly isDeletingId = signal<number | null>(null);
 
-  /* UI-only tab state for the side-nav (wireframe sub-nav). Drives which
-     section is visible; does not touch loading/save logic. */
-  activeTab = signal<SettingsTab>('profile');
+  // Delete account: the user must retype their email before the button unlocks.
+  readonly showDeleteDialog = signal(false);
+  readonly deleteConfirmEmail = signal('');
+  readonly isDeletingAccount = signal(false);
+  readonly deleteAccountError = signal('');
+  readonly canConfirmDelete = computed(
+    () =>
+      !this.isDeletingAccount() &&
+      this.profileEmail() !== '' &&
+      this.deleteConfirmEmail().trim().toLowerCase() === this.profileEmail().toLowerCase(),
+  );
+
+  /* UI-only tab state for the side-nav. Drives which section is visible;
+     does not touch loading/save logic. */
+  readonly activeTab = signal<SettingsTab>('profile');
   setTab(tab: SettingsTab) {
     this.activeTab.set(tab);
   }
@@ -115,8 +129,7 @@ export class Settings implements OnInit {
   private hydrateProfileFromAuthState(): void {
     const user = this.authService.getCurrentUser();
     if (!user) return;
-    this.profileId = user.id;
-    this.profileEmail = user.email;
+    this.profileEmail.set(user.email);
     this.profileForm.patchValue({ username: user.username });
   }
 
@@ -125,8 +138,7 @@ export class Settings implements OnInit {
   private refreshProfileFromServer(): void {
     this.authService.getProfile().subscribe({
       next: (profile) => {
-        this.profileId = profile.id;
-        this.profileEmail = profile.email;
+        this.profileEmail.set(profile.email);
         this.profileForm.patchValue({ username: profile.username, budget: profile.budget ?? 0 });
       },
       error: (err) => {
@@ -150,10 +162,10 @@ export class Settings implements OnInit {
     const newUsername = (this.profileForm.value.username as string).trim();
     const rawBudget = Number(this.profileForm.value.budget ?? 0);
     const safeBudget = isNaN(rawBudget) ? 0 : rawBudget;
-    this.isSavingProfile = true;
+    this.isSavingProfile.set(true);
     this.authService.updateProfile(newUsername, safeBudget).subscribe({
       next: (profile) => {
-        this.isSavingProfile = false;
+        this.isSavingProfile.set(false);
         this.profileForm.patchValue({ username: profile.username, budget: profile.budget ?? 0 });
         this.messageService.add({
           severity: 'success',
@@ -162,7 +174,7 @@ export class Settings implements OnInit {
         });
       },
       error: (err) => {
-        this.isSavingProfile = false;
+        this.isSavingProfile.set(false);
         console.error('Failed to update profile', err);
         this.messageService.add({
           severity: 'error',
@@ -173,11 +185,51 @@ export class Settings implements OnInit {
     });
   }
 
-  // ── ניהול קטגוריות ──────────────────────────────────────────────────────
+  // ── Delete account ───────────────────────────────────────────────────────
+
+  openDeleteDialog(): void {
+    this.deleteConfirmEmail.set('');
+    this.deleteAccountError.set('');
+    this.showDeleteDialog.set(true);
+  }
+
+  closeDeleteDialog(): void {
+    if (this.isDeletingAccount()) return;
+    this.showDeleteDialog.set(false);
+  }
+
+  /** DELETE /api/account, then sign out. The server re-checks the typed email. */
+  deleteAccount(): void {
+    if (!this.canConfirmDelete()) return;
+
+    this.isDeletingAccount.set(true);
+    this.deleteAccountError.set('');
+    this.http
+      .delete<void>(`${environment.apiUrl}/account`, {
+        body: { email: this.deleteConfirmEmail().trim() },
+      })
+      .subscribe({
+        next: () => {
+          this.isDeletingAccount.set(false);
+          this.showDeleteDialog.set(false);
+          this.authService.logout();
+        },
+        error: (err) => {
+          this.isDeletingAccount.set(false);
+          this.deleteAccountError.set(
+            err?.status === 400
+              ? 'האימייל שהוקלד לא תואם לחשבון.'
+              : 'מחיקת החשבון נכשלה. נסה שוב.',
+          );
+        },
+      });
+  }
+
+  // ── Categories ───────────────────────────────────────────────────────────
 
   loadCategories(): void {
     this.categoryService.getAll().subscribe({
-      next: (data) => (this.categories = data),
+      next: (data) => this.categories.set(data),
       error: () =>
         this.messageService.add({
           severity: 'error',
@@ -188,8 +240,8 @@ export class Settings implements OnInit {
   }
 
   onCategoryCreated(category: Category): void {
-    this.categories = [...this.categories, category];
-    this.showCategoryModal = false;
+    this.categories.update((list) => [...list, category]);
+    this.showCategoryModal.set(false);
     this.messageService.add({
       severity: 'success',
       summary: 'נוספה',
@@ -199,11 +251,11 @@ export class Settings implements OnInit {
 
   deleteCategory(category: Category): void {
     if (category.isGlobal) return;
-    this.isDeletingCategoryId = category.id;
+    this.isDeletingCategoryId.set(category.id);
     this.categoryService.delete(category.id).subscribe({
       next: () => {
-        this.categories = this.categories.filter((c) => c.id !== category.id);
-        this.isDeletingCategoryId = null;
+        this.categories.update((list) => list.filter((c) => c.id !== category.id));
+        this.isDeletingCategoryId.set(null);
         this.messageService.add({
           severity: 'info',
           summary: 'נמחקה',
@@ -211,7 +263,7 @@ export class Settings implements OnInit {
         });
       },
       error: (err) => {
-        this.isDeletingCategoryId = null;
+        this.isDeletingCategoryId.set(null);
         if (err?.status === 409) {
           this.messageService.add({
             severity: 'warn',
@@ -229,11 +281,11 @@ export class Settings implements OnInit {
     });
   }
 
-  // ── ניהול ספקים ──────────────────────────────────────────────────────────
+  // ── Suppliers ────────────────────────────────────────────────────────────
 
   loadSuppliers(): void {
     this.supplierService.getAll().subscribe({
-      next: (data) => (this.suppliers = data),
+      next: (data) => this.suppliers.set(data),
       error: () =>
         this.messageService.add({
           severity: 'error',
@@ -244,8 +296,8 @@ export class Settings implements OnInit {
   }
 
   onSupplierCreated(supplier: Supplier): void {
-    this.suppliers = [...this.suppliers, supplier];
-    this.showSupplierModal = false;
+    this.suppliers.update((list) => [...list, supplier]);
+    this.showSupplierModal.set(false);
     this.messageService.add({
       severity: 'success',
       summary: 'נוסף',
@@ -254,11 +306,11 @@ export class Settings implements OnInit {
   }
 
   deleteSupplier(supplier: Supplier): void {
-    this.isDeletingId = supplier.id;
+    this.isDeletingId.set(supplier.id);
     this.supplierService.delete(supplier.id).subscribe({
       next: () => {
-        this.suppliers = this.suppliers.filter((s) => s.id !== supplier.id);
-        this.isDeletingId = null;
+        this.suppliers.update((list) => list.filter((s) => s.id !== supplier.id));
+        this.isDeletingId.set(null);
         this.messageService.add({
           severity: 'info',
           summary: 'נמחק',
@@ -266,7 +318,7 @@ export class Settings implements OnInit {
         });
       },
       error: () => {
-        this.isDeletingId = null;
+        this.isDeletingId.set(null);
         this.messageService.add({
           severity: 'error',
           summary: 'שגיאה',
