@@ -58,12 +58,12 @@ namespace API.Controllers
                 return ValidationProblem(errors);
 
             var supplier = await _supplierResolver.ResolveAsync(
-                userId, data.SupplierId, ParseSupNum(data.SupplierTaxId), data.SupplierName);
+                userId, data.SupplierId, SupplierResolver.ParseSupNum(data.SupplierTaxId), data.SupplierName);
             if (supplier == null)
             {
                 errors.AddModelError("Supplier", data.SupplierId.HasValue
                     ? "הספק שנבחר לא נמצא או אינו שייך למשתמש זה."
-                    : "לא ניתן לזהות את הספק. אנא בחר ספק מהרשימה.");
+                    : "הספק שזוהה עדיין לא קיים ברשימת הספקים שלך. צור אותו (\"ספק חדש\") או בחר ספק מהרשימה.");
                 return ValidationProblem(errors);
             }
 
@@ -124,6 +124,15 @@ namespace API.Controllers
                                title: "Corrupted draft",
                                detail: "נתוני הטיוטה פגומים. יש להעלות את המסמך מחדש.");
 
+            // Pre-select an existing supplier (by tax id, then by name). The user can still change it;
+            // when there is no match the review screen offers to create one from the extracted details.
+            if (extracted.SupplierId == null)
+            {
+                var match = await _supplierResolver.FindExistingAsync(
+                    userId, SupplierResolver.ParseSupNum(extracted.SupplierTaxId), extracted.SupplierName);
+                extracted.SupplierId = match?.Id;
+            }
+
             return Ok(extracted);
         }
 
@@ -139,6 +148,7 @@ namespace API.Controllers
                     {
                         OcrStatuses.Saved => "החשבונית כבר נשמרה. לא ניתן לשמור את אותו מסמך פעמיים.",
                         OcrStatuses.Failed => "עיבוד המסמך נכשל, ולכן אין טיוטה לשמירה.",
+                        OcrStatuses.Rejected => "המסמך נדחה, ולכן לא ניתן לשמור אותו כחשבונית.",
                         _ => "המסמך עדיין בעיבוד. נסה שוב בעוד רגע."
                     });
 
@@ -160,14 +170,6 @@ namespace API.Controllers
                 errors.AddModelError(nameof(ExtractedData.Items), "הכמות בכל פריט חייבת להיות לפחות 1.");
 
             return errors;
-        }
-
-        // Supplier.SupNum is numeric; the extracted tax id is a digit string.
-        private static int? ParseSupNum(string? taxId)
-        {
-            if (string.IsNullOrWhiteSpace(taxId)) return null;
-            var digits = new string(taxId.Where(char.IsAsciiDigit).ToArray());
-            return int.TryParse(digits, out var value) ? value : null;
         }
 
         private static Invoice CreateInvoice(ExtractedData data, UploadedDocument doc, Supplier supplier)

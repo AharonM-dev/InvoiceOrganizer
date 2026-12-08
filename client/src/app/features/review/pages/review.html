@@ -1,70 +1,40 @@
 <app-top-bar [breadcrumb]="'חשבוניות · סקירה'" title="סקירת חשבונית">
   <div actions class="rv-topbar-actions">
-    <button class="wf-btn wf-btn-ghost" type="button">דחה</button>
+    <button class="wf-btn wf-btn-danger" type="button"
+            (click)="requestReject()"
+            [disabled]="loading() || isLocked() || isSaving()">
+      <i class="pi pi-ban"></i>
+      <span>דחה</span>
+    </button>
     <button class="wf-btn wf-btn-primary" type="button"
             (click)="save()"
-            [disabled]="!selectedSupplierId || isSaving || isLocked">
-      <i *ngIf="isSaving" class="pi pi-spin pi-spinner"></i>
-      <i *ngIf="!isSaving" class="pi pi-check"></i>
-      <span>{{ isSaving ? 'שומר…' : 'אשר ושמור' }}</span>
+            [disabled]="!canSave()">
+      <i class="pi" [class.pi-spin]="isSaving()" [class.pi-spinner]="isSaving()" [class.pi-check]="!isSaving()"></i>
+      <span>{{ isSaving() ? 'שומר…' : 'אשר ושמור' }}</span>
     </button>
   </div>
 </app-top-bar>
 
 <div class="wf-page rv">
 
-  <!-- Loading -->
-  <div *ngIf="loading" class="rv-state">
-    <i class="pi pi-spin pi-spinner"></i>
-    <span>טוען נתונים…</span>
-  </div>
-
-  <!-- Error before draft loads -->
-  <div *ngIf="!loading && errorMessage && !draft" class="rv-error">
-    <i class="pi pi-exclamation-circle"></i>
-    <span>{{ errorMessage }}</span>
-  </div>
-
-  <ng-container *ngIf="!loading && draft">
+  @if (loading()) {
+    <div class="rv-state">
+      <i class="pi pi-spin pi-spinner"></i>
+      <span>טוען נתונים…</span>
+    </div>
+  } @else if (!draft()) {
+    <div class="rv-error">
+      <i class="pi pi-exclamation-circle"></i>
+      <span>{{ errorMessage() }}</span>
+    </div>
+  } @else {
+    @let d = draft()!;
+    @let w = warnings();
     <div class="rv-grid">
 
-      <!-- Document preview (skeleton placeholder) -->
-      <section class="wf-surface rv-preview">
-        <header class="rv-preview-head">
-          <span class="wf-mono">מסמך #{{ documentId }}</span>
-          <div class="rv-zoom">
-            <span>−</span><span>100%</span><span>+</span>
-          </div>
-        </header>
-        <div class="rv-preview-body">
-          <div class="rv-page">
-            <div class="rv-bar" style="width: 40%; height: 14px;"></div>
-            <div class="rv-bar rv-bar-faded" style="width: 28%; height: 9px;"></div>
-            <div class="rv-spacer"></div>
-            <div class="rv-bar rv-bar-faded" style="width: 100%; height: 8px;"></div>
-            <div class="rv-bar rv-bar-faded" style="width: 90%; height: 8px;"></div>
-            <div class="rv-bar rv-bar-faded" style="width: 60%; height: 8px;"></div>
-            <div class="rv-spacer"></div>
-            <div class="rv-line">
-              <div class="rv-bar" style="width: 80px; height: 10px;"></div>
-              <div class="rv-bar rv-bar-hl" style="width: 60px; height: 10px;"></div>
-            </div>
-            <div class="rv-line">
-              <div class="rv-bar" style="width: 80px; height: 10px;"></div>
-              <div class="rv-bar rv-bar-hl" style="width: 70px; height: 10px;"></div>
-            </div>
-            <div class="rv-line">
-              <div class="rv-bar" style="width: 80px; height: 10px;"></div>
-              <div class="rv-bar rv-bar-hl" style="width: 90px; height: 10px;"></div>
-            </div>
-            <div class="rv-spacer"></div>
-            <div class="rv-rule"></div>
-            <div class="rv-line">
-              <div class="rv-bar" style="width: 60px; height: 12px;"></div>
-              <div class="rv-bar rv-bar-hl" style="width: 100px; height: 14px;"></div>
-            </div>
-          </div>
-        </div>
+      <!-- Original document (right side in RTL) -->
+      <section class="wf-surface rv-preview" aria-label="המסמך המקורי">
+        <app-document-viewer class="rv-viewer" [documentId]="documentId()" [label]="'מסמך #' + documentId()" />
       </section>
 
       <!-- Extracted fields -->
@@ -73,41 +43,48 @@
           <h3 class="rv-fields-title">שדות מזוהים</h3>
           <span class="wf-tag wf-tag-accent">בדוק וערוך</span>
         </header>
-        <p class="rv-fields-sub">בדוק את הנתונים שחולצו ואשר לפני שמירה.</p>
+        <p class="rv-fields-sub">השווה מול המסמך, תקן במידת הצורך ואשר לפני שמירה.</p>
 
-        <!-- Non-blocking findings from server-side validation of the extraction -->
-        <div *ngIf="draft.warnings.length" class="rv-warnings" role="status">
-          <div class="rv-warnings-head">
-            <i class="pi pi-exclamation-triangle"></i>
-            <span>{{ draft.warnings.length === 1 ? 'נמצאה בעיה אחת שכדאי לבדוק' : 'נמצאו ' + draft.warnings.length + ' בעיות שכדאי לבדוק' }}</span>
+        @if (issueCount() > 0) {
+          <div class="rv-warnings" role="status">
+            <div class="rv-warnings-head">
+              <i class="pi pi-exclamation-triangle"></i>
+              <span>{{ issueCount() === 1 ? 'נמצאה בעיה אחת שכדאי לבדוק' : 'נמצאו ' + issueCount() + ' בעיות שכדאי לבדוק' }} · מסומנות ליד השדות</span>
+            </div>
+            @if (w.other.length) {
+              <ul class="rv-warnings-list">
+                @for (warning of w.other; track $index) { <li>{{ warning }}</li> }
+              </ul>
+            }
           </div>
-          <ul class="rv-warnings-list">
-            <li *ngFor="let warning of draft.warnings">{{ warning }}</li>
-          </ul>
-        </div>
+        }
 
         <!-- Invoice meta -->
         <div class="rv-row-grid">
           <div class="rv-row">
-            <label class="wf-mono">מספר חשבונית</label>
-            <input type="text" class="rv-value wf-num rv-input"
+            <label class="wf-mono" for="rv-number">מספר חשבונית</label>
+            <input id="rv-number" type="text" class="rv-value wf-num rv-input"
                    [class.rv-input-error]="getFieldError('InvoiceNumber')"
-                   [(ngModel)]="draft.invoiceNumber"
+                   [ngModel]="d.invoiceNumber"
+                   (ngModelChange)="patchDraft({ invoiceNumber: $event })"
                    placeholder="הכנס מספר חשבונית" />
-            <span *ngIf="getFieldError('InvoiceNumber')" class="rv-field-error">
-              <i class="pi pi-exclamation-circle"></i>
-              {{ getFieldError('InvoiceNumber') }}
-            </span>
+            @if (getFieldError('InvoiceNumber'); as error) {
+              <span class="rv-field-error"><i class="pi pi-exclamation-circle"></i>{{ error }}</span>
+            }
           </div>
           <div class="rv-row">
-            <label class="wf-mono">תאריך</label>
-            <input type="date" class="rv-value wf-num rv-input"
+            <label class="wf-mono" for="rv-date">תאריך</label>
+            <input id="rv-date" type="date" class="rv-value wf-num rv-input"
                    [class.rv-input-error]="getFieldError('InvoiceDate')"
-                   [(ngModel)]="draft.invoiceDate" />
-            <span *ngIf="getFieldError('InvoiceDate')" class="rv-field-error">
-              <i class="pi pi-exclamation-circle"></i>
-              {{ getFieldError('InvoiceDate') }}
-            </span>
+                   [class.rv-input-warn]="w.date.length"
+                   [ngModel]="d.invoiceDate"
+                   (ngModelChange)="patchDraft({ invoiceDate: $event || null })" />
+            @if (getFieldError('InvoiceDate'); as error) {
+              <span class="rv-field-error"><i class="pi pi-exclamation-circle"></i>{{ error }}</span>
+            }
+            @for (warning of w.date; track $index) {
+              <span class="rv-field-warn"><i class="pi pi-exclamation-triangle"></i>{{ warning }}</span>
+            }
           </div>
         </div>
 
@@ -115,149 +92,252 @@
         <div class="rv-section">
           <label class="wf-mono">ספק</label>
 
-          <div *ngIf="extractedSupplierHint" class="rv-hint">
-            <i class="pi pi-android"></i>
-            זוהה במסמך:
-            <span class="rv-hint-strong">{{ extractedSupplierHint }}</span>
-          </div>
+          @if (extractedSupplierHint()) {
+            <div class="rv-hint">
+              <i class="pi pi-sparkles"></i>
+              זוהה במסמך:
+              <span class="rv-hint-strong">{{ extractedSupplierHint() }}</span>
+            </div>
+          }
+          @for (warning of w.supplier; track $index) {
+            <span class="rv-field-warn"><i class="pi pi-exclamation-triangle"></i>{{ warning }}</span>
+          }
 
           <div class="rv-pick">
             <p-select
-              [(ngModel)]="selectedSupplierId"
-              [options]="suppliers"
+              [ngModel]="selectedSupplierId()"
+              (ngModelChange)="selectedSupplierId.set($event)"
+              [options]="suppliers()"
               optionLabel="name"
               optionValue="id"
               placeholder="בחר ספק…"
               [filter]="true"
               filterPlaceholder="חפש ספק"
               [showClear]="true"
+              [emptyMessage]="'אין ספקים עדיין'"
               styleClass="rv-select"
               appendTo="body"
               class="rv-select-host"
             />
-            <button type="button"
-                    class="wf-btn wf-btn-ghost rv-pick-add"
-                    (click)="showSupplierModal = true">
+            <button type="button" class="wf-btn wf-btn-ghost rv-pick-add" (click)="openSupplierModal()">
               <i class="pi pi-plus"></i>
               <span>ספק חדש</span>
             </button>
           </div>
 
-          <div *ngIf="!selectedSupplierId" class="rv-warning">
-            <i class="pi pi-exclamation-triangle"></i>
-            יש לבחור ספק כדי לשמור את החשבונית
-          </div>
+          @if (supplierNeedsCreating()) {
+            <div class="rv-callout">
+              <div class="rv-callout-text">
+                <i class="pi pi-info-circle"></i>
+                <span>הספק שזוהה עדיין לא נמצא ברשימת הספקים שלך. צור אותו מהפרטים שזוהו, או בחר ספק קיים.</span>
+              </div>
+              <button type="button" class="wf-btn wf-btn-primary" (click)="openSupplierModal()">
+                <i class="pi pi-user-plus"></i>
+                <span>צור ספק מהפרטים שזוהו</span>
+              </button>
+            </div>
+          } @else if (!selectedSupplierId()) {
+            <div class="rv-warning">
+              <i class="pi pi-exclamation-triangle"></i>
+              יש לבחור ספק או ליצור ספק חדש כדי לשמור את החשבונית
+            </div>
+          }
+          @if (getFieldError('Supplier'); as error) {
+            <span class="rv-field-error"><i class="pi pi-exclamation-circle"></i>{{ error }}</span>
+          }
         </div>
 
         <!-- Items: unit price × quantity = line total; the saved total is the sum of the lines -->
-        <div *ngIf="draft.items.length" class="rv-section">
-          <label class="wf-mono">פריטים</label>
+        <div class="rv-section">
+          <div class="rv-section-head">
+            <label class="wf-mono">פריטים · {{ items().length }}</label>
+            <button type="button" class="wf-btn wf-btn-ghost rv-add-line" (click)="addItem()" [disabled]="isLocked()">
+              <i class="pi pi-plus"></i>
+              <span>הוסף שורה</span>
+            </button>
+          </div>
+
+          @for (warning of w.items; track $index) {
+            <span class="rv-field-warn"><i class="pi pi-exclamation-triangle"></i>{{ warning }}</span>
+          }
+          @if (getFieldError('Items'); as error) {
+            <span class="rv-field-error"><i class="pi pi-exclamation-circle"></i>{{ error }}</span>
+          }
+
           <div class="rv-items">
-            <div *ngFor="let item of draft.items; let i = index" class="rv-item">
-              <div class="rv-item-info">
-                <input type="text" class="rv-item-name rv-item-name-input"
-                       [(ngModel)]="item.name"
-                       placeholder="שם פריט"
-                       aria-label="שם פריט" />
-                <div class="rv-item-amounts wf-num">
-                  <label class="rv-amount">
-                    <span>מחיר ליחידה</span>
-                    <input type="number" class="rv-value rv-input rv-input-sm" step="0.01"
-                           [(ngModel)]="item.unitPrice" />
-                  </label>
-                  <span class="rv-op">×</span>
-                  <label class="rv-amount">
-                    <span>כמות</span>
-                    <input type="number" class="rv-value rv-input rv-input-sm rv-input-qty" step="1" min="1"
-                           [(ngModel)]="item.quantity" />
-                  </label>
-                  <span class="rv-op">=</span>
-                  <div class="rv-amount">
-                    <span>סכום שורה</span>
-                    <strong class="rv-line-total">{{ lineTotal(item) | currency: currencyCode : 'symbol-narrow' : '1.2-2' }}</strong>
+            @for (item of items(); track item.key; let i = $index) {
+              <div class="rv-item" [class.rv-item-warn]="printedLineDiffers(item)">
+                <div class="rv-item-info">
+                  <div class="rv-item-top">
+                    <span class="rv-item-index wf-num">{{ i + 1 }}</span>
+                    <input type="text" class="rv-item-name rv-item-name-input"
+                           [ngModel]="item.name"
+                           (ngModelChange)="updateItem(item.key, { name: $event })"
+                           placeholder="שם פריט"
+                           aria-label="שם פריט" />
+                    <button type="button" class="rv-icon-btn rv-remove"
+                            (click)="removeItem(item.key)"
+                            [disabled]="isLocked()"
+                            title="מחק שורה" aria-label="מחק שורה">
+                      <i class="pi pi-trash"></i>
+                    </button>
                   </div>
+                  <div class="rv-item-amounts wf-num">
+                    <label class="rv-amount">
+                      <span>מחיר ליחידה</span>
+                      <input type="number" class="rv-value rv-input rv-input-sm" step="0.01"
+                             [ngModel]="item.unitPrice"
+                             (ngModelChange)="updateItem(item.key, { unitPrice: $event })" />
+                    </label>
+                    <span class="rv-op">×</span>
+                    <label class="rv-amount">
+                      <span>כמות</span>
+                      <input type="number" class="rv-value rv-input rv-input-sm rv-input-qty" step="1" min="1"
+                             [ngModel]="item.quantity"
+                             (ngModelChange)="updateItem(item.key, { quantity: $event })" />
+                    </label>
+                    <span class="rv-op">=</span>
+                    <div class="rv-amount">
+                      <span>סכום שורה</span>
+                      <strong class="rv-line-total">{{ lineTotal(item) | currency: currencyCode() : 'symbol-narrow' : '1.2-2' }}</strong>
+                    </div>
+                  </div>
+                  @if (printedLineDiffers(item)) {
+                    <span class="rv-field-warn">
+                      <i class="pi pi-exclamation-triangle"></i>
+                      בחשבונית מופיע סכום שורה של {{ item.lineTotal | currency: currencyCode() : 'symbol-narrow' : '1.2-2' }}
+                    </span>
+                  }
                 </div>
-                <span *ngIf="printedLineDiffers(item)" class="rv-item-detail rv-item-mismatch">
-                  <i class="pi pi-info-circle"></i>
-                  בחשבונית מופיע סכום שורה של {{ item.lineTotal | currency: currencyCode : 'symbol-narrow' : '1.2-2' }}
-                </span>
+                <div class="rv-item-cat">
+                  <p-select
+                    [ngModel]="item.categoryId"
+                    (ngModelChange)="updateItem(item.key, { categoryId: $event })"
+                    [options]="categories()"
+                    optionLabel="name"
+                    optionValue="id"
+                    placeholder="קטגוריה…"
+                    [filter]="true"
+                    filterPlaceholder="חפש קטגוריה"
+                    [showClear]="false"
+                    [emptyMessage]="'אין קטגוריות עדיין'"
+                    styleClass="rv-select"
+                    appendTo="body"
+                    [class.ng-invalid]="!item.categoryId"
+                  />
+                  <button type="button"
+                          class="rv-icon-btn"
+                          (click)="openCategoryModal(item.key)"
+                          title="קטגוריה חדשה"
+                          aria-label="קטגוריה חדשה">
+                    <i class="pi pi-plus"></i>
+                  </button>
+                </div>
               </div>
-              <div class="rv-item-cat">
-                <p-select
-                  [(ngModel)]="item.categoryId"
-                  [options]="categories"
-                  optionLabel="name"
-                  optionValue="id"
-                  placeholder="קטגוריה…"
-                  [filter]="true"
-                  filterPlaceholder="חפש קטגוריה"
-                  [showClear]="false"
-                  styleClass="rv-select"
-                  appendTo="body"
-                  [class.ng-invalid]="!item.categoryId"
-                />
-                <button type="button"
-                        class="rv-pick-add-mini"
-                        (click)="openCategoryModal(i)"
-                        title="קטגוריה חדשה"
-                        aria-label="קטגוריה חדשה">
-                  <i class="pi pi-plus"></i>
-                </button>
+            } @empty {
+              <div class="rv-warning">
+                <i class="pi pi-exclamation-triangle"></i>
+                אין פריטים. הוסף לפחות שורה אחת כדי לשמור את החשבונית.
               </div>
-            </div>
+            }
           </div>
 
           <!-- Totals: what will be saved vs. what the document says -->
           <dl class="rv-totals wf-num">
-            <div class="rv-total-row rv-total-main" [class.rv-total-mismatch]="itemsTotalDiffers">
+            <div class="rv-total-row rv-total-main" [class.rv-total-mismatch]="itemsTotalDiffers()">
               <dt>סה״כ לשמירה (לפי השורות)</dt>
-              <dd>{{ itemsTotal | currency: currencyCode : 'symbol-narrow' : '1.2-2' }}</dd>
+              <dd>{{ itemsTotal() | currency: currencyCode() : 'symbol-narrow' : '1.2-2' }}</dd>
             </div>
-            <div *ngIf="draft.subtotal != null" class="rv-total-row">
-              <dt>בחשבונית: לפני מע״מ</dt>
-              <dd>{{ draft.subtotal | currency: currencyCode : 'symbol-narrow' : '1.2-2' }}</dd>
-            </div>
-            <div *ngIf="draft.vatAmount != null" class="rv-total-row">
-              <dt>בחשבונית: מע״מ</dt>
-              <dd>{{ draft.vatAmount | currency: currencyCode : 'symbol-narrow' : '1.2-2' }}</dd>
-            </div>
-            <div *ngIf="draft.total != null" class="rv-total-row">
-              <dt>בחשבונית: סה״כ לתשלום</dt>
-              <dd>{{ draft.total | currency: currencyCode : 'symbol-narrow' : '1.2-2' }}</dd>
-            </div>
+            @if (d.subtotal != null) {
+              <div class="rv-total-row">
+                <dt>
+                  בחשבונית: לפני מע״מ
+                  @if (matchesSubtotal()) { <i class="pi pi-check rv-ok" title="תואם לסכום השורות"></i> }
+                </dt>
+                <dd>{{ d.subtotal | currency: currencyCode() : 'symbol-narrow' : '1.2-2' }}</dd>
+              </div>
+            }
+            @if (d.vatAmount != null) {
+              <div class="rv-total-row">
+                <dt>בחשבונית: מע״מ</dt>
+                <dd>{{ d.vatAmount | currency: currencyCode() : 'symbol-narrow' : '1.2-2' }}</dd>
+              </div>
+            }
+            @if (d.total != null) {
+              <div class="rv-total-row">
+                <dt>
+                  בחשבונית: סה״כ לתשלום
+                  @if (matchesTotal()) { <i class="pi pi-check rv-ok" title="תואם לסכום השורות"></i> }
+                </dt>
+                <dd>{{ d.total | currency: currencyCode() : 'symbol-narrow' : '1.2-2' }}</dd>
+              </div>
+            }
           </dl>
-        </div>
-
-        <div *ngIf="!draft.items.length" class="rv-warning">
-          <i class="pi pi-exclamation-triangle"></i>
-          לא זוהו פריטים במסמך, ולכן לא ניתן לשמור אותו כחשבונית.
+          @if (itemsTotalDiffers()) {
+            <span class="rv-field-warn">
+              <i class="pi pi-exclamation-triangle"></i>
+              סכום השורות {{ totalDifference() < 0 ? 'נמוך' : 'גבוה' }} מ{{ totalReferenceLabel() }} בחשבונית ב-{{ totalDifferenceAbs() | currency: currencyCode() : 'symbol-narrow' : '1.2-2' }}. בדוק כמויות ומחירים.
+            </span>
+          }
+          @for (warning of w.totals; track $index) {
+            <span class="rv-field-warn"><i class="pi pi-exclamation-triangle"></i>{{ warning }}</span>
+          }
         </div>
 
         <!-- Messages -->
-        <div *ngIf="errorMessage" class="rv-error">
-          <i class="pi pi-exclamation-circle"></i>
-          <span>{{ errorMessage }}</span>
-        </div>
-
-        <div *ngIf="successMessage" class="rv-success">
-          <i class="pi pi-check-circle"></i>
-          <span>{{ successMessage }}</span>
-        </div>
+        @if (errorMessage()) {
+          <div class="rv-error" role="alert">
+            <i class="pi pi-exclamation-circle"></i>
+            <span>{{ errorMessage() }}</span>
+          </div>
+        }
+        @if (successMessage()) {
+          <div class="rv-success" role="status">
+            <i class="pi pi-check-circle"></i>
+            <span>{{ successMessage() }}</span>
+          </div>
+        }
       </section>
 
     </div>
-  </ng-container>
+  }
 </div>
 
-<!-- Modals (visual untouched, dialogs themed globally via PrimeNG overrides) -->
 <app-supplier-form-modal
-  [visible]="showSupplierModal"
+  [visible]="showSupplierModal()"
+  [initialValues]="supplierPrefill()"
   (saved)="onSupplierCreated($event)"
-  (cancelled)="showSupplierModal = false"
+  (existing)="onSupplierCreated($event)"
+  (cancelled)="closeSupplierModal()"
 />
 
 <app-category-form-modal
-  [visible]="showCategoryModal"
+  [visible]="showCategoryModal()"
   (saved)="onCategoryCreated($event)"
-  (cancelled)="showCategoryModal = false; categoryModalForItemIndex = null"
+  (cancelled)="closeCategoryModal()"
 />
+
+<p-dialog
+  [visible]="showRejectConfirm()"
+  (onHide)="cancelReject()"
+  [modal]="true"
+  [draggable]="false"
+  [resizable]="false"
+  [closable]="!isRejecting()"
+  [style]="{ width: 'min(400px, calc(100vw - 32px))' }"
+  header="דחיית מסמך"
+  dir="rtl"
+>
+  <p class="rv-confirm-text">
+    לדחות את המסמך? הוא לא יישמר כחשבונית ויוסר מרשימת הממתינים לאישור.
+  </p>
+
+  <ng-template pTemplate="footer">
+    <div class="wf-modal-actions" dir="rtl">
+      <p-button label="דחה" icon="pi pi-ban" severity="danger"
+                [loading]="isRejecting()" (click)="confirmReject()" />
+      <p-button label="ביטול" icon="pi pi-times" severity="secondary" styleClass="p-button-outlined"
+                [disabled]="isRejecting()" (click)="cancelReject()" />
+    </div>
+  </ng-template>
+</p-dialog>

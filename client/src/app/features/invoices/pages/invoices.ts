@@ -2,15 +2,18 @@ import { Component, computed, signal } from '@angular/core';
 import { Invoice } from '../models/invoice.model';
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
+import { RouterLink } from '@angular/router';
 import { DialogModule } from 'primeng/dialog';
+import { DrawerModule } from 'primeng/drawer';
 import { ButtonModule } from 'primeng/button';
 import { InvoiceService } from '../data-access/invoice.service';
 import { TopBarComponent } from '../../../layout/top-bar/top-bar';
+import { DocumentViewer } from '../../../shared/components/document-viewer/document-viewer';
 
 @Component({
   selector: 'app-invoices-list',
   standalone: true,
-  imports: [DecimalPipe, TopBarComponent, DialogModule, ButtonModule],
+  imports: [DecimalPipe, RouterLink, TopBarComponent, DialogModule, DrawerModule, ButtonModule, DocumentViewer],
   templateUrl: './invoices.html',
   styleUrl: './invoices.css',
 })
@@ -23,6 +26,9 @@ export class Invoices {
   // Invoice awaiting delete confirmation; the dialog is open while it is set.
   pendingDelete = signal<Invoice | null>(null);
   isDeleting = signal(false);
+
+  // Invoice whose original file is open in the side drawer.
+  viewingInvoice = signal<Invoice | null>(null);
 
   private allInvoices = signal<Invoice[]>([]);
 
@@ -92,6 +98,14 @@ export class Invoices {
         if (err.status === 404) this.loadInvoices();
       },
     });
+  }
+
+  openFile(invoice: Invoice) {
+    this.viewingInvoice.set(invoice);
+  }
+
+  closeFile() {
+    this.viewingInvoice.set(null);
   }
 
   dismissError() {

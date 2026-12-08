@@ -1,6 +1,9 @@
 <app-top-bar breadcrumb="חשבוניות" title="כל החשבוניות">
   <div actions class="inv-topbar-actions">
-    <button class="wf-btn wf-btn-primary" type="button">+ חשבונית</button>
+    <a class="wf-btn wf-btn-primary" routerLink="/upload">
+      <i class="pi pi-cloud-upload"></i>
+      <span>העלאת חשבונית</span>
+    </a>
   </div>
 </app-top-bar>
 
@@ -50,7 +53,13 @@
             {{ inv.amount | number : '1.2-2' }}
           </td>
           <td class="inv-cell-actions">
-            <button class="inv-action" type="button" (click)="requestDelete(inv)" aria-label="מחיקה">
+            @if (inv.filePath) {
+            <button class="inv-action" type="button" (click)="openFile(inv)"
+              aria-label="צפה בקובץ" title="צפה בקובץ">
+              <i class="pi pi-eye"></i>
+            </button>
+            }
+            <button class="inv-action" type="button" (click)="requestDelete(inv)" aria-label="מחיקה" title="מחיקה">
               <i class="pi pi-trash"></i>
             </button>
           </td>
@@ -112,3 +121,27 @@
     </div>
   </ng-template>
 </p-dialog>
+
+<!-- Original file of an invoice, in a side drawer -->
+<p-drawer
+  [visible]="viewingInvoice() !== null"
+  (onHide)="closeFile()"
+  position="left"
+  [modal]="true"
+  [blockScroll]="true"
+  styleClass="inv-file-drawer"
+  [style]="{ width: 'min(720px, 100vw)' }"
+  dir="rtl"
+>
+  <ng-template #header>
+    @if (viewingInvoice(); as inv) {
+    <div class="inv-drawer-title">
+      <span class="inv-drawer-name">{{ inv.vendor || 'ספק לא ידוע' }}</span>
+      <span class="wf-mono">חשבונית #{{ inv.invoiceNumber }} · {{ inv.date }}</span>
+    </div>
+    }
+  </ng-template>
+  @if (viewingInvoice(); as inv) {
+  <app-document-viewer class="inv-drawer-viewer" [invoiceId]="inv.id" label="הקובץ המקורי" />
+  }
+</p-drawer>

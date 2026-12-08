@@ -1,65 +1,95 @@
-import { Component, ViewChild, ChangeDetectorRef, OnInit, OnDestroy } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnDestroy, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
+import { CommonModule, DatePipe } from '@angular/common';
 import { HttpErrorResponse, HttpEvent, HttpEventType } from '@angular/common/http';
+import { Router } from '@angular/router';
+import { Subscription } from 'rxjs';
+import { DialogModule } from 'primeng/dialog';
+import { ButtonModule } from 'primeng/button';
 import { FileUpload } from '../../../shared/components/file-upload/file-upload';
 import { UploadService } from '../data-access/upload.service';
 import {
   OcrNotification,
   OcrNotificationService,
 } from '../data-access/ocr-notification.service';
-import { Subscription } from 'rxjs';
-import { Router } from '@angular/router';
 import { TopBarComponent } from '../../../layout/top-bar/top-bar';
+import { DocumentService } from '../../../shared/data-access/documents/document.service';
+import { DocumentListItem } from '../../../shared/data-access/documents/document.model';
+import { parseHttpError } from '../../review/data-access/problem-details';
 
-interface UploadStatus {
-  fileName: string;
+type RowStatus = 'pending' | 'uploading' | 'processing' | 'PendingValidation' | 'error';
+
+/** A file uploaded in this visit to the page. */
+interface UploadRow {
+  /** Stable key for the template and for updates. */
+  key: number;
+  /** Null for a document retried from the panel (uploaded in an earlier visit). */
+  file: File | null;
   fileIcon: string;
   fileIconColor: string;
   documentId?: number;
-  invoiceId?: number;
   progress: number;
-  status: 'pending' | 'uploading' | 'processing' | 'PendingValidation' | 'completed' | 'error';
+  status: RowStatus;
   message?: string;
-  canReview?: boolean;
+  /** 'upload': the HTTP upload failed (retry re-sends the file); 'ocr': extraction failed (retry on the server). */
+  failure?: 'upload' | 'ocr';
 }
+
+/** Statuses shown in the "awaiting review / failed" panel. */
+const PANEL_STATUSES = ['PendingValidation', 'Failed'] as const;
 
 @Component({
   selector: 'app-upload',
   standalone: true,
-  imports: [CommonModule, FileUpload, TopBarComponent],
+  imports: [CommonModule, DatePipe, FileUpload, TopBarComponent, DialogModule, ButtonModule],
   templateUrl: './upload.html',
   styleUrl: './upload.css',
 })
 export class Upload implements OnInit, OnDestroy {
   @ViewChild(FileUpload) fileUploadComponent!: FileUpload;
 
-  files: File[] = [];
-  uploadStatuses: UploadStatus[] = [];
-  isUploading = false;
-  validationErrors: string[] = [];
+  private uploadService = inject(UploadService);
+  private ocrNotification = inject(OcrNotificationService);
+  private documentService = inject(DocumentService);
+  private router = inject(Router);
 
+  readonly files = signal<File[]>([]);
+  readonly rows = signal<UploadRow[]>([]);
+  readonly isUploading = signal(false);
+  readonly validationErrors = signal<string[]>([]);
+
+  /** Documents awaiting review or failed, from earlier visits (rows of this visit are listed above). */
+  readonly pendingDocs = signal<DocumentListItem[]>([]);
+  readonly pendingLoading = signal(true);
+  readonly pendingError = signal<string | null>(null);
+  readonly panelDocs = computed(() => {
+    const shown = new Set(this.rows().map((r) => r.documentId).filter((id) => id != null));
+    return this.pendingDocs().filter((d) => !shown.has(d.id));
+  });
+
+  /** Document ids with a retry / reject request in flight. */
+  readonly busyIds = signal<ReadonlySet<number>>(new Set());
+  readonly pendingReject = signal<number | null>(null);
+  readonly actionError = signal<string | null>(null);
+
+  private nextKey = 1;
   private signalRSubscription?: Subscription;
   // Notifications that arrived before their upload's HTTP response, keyed by documentId.
   private earlyNotifications = new Map<number, OcrNotification>();
 
-  constructor(
-    private uploadService: UploadService,
-    private ocrNotification: OcrNotificationService,
-    private cdr: ChangeDetectorRef,
-    private router: Router,
-  ) {}
-
   ngOnInit() {
     this.signalRSubscription = this.ocrNotification.ocrResult$.subscribe((result) => {
-      const status = this.uploadStatuses.find((s) => s.documentId === result.documentId);
-      if (status) {
-        this.applyNotification(status, result);
+      const row = this.rows().find((r) => r.documentId === result.documentId);
+      if (row) {
+        this.applyNotification(row.key, result);
       } else {
         this.earlyNotifications.set(result.documentId, result);
       }
+      // A retried document from the panel finished (or a document from another tab).
+      this.loadPending();
     });
     // Errors are logged by the service; uploads still work without live updates.
     this.ocrNotification.startConnection().catch(() => undefined);
+    this.loadPending();
   }
 
   ngOnDestroy() {
@@ -68,106 +98,102 @@ export class Upload implements OnInit, OnDestroy {
     this.ocrNotification.stopConnection();
   }
 
-  private applyNotification(status: UploadStatus, result: OcrNotification) {
-    if (result.status === 'PendingValidation') {
-      status.status = 'PendingValidation';
-      status.message = 'ה-OCR הושלם. המסמך ממתין לאישורך.';
-      status.canReview = true;
-    } else if (result.status === 'Failed') {
-      status.status = 'error';
-      status.message = `שגיאת OCR: ${result.processingError ?? 'עיבוד נכשל'}`;
-      status.canReview = false;
-    }
-    this.cdr.detectChanges();
-  }
+  // ---- Upload ---------------------------------------------------------------------------------
 
   onFilesSelected(files: File[]) {
-    if (files.length === 0) {
-      this.files = [];
-      return;
-    }
-    this.files = files;
-    this.uploadStatuses = files.map((file) => ({
-      fileName: file.name,
-      fileIcon: this.getFileIcon(file),
-      fileIconColor: this.getFileIconColor(file),
-      progress: 0,
-      status: 'pending',
-    }));
+    this.files.set(files);
+    if (files.length === 0) return;
+    this.rows.set(files.map((file) => this.newRow(file)));
   }
 
   onValidationError(msg: string) {
-    this.validationErrors = [...this.validationErrors, msg];
+    this.validationErrors.update((list) => [...list, msg]);
     // Auto-dismiss after 5 seconds
-    setTimeout(() => {
-      this.validationErrors = this.validationErrors.filter((e) => e !== msg);
-      this.cdr.detectChanges();
-    }, 5000);
+    setTimeout(() => this.validationErrors.update((list) => list.filter((e) => e !== msg)), 5000);
   }
 
   dismissError(index: number) {
-    this.validationErrors.splice(index, 1);
-    this.validationErrors = [...this.validationErrors];
+    this.validationErrors.update((list) => list.filter((_, i) => i !== index));
   }
 
   async onUpload() {
-    if (this.files.length === 0) return;
+    const files = this.files();
+    if (files.length === 0) return;
 
-    this.isUploading = true;
+    this.isUploading.set(true);
 
-    // Join the notifications group before uploading, so no OcrFinished is missed.
+    // Connect to the notifications hub before uploading, so no OcrFinished is missed.
     // If the hub is unavailable, upload anyway.
     await this.ocrNotification.startConnection().catch(() => undefined);
 
-    for (let i = 0; i < this.files.length; i++) {
-      await this.processFile(this.files[i], i);
+    for (const row of this.rows()) {
+      if (row.status === 'pending') await this.uploadRow(row.key);
     }
 
-    this.isUploading = false;
-    this.files = [];
+    this.isUploading.set(false);
+    this.files.set([]);
+    this.fileUploadComponent?.clearFiles();
+  }
 
-    if (this.fileUploadComponent) {
-      this.fileUploadComponent.clearFiles();
+  /** Retry for a row of this visit: re-send the file, or re-run extraction on the server. */
+  retryRow(row: UploadRow) {
+    if (row.failure === 'upload') {
+      this.uploadRow(row.key);
+    } else if (row.documentId) {
+      this.retryDocument(row.documentId, row.key);
     }
   }
 
-  private async processFile(file: File, index: number): Promise<void> {
-    const status = this.uploadStatuses[index];
-    status.status = 'uploading';
-    status.progress = 0;
-    this.cdr.detectChanges();
+  private uploadRow(key: number): Promise<void> {
+    const file = this.rows().find((r) => r.key === key)?.file;
+    if (!file) return Promise.resolve();
+
+    this.patchRow(key, { status: 'uploading', progress: 0, message: undefined, failure: undefined });
 
     return new Promise<void>((resolve) => {
       this.uploadService.upload(file).subscribe({
         next: (event: HttpEvent<any>) => {
           if (event.type === HttpEventType.UploadProgress && event.total) {
-            status.progress = Math.round((event.loaded / event.total) * 100);
-            this.cdr.detectChanges();
+            this.patchRow(key, { progress: Math.round((event.loaded / event.total) * 100) });
           } else if (event.type === HttpEventType.Response) {
             const documentId: number = event.body.uploadedDocumentId;
-            status.documentId = documentId;
-            status.status = 'processing';
-            status.progress = 100;
-            status.message = 'מעבד נתונים ברקע...';
+            this.patchRow(key, { documentId, status: 'processing', progress: 100 });
 
             // The OCR result may have arrived before this response.
             const early = this.earlyNotifications.get(documentId);
             if (early) {
               this.earlyNotifications.delete(documentId);
-              this.applyNotification(status, early);
+              this.applyNotification(key, early);
             }
-            this.cdr.detectChanges();
             resolve();
           }
         },
         error: (err) => {
-          status.status = 'error';
-          status.message = this.uploadErrorMessage(err);
-          this.cdr.detectChanges();
+          this.patchRow(key, {
+            status: 'error',
+            failure: 'upload',
+            message: this.uploadErrorMessage(err),
+          });
           resolve();
         },
       });
     });
+  }
+
+  private applyNotification(key: number, result: OcrNotification) {
+    if (result.status === 'PendingValidation') {
+      this.patchRow(key, {
+        status: 'PendingValidation',
+        message: 'הנתונים זוהו. המסמך ממתין לסקירה ולאישור שלך.',
+        failure: undefined,
+      });
+    } else if (result.status === 'Failed') {
+      this.patchRow(key, {
+        status: 'error',
+        failure: 'ocr',
+        message: result.processingError || 'לא ניתן היה לעבד את המסמך.',
+      });
+    }
   }
 
   private uploadErrorMessage(err: HttpErrorResponse): string {
@@ -184,39 +210,176 @@ export class Upload implements OnInit, OnDestroy {
     return 'שגיאה בהעלאת הקובץ. אנא נסה שנית.';
   }
 
+  // ---- Awaiting review / failed panel ----------------------------------------------------------
+
+  loadPending() {
+    this.documentService.list([...PANEL_STATUSES]).subscribe({
+      next: (docs) => {
+        this.pendingDocs.set(docs);
+        this.pendingError.set(null);
+        this.pendingLoading.set(false);
+      },
+      error: (err) => {
+        this.pendingError.set(parseHttpError(err, 'טעינת המסמכים הממתינים נכשלה.').message);
+        this.pendingLoading.set(false);
+      },
+    });
+  }
+
+  /** Re-runs extraction for a failed document; the result arrives over SignalR. */
+  retryDocument(documentId: number, rowKey?: number) {
+    if (this.isBusy(documentId)) return;
+    this.setBusy(documentId, true);
+    this.actionError.set(null);
+
+    this.documentService.retry(documentId).subscribe({
+      next: () => {
+        this.setBusy(documentId, false);
+        if (rowKey != null) {
+          this.patchRow(rowKey, { status: 'processing', message: undefined, failure: undefined });
+        } else {
+          this.pendingDocs.update((docs) => docs.filter((d) => d.id !== documentId));
+          // Track it in the status list so the user sees it finish.
+          this.rows.update((rows) => [
+            ...rows,
+            {
+              ...this.newRow(null),
+              documentId,
+              status: 'processing',
+              progress: 100,
+            },
+          ]);
+        }
+      },
+      error: (err) => {
+        this.setBusy(documentId, false);
+        this.actionError.set(parseHttpError(err, 'הניסיון החוזר נכשל. נסה שוב מאוחר יותר.').message);
+        this.loadPending();
+      },
+    });
+  }
+
+  requestReject(documentId: number) {
+    this.pendingReject.set(documentId);
+  }
+
+  cancelReject() {
+    const id = this.pendingReject();
+    if (id != null && this.isBusy(id)) return;
+    this.pendingReject.set(null);
+  }
+
+  confirmReject() {
+    const documentId = this.pendingReject();
+    if (documentId == null || this.isBusy(documentId)) return;
+    this.setBusy(documentId, true);
+    this.actionError.set(null);
+
+    this.documentService.reject(documentId).subscribe({
+      next: () => {
+        this.setBusy(documentId, false);
+        this.pendingReject.set(null);
+        this.pendingDocs.update((docs) => docs.filter((d) => d.id !== documentId));
+        this.rows.update((rows) => rows.filter((r) => r.documentId !== documentId));
+      },
+      error: (err) => {
+        this.setBusy(documentId, false);
+        this.pendingReject.set(null);
+        this.actionError.set(parseHttpError(err, 'דחיית המסמך נכשלה. נסה שוב.').message);
+        this.loadPending();
+      },
+    });
+  }
+
   openReview(documentId: number | undefined) {
-    if (documentId) {
-      this.router.navigate(['/review', documentId]);
+    if (documentId) this.router.navigate(['/review', documentId]);
+  }
+
+  isBusy(documentId: number | undefined): boolean {
+    return documentId != null && this.busyIds().has(documentId);
+  }
+
+  // ---- Presentation helpers --------------------------------------------------------------------
+
+  rowName(row: UploadRow): string {
+    return row.file?.name || `מסמך #${row.documentId}`;
+  }
+
+  rowProgress(row: UploadRow): number {
+    return row.status === 'error' ? 100 : row.progress;
+  }
+
+  rowMessage(row: UploadRow): string {
+    switch (row.status) {
+      case 'PendingValidation':
+        return row.message || 'הנתונים זוהו. ממתין לסקירה.';
+      case 'processing':
+        return 'מזהה את נתוני החשבונית…';
+      case 'uploading':
+        return 'מעלה לשרת…';
+      case 'error':
+        return row.message || 'שגיאה';
+      default:
+        return 'ממתין';
     }
   }
 
-  getStatusLabel(status: UploadStatus['status']): string {
-    const map: Record<string, string> = {
+  getStatusLabel(status: RowStatus): string {
+    const map: Record<RowStatus, string> = {
       pending: 'ממתין',
       uploading: 'מעלה...',
-      processing: 'מעבד OCR',
+      processing: 'מעבד',
       PendingValidation: 'ממתין לאישור',
-      completed: 'הושלם',
-      error: 'שגיאה',
+      error: 'נכשל',
     };
     return map[status] ?? status;
   }
 
-  getStatusClasses(status: UploadStatus['status']): string {
+  getStatusClasses(status: RowStatus): string {
     /* Returns wf-tag tone modifier classes (used alongside `.wf-tag`). */
-    const map: Record<string, string> = {
+    const map: Record<RowStatus, string> = {
       pending: '',
       uploading: 'wf-tag-accent',
       processing: 'wf-tag-accent',
       PendingValidation: 'wf-tag-warn',
-      completed: 'wf-tag-success',
       error: 'wf-tag-danger',
     };
     return map[status] ?? '';
   }
 
-  /* Returns a PrimeIcons class for the file kind. Previously used Font Awesome
-     classes; FA isn't actually loaded globally, so we use PrimeIcons here. */
+  docIcon(fileType: string): string {
+    if (fileType === 'pdf') return 'pi-file-pdf';
+    if (fileType) return 'pi-image';
+    return 'pi-file';
+  }
+
+  // ---- State helpers ---------------------------------------------------------------------------
+
+  private newRow(file: File | null): UploadRow {
+    return {
+      key: this.nextKey++,
+      file,
+      fileIcon: file ? this.getFileIcon(file) : 'pi-file',
+      fileIconColor: file ? this.getFileIconColor(file) : 'fu-icon-file',
+      progress: 0,
+      status: 'pending',
+    };
+  }
+
+  private patchRow(key: number, patch: Partial<UploadRow>) {
+    this.rows.update((rows) => rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+  }
+
+  private setBusy(documentId: number, busy: boolean) {
+    this.busyIds.update((ids) => {
+      const next = new Set(ids);
+      if (busy) next.add(documentId);
+      else next.delete(documentId);
+      return next;
+    });
+  }
+
+  /* Returns a PrimeIcons class for the file kind. */
   private getFileIcon(file: File): string {
     if (file.type === 'application/pdf') return 'pi-file-pdf';
     if (file.type.startsWith('image/')) return 'pi-image';
@@ -224,8 +387,6 @@ export class Upload implements OnInit, OnDestroy {
   }
 
   private getFileIconColor(file: File): string {
-    /* Kept on the interface so the upload-status row can colour-code icons,
-       but resolved via tokens rather than Tailwind utility classes. */
     if (file.type === 'application/pdf') return 'fu-icon-pdf';
     if (file.type.startsWith('image/')) return 'fu-icon-image';
     return 'fu-icon-file';

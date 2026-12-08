@@ -1,0 +1,129 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.dv {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.dv-head {
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--wf-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  min-height: 48px;
+  box-sizing: border-box;
+}
+
+.dv-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dv-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.dv-tool {
+  min-width: 30px;
+  height: 30px;
+  padding: 0 6px;
+  border-radius: 8px;
+  border: 1px solid var(--wf-border);
+  background: transparent;
+  color: var(--wf-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 12px;
+  text-decoration: none;
+  box-sizing: border-box;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.dv-tool:hover:not(:disabled) { background: var(--wf-surface-2); color: var(--wf-text); }
+.dv-tool:disabled { opacity: 0.4; cursor: not-allowed; }
+.dv-tool .pi { font-size: 12px; }
+.dv-zoom-value { min-width: 52px; font-family: var(--wf-mono); font-size: 11px; }
+
+.dv-body {
+  flex: 1;
+  min-height: 0;
+  background: var(--wf-surface-2);
+  display: flex;
+}
+
+.dv-state {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 48px 24px;
+  font-size: 13px;
+  color: var(--wf-text-muted);
+  text-align: center;
+}
+.dv-state > .pi { font-size: 22px; color: var(--wf-text-muted); }
+.dv-state .pi-spinner { color: var(--wf-accent); }
+.dv-state-error { color: var(--wf-danger); }
+.dv-state-error > .pi { color: var(--wf-danger); }
+.dv-state .wf-btn { text-decoration: none; }
+
+/* PDF: the browser's own viewer fills the pane */
+.dv-pdf {
+  flex: 1;
+  width: 100%;
+  min-height: 100%;
+  border: 0;
+  background: var(--wf-surface-2);
+}
+
+/* Image: fit to width at 100%, scroll when zoomed in */
+.dv-image-scroll {
+  flex: 1;
+  overflow: auto;
+  padding: 16px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: flex-start;
+}
+
+.dv-image-box {
+  position: relative;
+  flex-shrink: 0;
+  margin-inline: auto;
+  /* Lets the image size itself from this box (cqw / cqh), including when rotated 90°. */
+  container-type: size;
+}
+
+.dv-image {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100cqw;
+  height: 100cqh;
+  object-fit: contain;
+  transform-origin: center;
+  background: #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+  transition: transform 0.15s ease;
+}
+.dv-image-sideways {
+  width: 100cqh;
+  height: 100cqw;
+}
