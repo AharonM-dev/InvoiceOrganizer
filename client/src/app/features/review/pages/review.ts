@@ -1,19 +1,23 @@
-import { ChangeDetectorRef, Component, OnInit } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { CurrencyPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { SelectModule } from 'primeng/select';
 import { ButtonModule } from 'primeng/button';
+import { DialogModule } from 'primeng/dialog';
 import { OCRService } from '../data-access/ocr.service';
 import { parseHttpError } from '../data-access/problem-details';
+import { classifyWarnings } from '../data-access/review-warnings';
 import { SupplierService } from '../../../shared/data-access/suppliers/supplier.service';
-import { Supplier } from '../../../shared/data-access/suppliers/supplier.model';
+import { CreateSupplierDto, Supplier } from '../../../shared/data-access/suppliers/supplier.model';
 import { CategoryService } from '../../../shared/data-access/categories/category.service';
-import { ExtractedData, ExtractedItemDto } from '../../invoices/models/invoice.model';
 import { Category } from '../../../shared/data-access/categories/category.model';
+import { DocumentService } from '../../../shared/data-access/documents/document.service';
+import { ExtractedData, ExtractedItemDto } from '../../invoices/models/invoice.model';
 import { SupplierFormModal } from '../../../shared/components/supplier-form-modal/supplier-form-modal';
 import { CategoryFormModal } from '../../../shared/components/category-form-modal/category-form-modal';
+import { DocumentViewer } from '../../../shared/components/document-viewer/document-viewer';
 import { TopBarComponent } from '../../../layout/top-bar/top-bar';
 
 /** Amount differences up to this are treated as rounding (agorot). */
@@ -26,96 +30,197 @@ const FIELD_LABELS: Record<string, string> = {
   Supplier: 'ספק',
 };
 
-/** Field errors shown next to their input (all errors are also listed in the summary). */
-const INLINE_FIELDS = new Set(['InvoiceNumber', 'InvoiceDate']);
+/** An editable line. `key` keeps the row identity stable while lines are added and removed. */
+interface ReviewItem extends ExtractedItemDto {
+  key: number;
+}
+
+type DraftMeta = Omit<ExtractedData, 'items'>;
 
 @Component({
   selector: 'app-review',
   standalone: true,
   imports: [
-    CommonModule,
+    CurrencyPipe,
     FormsModule,
     SelectModule,
     ButtonModule,
+    DialogModule,
     SupplierFormModal,
     CategoryFormModal,
+    DocumentViewer,
     TopBarComponent,
   ],
   templateUrl: './review.html',
   styleUrl: './review.css',
 })
 export class Review implements OnInit {
-  documentId = 0;
-  draft: ExtractedData | null = null;
-  suppliers: Supplier[] = [];
-  categories: Category[] = [];
+  private route = inject(ActivatedRoute);
+  private router = inject(Router);
+  private ocrService = inject(OCRService);
+  private supplierService = inject(SupplierService);
+  private categoryService = inject(CategoryService);
+  private documentService = inject(DocumentService);
 
-  selectedSupplierId: number | null = null;
-  showSupplierModal = false;
+  readonly documentId = signal(0);
+  readonly draft = signal<DraftMeta | null>(null);
+  readonly items = signal<ReviewItem[]>([]);
+  readonly suppliers = signal<Supplier[]>([]);
+  readonly categories = signal<Category[]>([]);
+  readonly selectedSupplierId = signal<number | null>(null);
 
-  showCategoryModal = false;
-  categoryModalForItemIndex: number | null = null;
+  readonly loading = signal(true);
+  readonly isSaving = signal(false);
+  /** Set once the invoice is saved or the document rejected (here or earlier). */
+  readonly isLocked = signal(false);
+  readonly errorMessage = signal('');
+  readonly successMessage = signal('');
+  readonly fieldErrors = signal<Record<string, string>>({});
 
-  loading = true;
-  isSaving = false;
-  /** Set once the invoice is saved (here or earlier): saving again is blocked by the server. */
-  isLocked = false;
-  errorMessage = '';
-  successMessage = '';
-  fieldErrors: Record<string, string> = {};
+  readonly showSupplierModal = signal(false);
+  /** True when the supplier modal was opened by "save": saving continues once it's created. */
+  private saveAfterSupplier = false;
 
-  getFieldError(field: string): string {
-    return this.fieldErrors[field] ?? '';
-  }
+  readonly showCategoryModal = signal(false);
+  private categoryModalForKey: number | null = null;
 
-  constructor(
-    private route: ActivatedRoute,
-    private router: Router,
-    private ocrService: OCRService,
-    private supplierService: SupplierService,
-    private categoryService: CategoryService,
-    private cdr: ChangeDetectorRef,
-  ) {}
+  readonly showRejectConfirm = signal(false);
+  readonly isRejecting = signal(false);
+
+  private nextKey = 1;
+
+  // ---- Derived state ---------------------------------------------------------------------------
+
+  readonly currencyCode = computed(() => this.draft()?.currency || 'ILS');
+
+  /** The total that will be saved: Σ unit price × quantity. */
+  readonly itemsTotal = computed(() =>
+    this.items().reduce((sum, item) => sum + this.lineTotal(item), 0),
+  );
+
+  readonly matchesSubtotal = computed(() => this.isClose(this.draft()?.subtotal, this.itemsTotal()));
+  readonly matchesTotal = computed(() => this.isClose(this.draft()?.total, this.itemsTotal()));
+
+  /** True when the saved total will match neither the printed subtotal nor the printed total. */
+  readonly itemsTotalDiffers = computed(() => {
+    const d = this.draft();
+    if (!d || (d.subtotal == null && d.total == null)) return false;
+    return !this.matchesSubtotal() && !this.matchesTotal();
+  });
+
+  /** Signed difference against the printed amount the lines should add up to (pre-VAT first). */
+  readonly totalDifference = computed(() => {
+    const d = this.draft();
+    const reference = d?.subtotal ?? d?.total;
+    return reference == null ? 0 : this.itemsTotal() - reference;
+  });
+
+  readonly totalDifferenceAbs = computed(() => Math.abs(this.totalDifference()));
+
+  readonly totalReferenceLabel = computed(() =>
+    this.draft()?.subtotal != null ? 'הסכום לפני מע״מ' : 'סה״כ החשבונית',
+  );
+
+  /** Server warnings grouped by the field they belong to. */
+  readonly warnings = computed(() => classifyWarnings(this.draft()?.warnings ?? []));
+
+  readonly mismatchedLineCount = computed(
+    () => this.items().filter((item) => this.printedLineDiffers(item)).length,
+  );
+
+  /** Everything worth a look, counted live so fixed amounts drop out of the summary. */
+  readonly issueCount = computed(() => {
+    const w = this.warnings();
+    return (
+      w.date.length +
+      w.supplier.length +
+      w.items.length +
+      w.totals.length +
+      w.other.length +
+      this.mismatchedLineCount() +
+      (this.itemsTotalDiffers() ? 1 : 0)
+    );
+  });
+
+  readonly extractedSupplierHint = computed(() => {
+    const d = this.draft();
+    if (!d) return '';
+    const parts: string[] = [];
+    if (d.supplierName) parts.push(d.supplierName);
+    if (d.supplierTaxId) parts.push(`ח.פ ${d.supplierTaxId}`);
+    return parts.join(' · ');
+  });
+
+  /** The document names a supplier that isn't in the user's list yet. */
+  readonly supplierNeedsCreating = computed(
+    () => !this.selectedSupplierId() && !!this.extractedSupplierHint(),
+  );
+
+  /** Pre-fill for "new supplier": the details extracted from the document. */
+  readonly supplierPrefill = computed<Partial<CreateSupplierDto> | null>(() => {
+    const d = this.draft();
+    if (!d) return null;
+    const digits = (d.supplierTaxId ?? '').replace(/\D/g, '');
+    return {
+      name: d.supplierName?.trim() || undefined,
+      supNum: digits ? Number(digits) : undefined,
+    };
+  });
+
+  readonly canSave = computed(
+    () => !!this.draft() && !this.isSaving() && !this.isLocked() && this.items().length > 0,
+  );
+
+  // ---- Load ------------------------------------------------------------------------------------
 
   ngOnInit(): void {
-    this.documentId = Number(this.route.snapshot.paramMap.get('documentId'));
+    this.documentId.set(Number(this.route.snapshot.paramMap.get('documentId')));
 
     forkJoin({
-      draft: this.ocrService.getDraft(this.documentId),
+      draft: this.ocrService.getDraft(this.documentId()),
       suppliers: this.supplierService.getAll(),
       categories: this.categoryService.getAll(),
     }).subscribe({
       next: ({ draft, suppliers, categories }) => {
-        this.draft = { ...draft, items: draft.items ?? [], warnings: draft.warnings ?? [] };
-        this.suppliers = suppliers;
-        this.categories = categories;
-        this.selectedSupplierId = this.matchSupplier(draft, suppliers);
-        this.loading = false;
-        this.cdr.detectChanges();
+        const { items, ...meta } = draft;
+        this.draft.set({ ...meta, warnings: draft.warnings ?? [] });
+        this.items.set((items ?? []).map((item) => ({ ...item, key: this.nextKey++ })));
+        this.suppliers.set(suppliers);
+        this.categories.set(categories);
+        // The server pre-matches an existing supplier by tax id, then by name.
+        const matched = suppliers.some((s) => s.id === draft.supplierId) ? draft.supplierId! : null;
+        this.selectedSupplierId.set(matched);
+        this.loading.set(false);
       },
       error: (err) => {
         const parsed = parseHttpError(err, 'שגיאה בטעינת הנתונים. אנא נסה שוב.');
-        this.errorMessage = parsed.message;
-        // 409: already saved, failed or still processing; there is no draft to save.
-        if (parsed.status === 409) this.isLocked = true;
-        this.loading = false;
-        this.cdr.detectChanges();
+        this.errorMessage.set(parsed.message);
+        // 409: already saved, rejected, failed or still processing; there is no draft to save.
+        if (parsed.status === 409) this.isLocked.set(true);
+        this.loading.set(false);
       },
     });
   }
 
-  private matchSupplier(draft: ExtractedData, suppliers: Supplier[]): number | null {
-    const supNum = draft.supplierTaxId ? Number(draft.supplierTaxId) : NaN;
-    if (!Number.isNaN(supNum)) {
-      const byNumber = suppliers.find((s) => s.supNum === supNum);
-      if (byNumber) return byNumber.id;
-    }
-    const name = draft.supplierName?.trim().toLowerCase();
-    if (name) {
-      const byName = suppliers.find((s) => s.name.trim().toLowerCase() === name);
-      if (byName) return byName.id;
-    }
-    return null;
+  // ---- Editing ---------------------------------------------------------------------------------
+
+  patchDraft(patch: Partial<DraftMeta>): void {
+    this.draft.update((d) => (d ? { ...d, ...patch } : d));
+  }
+
+  updateItem(key: number, patch: Partial<ExtractedItemDto>): void {
+    this.items.update((items) => items.map((item) => (item.key === key ? { ...item, ...patch } : item)));
+  }
+
+  addItem(): void {
+    this.items.update((items) => [
+      ...items,
+      { key: this.nextKey++, name: '', unitPrice: 0, quantity: 1, lineTotal: null, categoryId: null },
+    ]);
+  }
+
+  removeItem(key: number): void {
+    this.items.update((items) => items.filter((item) => item.key !== key));
   }
 
   lineTotal(item: ExtractedItemDto): number {
@@ -127,116 +232,163 @@ export class Review implements OnInit {
     return item.lineTotal != null && Math.abs(item.lineTotal - this.lineTotal(item)) > AMOUNT_TOLERANCE;
   }
 
-  /** The total that will be saved: Σ unit price × quantity. */
-  get itemsTotal(): number {
-    return (this.draft?.items ?? []).reduce((sum, item) => sum + this.lineTotal(item), 0);
+  getFieldError(field: string): string {
+    return this.fieldErrors()[field] ?? '';
   }
 
-  /** True when the saved total will match neither the printed subtotal nor the printed total. */
-  get itemsTotalDiffers(): boolean {
-    const d = this.draft;
-    if (!d || (d.subtotal == null && d.total == null)) return false;
-    const close = (v: number | null | undefined) =>
-      v != null && Math.abs(v - this.itemsTotal) <= AMOUNT_TOLERANCE;
-    return !close(d.subtotal) && !close(d.total);
+  // ---- Supplier / category modals --------------------------------------------------------------
+
+  openSupplierModal(): void {
+    this.saveAfterSupplier = false;
+    this.showSupplierModal.set(true);
   }
 
-  get currencyCode(): string {
-    return this.draft?.currency || 'ILS';
+  closeSupplierModal(): void {
+    this.saveAfterSupplier = false;
+    this.showSupplierModal.set(false);
   }
 
   onSupplierCreated(newSupplier: Supplier): void {
-    this.suppliers = [...this.suppliers, newSupplier];
-    this.selectedSupplierId = newSupplier.id;
+    // Also used for a 409 "already exists" from the modal, so don't list the supplier twice.
+    this.suppliers.update((list) =>
+      list.some((s) => s.id === newSupplier.id) ? list : [...list, newSupplier],
+    );
+    this.selectedSupplierId.set(newSupplier.id);
+    this.showSupplierModal.set(false);
+    this.errorMessage.set('');
+    this.fieldErrors.update(({ Supplier, ...rest }) => rest);
 
-    if (this.draft) {
-      this.draft.supplierId = newSupplier.id;
-      this.draft.supplierName = newSupplier.name;
-      this.draft.supplierTaxId = String(newSupplier.supNum);
+    if (this.saveAfterSupplier) {
+      this.saveAfterSupplier = false;
+      this.save();
     }
-
-    this.showSupplierModal = false;
-    this.cdr.detectChanges();
   }
 
-  openCategoryModal(itemIndex: number): void {
-    this.categoryModalForItemIndex = itemIndex;
-    this.showCategoryModal = true;
+  openCategoryModal(itemKey: number): void {
+    this.categoryModalForKey = itemKey;
+    this.showCategoryModal.set(true);
+  }
+
+  closeCategoryModal(): void {
+    this.categoryModalForKey = null;
+    this.showCategoryModal.set(false);
   }
 
   onCategoryCreated(newCategory: Category): void {
-    this.categories = [...this.categories, newCategory];
-
-    if (this.categoryModalForItemIndex !== null && this.draft) {
-      this.draft.items[this.categoryModalForItemIndex].categoryId = newCategory.id;
+    this.categories.update((list) => [...list, newCategory]);
+    if (this.categoryModalForKey !== null) {
+      this.updateItem(this.categoryModalForKey, { categoryId: newCategory.id });
     }
-
-    this.showCategoryModal = false;
-    this.categoryModalForItemIndex = null;
-    this.cdr.detectChanges();
+    this.closeCategoryModal();
   }
 
+  // ---- Save / reject ---------------------------------------------------------------------------
+
   save(): void {
-    if (!this.draft || this.isLocked) return;
+    const draft = this.draft();
+    if (!draft || this.isLocked() || this.isSaving()) return;
 
-    if (!this.selectedSupplierId) {
-      this.errorMessage = 'יש לבחור ספק לפני שמירה';
+    const items = this.items();
+    const itemError = this.validateItems(items);
+    if (itemError) {
+      this.errorMessage.set(itemError);
       return;
     }
 
-    if (this.draft.items.some((item) => !item.categoryId)) {
-      this.errorMessage = 'יש לבחור קטגוריה לכל הפריטים';
+    // A first-time user has no suppliers yet: lead them to create the extracted one
+    // (pre-filled) instead of letting the server reject the save.
+    const supplierId = this.selectedSupplierId();
+    if (!supplierId) {
+      if (this.supplierNeedsCreating()) {
+        this.errorMessage.set('');
+        this.saveAfterSupplier = true;
+        this.showSupplierModal.set(true);
+      } else {
+        this.errorMessage.set('יש לבחור ספק לפני שמירה, או ליצור ספק חדש.');
+      }
       return;
     }
 
-    const badQuantity = this.draft.items.some(
-      (item) => !Number.isInteger(item.quantity) || item.quantity < 1,
-    );
-    const badPrice = this.draft.items.some(
-      (item) => item.unitPrice == null || !Number.isFinite(Number(item.unitPrice)),
-    );
-    if (badQuantity || badPrice) {
-      this.errorMessage = 'בכל פריט יש להזין מחיר ליחידה וכמות שלמה של 1 לפחות';
-      return;
-    }
-
-    this.errorMessage = '';
-    this.successMessage = '';
-    this.fieldErrors = {};
-    this.isSaving = true;
+    this.errorMessage.set('');
+    this.successMessage.set('');
+    this.fieldErrors.set({});
+    this.isSaving.set(true);
 
     // An explicit supplierId takes precedence on the server over the extracted name / tax id.
-    this.draft.supplierId = this.selectedSupplierId;
+    const payload: ExtractedData = {
+      ...draft,
+      supplierId,
+      items: items.map(({ key, ...item }) => ({ ...item, name: item.name.trim() })),
+    };
 
-    this.ocrService.validate(this.draft).subscribe({
-      next: (result) => {
-        this.isSaving = false;
-        this.isLocked = true;
-        this.successMessage = `החשבונית נשמרה בהצלחה (מספר: ${result.invoiceId})`;
-        this.cdr.detectChanges();
-        setTimeout(() => this.router.navigate(['/invoices']), 2000);
+    this.ocrService.validate(payload).subscribe({
+      next: () => {
+        this.isSaving.set(false);
+        this.isLocked.set(true);
+        this.successMessage.set('החשבונית נשמרה בהצלחה. עוברים לרשימת החשבוניות…');
+        setTimeout(() => this.router.navigate(['/invoices']), 1500);
       },
       error: (err) => {
         const parsed = parseHttpError(err, 'שגיאה בשמירת החשבונית. אנא נסה שוב.');
-        this.isSaving = false;
+        this.isSaving.set(false);
         // 409: already saved (or not ready); saving again cannot succeed.
-        if (parsed.status === 409) this.isLocked = true;
+        if (parsed.status === 409) this.isLocked.set(true);
 
         const fields = Object.entries(parsed.fieldErrors);
-        this.fieldErrors = Object.fromEntries(fields.filter(([field]) => INLINE_FIELDS.has(field)));
-        this.errorMessage = fields.length
-          ? fields.map(([field, msg]) => `${FIELD_LABELS[field] ?? field}: ${msg}`).join(' | ')
-          : parsed.message;
-        this.cdr.detectChanges();
+        this.fieldErrors.set(parsed.fieldErrors);
+        this.errorMessage.set(
+          fields.length
+            ? fields.map(([field, msg]) => `${FIELD_LABELS[field] ?? field}: ${msg}`).join(' | ')
+            : parsed.message,
+        );
       },
     });
   }
 
-  get extractedSupplierHint(): string {
-    if (!this.draft) return '';
-    const parts: string[] = [];
-    if (this.draft.supplierName) parts.push(this.draft.supplierName);
-    if (this.draft.supplierTaxId) parts.push(`ח.פ ${this.draft.supplierTaxId}`);
-    return parts.join(' · ');
+  private validateItems(items: ReviewItem[]): string | null {
+    if (items.length === 0) return 'יש לכלול לפחות פריט אחד.';
+    if (items.some((item) => !item.name?.trim())) return 'יש להזין שם לכל פריט.';
+    const badQuantity = items.some((item) => !Number.isInteger(item.quantity) || item.quantity < 1);
+    const badPrice = items.some(
+      (item) => item.unitPrice == null || !Number.isFinite(Number(item.unitPrice)),
+    );
+    if (badQuantity || badPrice) return 'בכל פריט יש להזין מחיר ליחידה וכמות שלמה של 1 לפחות.';
+    if (items.some((item) => !item.categoryId)) return 'יש לבחור קטגוריה לכל הפריטים.';
+    return null;
+  }
+
+  requestReject(): void {
+    if (this.isLocked() || this.isSaving()) return;
+    this.showRejectConfirm.set(true);
+  }
+
+  cancelReject(): void {
+    if (this.isRejecting()) return;
+    this.showRejectConfirm.set(false);
+  }
+
+  confirmReject(): void {
+    if (this.isRejecting()) return;
+    this.isRejecting.set(true);
+
+    this.documentService.reject(this.documentId()).subscribe({
+      next: () => {
+        this.isRejecting.set(false);
+        this.showRejectConfirm.set(false);
+        this.isLocked.set(true);
+        this.router.navigate(['/upload']);
+      },
+      error: (err) => {
+        this.isRejecting.set(false);
+        this.showRejectConfirm.set(false);
+        const parsed = parseHttpError(err, 'דחיית המסמך נכשלה. נסה שוב.');
+        if (parsed.status === 409) this.isLocked.set(true);
+        this.errorMessage.set(parsed.message);
+      },
+    });
+  }
+
+  private isClose(value: number | null | undefined, amount: number): boolean {
+    return value != null && Math.abs(value - amount) <= AMOUNT_TOLERANCE;
   }
 }

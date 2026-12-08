@@ -86,8 +86,8 @@
     </div>
 
     <!-- הודעת שגיאה כללית -->
-    <p *ngIf="errorMessage" class="wf-modal-banner">
-      {{ errorMessage }}
+    <p *ngIf="errorMessage()" class="wf-modal-banner">
+      {{ errorMessage() }}
     </p>
 
   </form>
@@ -98,8 +98,8 @@
       <p-button
         label="שמור ספק"
         icon="pi pi-check"
-        [loading]="isSaving"
-        [disabled]="isSaving"
+        [loading]="isSaving()"
+        [disabled]="isSaving()"
         (click)="save()"
       />
       <p-button
@@ -107,7 +107,7 @@
         icon="pi pi-times"
         severity="secondary"
         styleClass="p-button-outlined"
-        [disabled]="isSaving"
+        [disabled]="isSaving()"
         (click)="cancel()"
       />
     </div>
