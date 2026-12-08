@@ -40,7 +40,7 @@ The interface is in Hebrew (RTL).
 
 ![Review screen with the document side by side](docs/screenshots/review-side-by-side.png)
 
-**Dashboard:** December spend is 128% of the monthly budget, so the card shows the overspend.
+**Dashboard:** with the monthly budget set to ₪1,200, December spend is 128% of it, so the card shows the overspend.
 
 ![Dashboard with the budget alert](docs/screenshots/dashboard-budget-alert.png)
 
