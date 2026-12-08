@@ -100,5 +100,5 @@ public static class TestApi
         return (await response.Content.ReadFromJsonAsync<ValidationResult>())!.InvoiceId!.Value;
     }
 
-    private sealed record UploadResponse(int UploadedDocumentId, string Status, string FilePath);
+    private sealed record UploadResponse(int UploadedDocumentId, string Status);
 }
