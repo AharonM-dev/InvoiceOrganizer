@@ -44,7 +44,9 @@ The interface is in Hebrew (RTL).
 
 ![Dashboard with the budget alert](docs/screenshots/dashboard-budget-alert.png)
 
-<!-- Demo GIF placeholder: docs/screenshots/demo.gif (upload → review → save → dashboard), to be recorded. -->
+**Demo:** a fictitious invoice extracted by the real Gemini API, then reviewed, categorized and saved. The wait for Gemini is sped up 4×.
+
+![Upload, review with Gemini-extracted fields, save, dashboard](docs/screenshots/demo.gif)
 
 All data in the screenshots is fictitious.
 

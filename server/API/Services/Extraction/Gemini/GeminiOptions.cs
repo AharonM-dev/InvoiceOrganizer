@@ -7,8 +7,8 @@ public class GeminiOptions
     /// <summary>Set only via user-secrets / environment: <c>dotnet user-secrets set "Gemini:ApiKey" "..."</c>.</summary>
     public string ApiKey { get; set; } = string.Empty;
 
-    /// <summary>A "Flash" model id, e.g. <c>gemini-3.8-flash</c>.</summary>
-    public string Model { get; set; } = "gemini-3.8-flash";
+    /// <summary>A "Flash" model id, e.g. <c>gemini-3.5-flash</c>.</summary>
+    public string Model { get; set; } = "gemini-3.5-flash";
 
     public string BaseUrl { get; set; } = "https://generativelanguage.googleapis.com/v1beta/";
 
