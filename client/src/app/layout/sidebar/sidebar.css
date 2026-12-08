@@ -39,8 +39,8 @@
 .wf-side-brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 4px 8px 18px;
+  gap: 8px;
+  padding: 4px 4px 18px;
 }
 
 /* Collapse toggle sits at the inline-end of the brand row. */
@@ -79,10 +79,15 @@
   letter-spacing: 0.02em;
 }
 
+/* "Invoice Organizer" stays on one line; ellipsis only as a safety net. */
 .wf-side-brand-text {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--wf-text);
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .wf-side-section-label {
