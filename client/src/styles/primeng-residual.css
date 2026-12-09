@@ -151,43 +151,6 @@ input.p-inputtext:focus {
   color: var(--wf-text-muted);
 }
 
-/* Dialog */
-.p-dialog {
-  background: var(--wf-surface);
-  border: 1px solid var(--wf-border);
-  border-radius: 14px;
-  color: var(--wf-text);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
-  max-width: calc(100vw - 32px);
-  max-height: calc(100dvh - 32px);
-}
-.p-dialog .p-dialog-header {
-  background: transparent;
-  color: var(--wf-text);
-  border-bottom: 1px solid var(--wf-border);
-  padding: 16px 20px;
-  font-size: 14px;
-  font-weight: var(--wf-weight-semibold);
-}
-.p-dialog .p-dialog-content {
-  background: transparent;
-  color: var(--wf-text-secondary);
-  padding: 20px;
-  overflow-y: auto;
-}
-.p-dialog .p-dialog-footer {
-  background: transparent;
-  border-top: 1px solid var(--wf-border);
-  padding: 12px 20px;
-  display: flex;
-  gap: 8px;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-}
-.p-dialog-mask {
-  background: rgba(0, 0, 0, 0.5);
-}
-
 /* Toast */
 .p-toast .p-toast-message {
   background: var(--wf-surface);
@@ -225,25 +188,4 @@ html:has(dialog.wf-dialog:modal) .p-toast:not(dialog .p-toast) {
   background: var(--wf-bg);
   border-color: var(--wf-border);
   color: var(--wf-text);
-}
-
-/* Narrow screens: full-width dialog actions. Also covers the .wf-modal-actions
-   primitive; kept in one block here so the source order stays as it was. */
-@media (max-width: 480px) {
-  .wf-modal-actions,
-  .p-dialog .p-dialog-footer {
-    width: 100%;
-  }
-
-  .wf-modal-actions .p-button,
-  .p-dialog .p-dialog-footer .p-button {
-    flex: 1 1 100%;
-    justify-content: center;
-  }
-
-  .p-dialog .p-dialog-header,
-  .p-dialog .p-dialog-content,
-  .p-dialog .p-dialog-footer {
-    padding-inline: 16px;
-  }
 }

@@ -10,8 +10,6 @@ import {
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { DialogModule } from 'primeng/dialog';
-import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
 import {
   CreateSupplierDto,
@@ -20,12 +18,13 @@ import {
   Supplier,
 } from '../../data-access/suppliers/supplier.model';
 import { Category } from '../../data-access/categories/category.model';
+import { WfDialog } from '../../ui/dialog/wf-dialog';
 import { SupplierService } from '../../../shared/data-access/suppliers/supplier.service';
 
 @Component({
   selector: 'app-supplier-form-modal',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, DialogModule, ButtonModule, InputTextModule],
+  imports: [CommonModule, ReactiveFormsModule, InputTextModule, WfDialog],
   templateUrl: './supplier-form-modal.html',
 })
 export class SupplierFormModal implements OnChanges {
@@ -155,11 +154,6 @@ export class SupplierFormModal implements OnChanges {
 
   cancel(): void {
     if (this.isSaving()) return;
-    this.cancelled.emit();
-  }
-
-  /** The dialog has already closed itself, so always tell the parent (keeps `visible` in sync). */
-  onHide(): void {
     this.cancelled.emit();
   }
 

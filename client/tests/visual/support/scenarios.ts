@@ -373,6 +373,33 @@ export const SCENARIOS: Scenario[] = [
     open: openDialog(/^ערוך /),
   },
   {
+    // A toast added while a dialog is open shows above it (wf-dialog's own p-toast in the top
+    // layer); the page's copy under the backdrop is hidden. No real flow does this today (a save
+    // closes the dialog first), so the message goes in through Angular's dev-mode `ng` global.
+    name: 'settings-supplier-dialog-toast',
+    path: '/settings',
+    ready: async (page) => {
+      await settingsReady(page);
+      await click('ספקים')(page);
+    },
+    open: async (page) => {
+      await openDialog('הוסף ספק')(page);
+      await page.evaluate(() => {
+        const ng = (window as unknown as { ng: { getComponent(el: Element): unknown } }).ng;
+        const settings = ng.getComponent(document.querySelector('app-settings')!) as {
+          messageService: { add(message: object): void };
+        };
+        settings.messageService.add({
+          severity: 'success',
+          summary: 'נוסף',
+          detail: 'הספק "ספק לדוגמה" נוסף בהצלחה',
+          sticky: true,
+        });
+      });
+      await expect(page.locator('dialog .p-toast-message')).toBeVisible();
+    },
+  },
+  {
     name: 'settings-delete-account-dialog',
     path: '/settings',
     ready: settingsReady,

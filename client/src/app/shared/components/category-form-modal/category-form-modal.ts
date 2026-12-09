@@ -9,16 +9,15 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { DialogModule } from 'primeng/dialog';
-import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
+import { WfDialog } from '../../ui/dialog/wf-dialog';
 import { Category, CreateCategoryDto } from '../../data-access/categories/category.model';
 import { CategoryService } from '../../data-access/categories/category.service';
 
 @Component({
   selector: 'app-category-form-modal',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, DialogModule, ButtonModule, InputTextModule],
+  imports: [CommonModule, ReactiveFormsModule, InputTextModule, WfDialog],
   templateUrl: './category-form-modal.html',
 })
 export class CategoryFormModal implements OnChanges {
@@ -79,11 +78,6 @@ export class CategoryFormModal implements OnChanges {
 
   cancel(): void {
     if (this.isSaving()) return;
-    this.cancelled.emit();
-  }
-
-  /** The dialog has already closed itself, so always tell the parent (keeps `visible` in sync). */
-  onHide(): void {
     this.cancelled.emit();
   }
 

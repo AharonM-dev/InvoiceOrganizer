@@ -24,9 +24,7 @@ const PRIMENG_PERMANENT = ['select', 'datepicker', 'toast', 'api', 'config'];
  * migrated module from coming back.
  */
 const PRIMENG_TEMPORARY = [
-  'dialog', // PR 4.4 (wf-dialog)
   'drawer', // PR 4.5 (wf-dialog variant="sheet")
-  'button', // PR 4.4 (button.wf-btn)
   'inputtext', // PR 4.7 (.wf-input)
 ];
 
