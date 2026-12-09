@@ -68,6 +68,8 @@ export function appUrls(meta: FixtureMeta) {
     categorySummary: '/api/invoices/summary/by-category',
     // Upload: the "awaiting review / failed" panel
     pendingDocuments: '/api/documents?status=PendingValidation,Failed',
+    // Invoice form: editing the saved invoice that has a file
+    invoiceDetail: `/api/invoices/${meta.invoiceWithFile}`,
     // Review
     draftClean: `/api/ocr/draft/${meta.reviewDocuments.clean}`,
     draftAttention: `/api/ocr/draft/${meta.reviewDocuments.attention}`,

@@ -119,6 +119,18 @@
           </div>
         </div>
 
+        <!-- Document details: type, printed amounts, allocation number, due date, paid -->
+        <div class="rv-section">
+          <span class="wf-mono">פרטי מסמך</span>
+          <app-invoice-header-fields
+            idPrefix="rv"
+            [value]="d"
+            [categories]="categories()"
+            [disabled]="isLocked()"
+            (changed)="patchDraft($event)"
+          />
+        </div>
+
         <!-- Supplier -->
         <div class="rv-section">
           <label class="wf-mono">ספק</label>
@@ -282,14 +294,14 @@
                     [options]="categories()"
                     optionLabel="name"
                     optionValue="id"
-                    placeholder="קטגוריה…"
+                    [placeholder]="d.categoryId ? 'ברירת המחדל' : 'קטגוריה…'"
                     [filter]="true"
                     filterPlaceholder="חפש קטגוריה"
-                    [showClear]="false"
+                    [showClear]="!!d.categoryId"
                     [emptyMessage]="'אין קטגוריות עדיין'"
                     styleClass="rv-select"
                     appendTo="body"
-                    [class.ng-invalid]="!item.categoryId"
+                    [class.ng-invalid]="!item.categoryId && !d.categoryId"
                   />
                   <button
                     type="button"

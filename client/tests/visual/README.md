@@ -24,6 +24,8 @@ rendered by Linux Chromium in `mcr.microsoft.com/playwright:v<@playwright/test v
 - **API**: every `/api/**` request is answered from `fixtures/api.json`, captured once from the
   dev API (DevSeeder demo user, Fake extraction). A request without a fixture fails the test.
   States such as empty or error are per-scenario overrides in `support/scenarios.ts`.
+  `GET /api/invoices/{invoiceWithFile}` (the edit page) was added to `api.json` by hand, from the
+  captured list entry and the draft that invoice was saved from; the next capture records it.
 - **SignalR**: `/hubs/ocr` is faked (handshake and `JoinUserGroup` only).
 - **Clock**: starts at noon on `fixtures/meta.json` `capturedAt`, Israel time, so "this month"
   on the dashboard is always the month the fixtures were captured in.
@@ -35,10 +37,10 @@ rendered by Linux Chromium in `mcr.microsoft.com/playwright:v<@playwright/test v
 
 ## Matrix
 
-`support/scenarios.ts`: 34 scenarios per viewport × 2 viewports (desktop 1440, mobile 390) ×
-2 themes, where the OS colour scheme matches the app theme (dark/dark, light/light). That is 136
+`support/scenarios.ts`: 37 scenarios per viewport × 2 viewports (desktop 1440, mobile 390) ×
+2 themes, where the OS colour scheme matches the app theme (dark/dark, light/light). That is 148
 shots, plus one guard shot with the app dark and the OS light (`OS_GUARD`, the Reports
-datepicker): 137 baselines. The mismatched pairs were dropped because the app theme drives every colour,
+datepicker): 149 baselines. The mismatched pairs were dropped because the app theme drives every colour,
 so they rendered the same pixels.
 
 Page shots grow the viewport to the full height of the app's scroll container; overlay shots

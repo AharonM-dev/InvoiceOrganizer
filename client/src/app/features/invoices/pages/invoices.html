@@ -1,5 +1,9 @@
 <app-top-bar breadcrumb="חשבוניות" title="כל החשבוניות">
   <div actions class="inv-topbar-actions">
+    <a class="wf-btn wf-btn-ghost" routerLink="/invoices/new">
+      <i class="pi pi-pencil"></i>
+      <span>הזנה ידנית</span>
+    </a>
     <a class="wf-btn wf-btn-primary" routerLink="/upload">
       <i class="pi pi-cloud-upload"></i>
       <span>העלאת חשבונית</span>
@@ -57,6 +61,14 @@
               {{ inv.amount | number: '1.2-2' }}
             </td>
             <td class="inv-cell-actions">
+              <a
+                class="inv-action"
+                [routerLink]="['/invoices', inv.id]"
+                aria-label="עריכה"
+                title="עריכה"
+              >
+                <i class="pi pi-pencil"></i>
+              </a>
               @if (inv.hasFile) {
                 <button
                   class="inv-action"

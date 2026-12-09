@@ -1,6 +1,12 @@
 /** Server enum, serialized by name: עוסק מורשה / עוסק פטור / חברה. */
 export type DealerType = 'Licensed' | 'Exempt' | 'Company';
 
+export const DEALER_TYPE_LABELS: Record<DealerType, string> = {
+  Licensed: 'עוסק מורשה',
+  Exempt: 'עוסק פטור',
+  Company: 'חברה',
+};
+
 export interface Supplier {
   id: number;
   name: string;

@@ -225,7 +225,8 @@ export const SCENARIOS: Scenario[] = [
     ready: reviewReady,
     open: async (page) => {
       await page.locator('.rv-pick p-select').click();
-      await expect(page.getByRole('option').first()).toBeVisible();
+      // Scoped to the overlay: the native selects of the document details have options too.
+      await expect(page.locator('.p-select-overlay').getByRole('option').first()).toBeVisible();
     },
   },
   {
@@ -274,6 +275,21 @@ export const SCENARIOS: Scenario[] = [
     open: async (page) => {
       await click('צפה בקובץ')(page);
       await expect(page.locator('.inv-file-drawer app-document-viewer img')).toBeVisible();
+    },
+  },
+
+  // ---- Invoice form: manual entry and edit ----
+  {
+    name: 'invoice-new',
+    path: '/invoices/new',
+    ready: (page) => expect(page.locator('#if-number')).toBeVisible(),
+  },
+  {
+    name: 'invoice-edit',
+    path: `/invoices/${meta.invoiceWithFile}`,
+    ready: async (page) => {
+      await expect(page.locator('app-document-viewer img')).toBeVisible();
+      await expect(page.locator('#if-number')).not.toHaveValue('');
     },
   },
 
@@ -346,6 +362,15 @@ export const SCENARIOS: Scenario[] = [
       await click('ספקים')(page);
     },
     open: openDialog('הוסף ספק'),
+  },
+  {
+    name: 'settings-supplier-edit-dialog',
+    path: '/settings',
+    ready: async (page) => {
+      await settingsReady(page);
+      await click('ספקים')(page);
+    },
+    open: openDialog(/^ערוך /),
   },
   {
     name: 'settings-delete-account-dialog',

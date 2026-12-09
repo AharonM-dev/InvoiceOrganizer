@@ -186,7 +186,7 @@
               <h3 class="st-card-title">ניהול ספקים</h3>
               <p class="st-card-sub">ספקים שמוגדרים כאן יהיו זמינים לבחירה בעת אישור חשבוניות</p>
             </div>
-            <button type="button" class="wf-btn wf-btn-ghost" (click)="showSupplierModal.set(true)">
+            <button type="button" class="wf-btn wf-btn-ghost" (click)="openSupplierModal(null)">
               <i class="pi pi-plus"></i>
               <span>הוסף ספק</span>
             </button>
@@ -203,16 +203,26 @@
                 <span class="st-list-name">{{ s.name }}</span>
                 <span class="st-list-sub wf-num">ח.פ {{ s.taxId ?? '—' }}</span>
               </div>
-              <button
-                type="button"
-                class="st-list-action"
-                [disabled]="isDeletingId() !== null"
-                (click)="deleteSupplier(s)"
-                [attr.aria-label]="'מחק ' + s.name"
-              >
-                <i *ngIf="isDeletingId() === s.id" class="pi pi-spin pi-spinner"></i>
-                <i *ngIf="isDeletingId() !== s.id" class="pi pi-trash"></i>
-              </button>
+              <div class="st-list-actions">
+                <button
+                  type="button"
+                  class="st-list-action"
+                  (click)="openSupplierModal(s)"
+                  [attr.aria-label]="'ערוך ' + s.name"
+                >
+                  <i class="pi pi-pencil"></i>
+                </button>
+                <button
+                  type="button"
+                  class="st-list-action"
+                  [disabled]="isDeletingId() !== null"
+                  (click)="deleteSupplier(s)"
+                  [attr.aria-label]="'מחק ' + s.name"
+                >
+                  <i *ngIf="isDeletingId() === s.id" class="pi pi-spin pi-spinner"></i>
+                  <i *ngIf="isDeletingId() !== s.id" class="pi pi-trash"></i>
+                </button>
+              </div>
             </li>
           </ul>
         </section>
@@ -226,7 +236,9 @@
 <!-- Modals -->
 <app-supplier-form-modal
   [visible]="showSupplierModal()"
-  (saved)="onSupplierCreated($event)"
+  [supplier]="editingSupplier()"
+  [categories]="categories()"
+  (saved)="onSupplierSaved($event)"
   (cancelled)="showSupplierModal.set(false)"
 />
 

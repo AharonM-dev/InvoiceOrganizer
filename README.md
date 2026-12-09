@@ -27,7 +27,8 @@ How these decisions were made: [product review and comparison with 11 similar pr
 - **Review** each invoice with the original document side by side: zoom and rotate, edit the invoice number, date and line items, add or remove lines, and see a live total compared with the subtotal, VAT and total printed on the document. Server-side checks show warnings next to the relevant field.
 - **Suppliers** are matched automatically by tax id, then by name. If there is no match, the "new supplier" form opens pre-filled with what was extracted.
 - **Pending queue**: documents waiting for review or that failed, with review, retry and reject actions.
-- **Invoices list** with search, the original file in a side drawer, and delete.
+- **Invoices list** with search, the original file in a side drawer, edit and delete.
+- **Invoice form** for entering an invoice by hand, without a file, and for editing a saved one next to its original document: document type, the subtotal, VAT and total as printed, currency, allocation number, due date, paid, and a default category for lines without their own.
 - **Dashboard**: this month's spend, invoice and supplier counts, a budget alert (% of the monthly budget, warning from 80%, overspend amount above 100%), a 6-month trend and a category breakdown.
 - **Reports** by day, week, month or year over any date range: monthly average, remaining budget, categories, top suppliers, and Excel export.
 - **Settings**: profile, monthly budget, categories, suppliers, theme, and account deletion (removes the user's data and files).
@@ -88,7 +89,7 @@ flowchart TB
 2. `OcrWorker` takes one job at a time and calls the configured `IInvoiceExtractor`.
 3. The result is validated on the server. Problems become **warnings**; they never block saving.
 4. The draft is stored with status `PendingValidation`, and the uploading user gets an `OcrFinished` message over SignalR.
-5. On the review screen the user checks the fields against the document, fixes what's wrong, and approves. Only then is an `Invoice` created (status `Saved`). A second save of the same document is rejected (409). The invoice keeps a link to its uploaded document, the sum of its lines, and the subtotal, VAT and total printed on the document.
+5. On the review screen the user checks the fields against the document, fixes what's wrong, and approves. Only then is an `Invoice` created, with status `Approved`, and the document's status becomes `Saved`. A second save of the same document is rejected (409). The invoice keeps a link to its uploaded document, the sum of its lines, and the subtotal, VAT and total printed on the document.
 
 Document statuses: `Pending` → `PendingValidation` → `Saved`, or `Failed` (→ `Pending` on retry), or `Rejected`.
 
@@ -266,7 +267,6 @@ Extraction jobs are short, the app runs as a single instance, and losing a queue
 - **The queue is in memory.** Jobs waiting in the queue are lost when the API restarts. Their documents stay `Pending`, and the file has to be uploaded again.
 - **SQLite.** A single local database file: fine for one user and for development, not for several API instances.
 - **No pagination.** The invoices list loads all of the user's invoices, and the pending list returns up to 100 documents.
-- The API supports manual entry and editing (`POST` and `PUT /api/invoices`), but the screens for them aren't built yet, so in the UI an invoice still starts from an uploaded file.
 - One monthly budget for the whole account, not per category.
 
 ## Roadmap
@@ -274,7 +274,7 @@ Extraction jobs are short, the app runs as a single instance, and losing a queue
 Phase 2 is driven by the [product review](docs/product-review.md):
 
 1. **Allocation number check on incoming invoices.** For input VAT to be deductible, an Israeli tax invoice above a threshold must carry an allocation number (מספר הקצאה) from the Tax Authority. The threshold before VAT is ₪10,000 from January 2026 and ₪5,000 from June 2026. Plan: extract the number, add it as a field, and warn when it's missing above the threshold that applies on the invoice date (thresholds kept in settings). None of the 11 products reviewed checked this on incoming invoices.
-2. **Data model and CRUD.** Done on the server: subtotal, VAT and total as stored fields, decimal quantities, document type, allocation number, due date and paid status, supplier tax id as a string, and the create and edit API. Next: the invoice details and edit screen, and manual entry without a file.
+2. **Data model and CRUD.** Done: subtotal, VAT and total as stored fields, decimal quantities, document type, allocation number, due date and paid status, supplier tax id as a string, the create and edit API, the invoice edit screen, manual entry without a file, and supplier editing.
 3. **Israeli compliance.** Document type (tax invoice / receipt / tax invoice-receipt), 18% VAT by default, VAT and income-tax recognition rates per category.
 4. **Reliability.** Duplicate detection before saving (supplier + invoice number, or supplier + amount + date), a full approval queue where reports count only approved invoices, and per-field confidence from the model.
 5. **Automation.** A default category per supplier, and suggestions learned from past corrections.

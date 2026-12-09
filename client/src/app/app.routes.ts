@@ -38,6 +38,21 @@ export const routes: Routes = [
         loadComponent: () => import('./features/invoices/pages/invoices').then((m) => m.Invoices),
       },
       {
+        // Manual entry, without a file. Declared before :id so "new" is not read as an id.
+        path: 'invoices/new',
+        loadComponent: () =>
+          import('./features/invoices/pages/invoice-form/invoice-form').then(
+            (m) => m.InvoiceFormPage,
+          ),
+      },
+      {
+        path: 'invoices/:id',
+        loadComponent: () =>
+          import('./features/invoices/pages/invoice-form/invoice-form').then(
+            (m) => m.InvoiceFormPage,
+          ),
+      },
+      {
         path: 'reports',
         loadComponent: () => import('./features/reports/pages/reports').then((m) => m.Reports),
       },

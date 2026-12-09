@@ -79,6 +79,8 @@ export class Settings implements OnInit {
   // Suppliers data
   readonly suppliers = signal<Supplier[]>([]);
   readonly showSupplierModal = signal(false);
+  /** The supplier being edited in the modal; null when adding one. */
+  readonly editingSupplier = signal<Supplier | null>(null);
   readonly isDeletingId = signal<number | null>(null);
 
   // Delete account: the user must retype their email before the button unlocks.
@@ -285,13 +287,23 @@ export class Settings implements OnInit {
     });
   }
 
-  onSupplierCreated(supplier: Supplier): void {
-    this.suppliers.update((list) => [...list, supplier]);
+  /** Null: add a new supplier. */
+  openSupplierModal(supplier: Supplier | null): void {
+    this.editingSupplier.set(supplier);
+    this.showSupplierModal.set(true);
+  }
+
+  onSupplierSaved(supplier: Supplier): void {
+    const edited = this.editingSupplier() !== null;
+    this.suppliers.update((list) =>
+      edited ? list.map((s) => (s.id === supplier.id ? supplier : s)) : [...list, supplier],
+    );
     this.showSupplierModal.set(false);
+    this.editingSupplier.set(null);
     this.messageService.add({
       severity: 'success',
-      summary: 'נוסף',
-      detail: `הספק "${supplier.name}" נוסף בהצלחה`,
+      summary: edited ? 'עודכן' : 'נוסף',
+      detail: edited ? `הספק "${supplier.name}" עודכן` : `הספק "${supplier.name}" נוסף בהצלחה`,
     });
   }
 

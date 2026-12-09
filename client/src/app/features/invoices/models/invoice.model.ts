@@ -4,11 +4,8 @@ export interface Invoice {
 
   vendor: string;
 
-  vendorId?: number;
   date: Date | string;
   amount: number;
-
-  items?: ExtractedItemDto[];
 
   /** Whether a stored file exists (fetch it via DocumentsService, never by path). */
   hasFile?: boolean;
@@ -17,6 +14,72 @@ export interface Invoice {
 /** Server enums, serialized by name. */
 export type InvoiceStatus = 'PendingReview' | 'Approved';
 export type DocumentType = 'TaxInvoice' | 'Receipt' | 'TaxInvoiceReceipt';
+
+export const DOCUMENT_TYPE_LABELS: Record<DocumentType, string> = {
+  TaxInvoice: 'חשבונית מס',
+  Receipt: 'קבלה',
+  TaxInvoiceReceipt: 'חשבונית מס / קבלה',
+};
+
+/** A saved line (server: InvoiceItemDetailDto). */
+export interface InvoiceItemDetailDto {
+  id: number;
+  name: string;
+  unitPrice: number;
+  quantity: number;
+  /** Null: the line uses the invoice's default category. */
+  categoryId: number | null;
+}
+
+/** GET /api/invoices/{id}, and the response of POST and PUT (server: InvoiceDetailDto). */
+export interface InvoiceDetailDto {
+  id: number;
+  invoiceNumber: string;
+  /** ISO date, YYYY-MM-DD. */
+  invoiceDate: string;
+  status: InvoiceStatus;
+  documentType: DocumentType | null;
+  supplierId: number;
+  supplierName: string | null;
+  categoryId: number | null;
+  /** Σ unit price × quantity of the lines: what reports and KPIs count. */
+  itemsTotal: number;
+  subtotal: number | null;
+  vatAmount: number | null;
+  total: number | null;
+  currency: string;
+  allocationNumber: string | null;
+  dueDate: string | null;
+  isPaid: boolean;
+  hasFile: boolean;
+  uploadedDocumentId: number | null;
+  items: InvoiceItemDetailDto[];
+}
+
+export interface SaveInvoiceItemRequest {
+  name: string;
+  unitPrice: number | null;
+  quantity: number | null;
+  categoryId: number | null;
+}
+
+/** Body of POST /api/invoices (manual entry) and PUT /api/invoices/{id} (edit). */
+export interface SaveInvoiceRequest {
+  supplierId: number | null;
+  invoiceNumber: string;
+  /** ISO date, YYYY-MM-DD. */
+  invoiceDate: string | null;
+  documentType: DocumentType | null;
+  categoryId: number | null;
+  subtotal: number | null;
+  vatAmount: number | null;
+  total: number | null;
+  currency: string;
+  allocationNumber: string | null;
+  dueDate: string | null;
+  isPaid: boolean;
+  items: SaveInvoiceItemRequest[];
+}
 
 /** A line of an extracted invoice draft (server: DTOs/Ocr/ExtractedItemDto). */
 export interface ExtractedItemDto {

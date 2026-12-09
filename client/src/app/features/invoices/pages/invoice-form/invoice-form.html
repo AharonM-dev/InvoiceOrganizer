@@ -1,0 +1,242 @@
+<app-top-bar [breadcrumb]="breadcrumb()" [title]="title()">
+  <div actions class="if-topbar-actions">
+    <a class="wf-btn wf-btn-ghost" routerLink="/invoices">
+      <i class="pi pi-times"></i>
+      <span>ביטול</span>
+    </a>
+    <button
+      class="wf-btn wf-btn-primary"
+      type="button"
+      (click)="save()"
+      [disabled]="!form() || isSaving()"
+    >
+      <i
+        class="pi"
+        [class.pi-spin]="isSaving()"
+        [class.pi-spinner]="isSaving()"
+        [class.pi-check]="!isSaving()"
+      ></i>
+      <span>{{ isSaving() ? 'שומר…' : 'שמור חשבונית' }}</span>
+    </button>
+  </div>
+</app-top-bar>
+
+<div class="wf-page if">
+  @if (loading()) {
+    <div class="if-state" role="status">
+      <i class="pi pi-spin pi-spinner"></i>
+      <span>טוען נתונים…</span>
+    </div>
+  } @else if (loadError()) {
+    <div class="if-error" role="alert">
+      <i class="pi pi-exclamation-circle"></i>
+      <span>{{ loadError() }}</span>
+      <a class="wf-btn wf-btn-ghost" routerLink="/invoices">חזרה לרשימה</a>
+    </div>
+  } @else if (form(); as f) {
+    <div class="if-grid" [class.if-grid-with-file]="hasFile()">
+      @if (hasFile() && invoiceId(); as id) {
+        <section class="wf-surface if-preview" aria-label="הקובץ המקורי">
+          <app-document-viewer class="if-viewer" [invoiceId]="id" label="הקובץ המקורי" />
+        </section>
+      }
+
+      <form class="wf-surface if-fields" (ngSubmit)="save()" novalidate>
+        <!-- Number, date, supplier -->
+        <div class="if-row-grid">
+          <div class="if-field">
+            <label class="wf-mono" for="if-number"
+              >מספר חשבונית <span class="wf-modal-required">*</span></label
+            >
+            <input
+              id="if-number"
+              name="invoiceNumber"
+              type="text"
+              class="wf-input wf-num"
+              maxlength="50"
+              [class.if-input-error]="getFieldError('InvoiceNumber')"
+              [ngModel]="f.invoiceNumber"
+              (ngModelChange)="patch({ invoiceNumber: $event })"
+            />
+            @if (getFieldError('InvoiceNumber'); as error) {
+              <span class="if-field-error">{{ error }}</span>
+            }
+          </div>
+          <div class="if-field">
+            <label class="wf-mono" for="if-date"
+              >תאריך חשבונית <span class="wf-modal-required">*</span></label
+            >
+            <input
+              id="if-date"
+              name="invoiceDate"
+              type="date"
+              class="wf-input wf-num"
+              [class.if-input-error]="getFieldError('InvoiceDate')"
+              [ngModel]="f.invoiceDate"
+              (ngModelChange)="patch({ invoiceDate: $event || null })"
+            />
+            @if (getFieldError('InvoiceDate'); as error) {
+              <span class="if-field-error">{{ error }}</span>
+            }
+          </div>
+        </div>
+
+        <div class="if-field">
+          <label class="wf-mono" for="if-supplier"
+            >ספק <span class="wf-modal-required">*</span></label
+          >
+          <div class="if-pick">
+            <p-select
+              inputId="if-supplier"
+              name="supplierId"
+              [ngModel]="f.supplierId"
+              (ngModelChange)="patch({ supplierId: $event })"
+              [options]="suppliers()"
+              optionLabel="name"
+              optionValue="id"
+              placeholder="בחר ספק…"
+              [filter]="true"
+              filterPlaceholder="חפש ספק"
+              [showClear]="true"
+              [emptyMessage]="'אין ספקים עדיין'"
+              appendTo="body"
+              class="if-select"
+            />
+            <button type="button" class="wf-btn wf-btn-ghost" (click)="showSupplierModal.set(true)">
+              <i class="pi pi-plus"></i>
+              <span>ספק חדש</span>
+            </button>
+          </div>
+          @if (getFieldError('Supplier'); as error) {
+            <span class="if-field-error">{{ error }}</span>
+          }
+        </div>
+
+        <!-- Document details -->
+        <fieldset class="if-section">
+          <legend class="wf-mono">פרטי מסמך</legend>
+          <app-invoice-header-fields
+            idPrefix="if"
+            [value]="f"
+            [categories]="categories()"
+            (changed)="patchHeader($event)"
+          />
+        </fieldset>
+
+        <!-- Lines -->
+        <fieldset class="if-section">
+          <legend class="wf-mono">פריטים · {{ f.lines.length }}</legend>
+          @if (getFieldError('Items'); as error) {
+            <span class="if-field-error">{{ error }}</span>
+          }
+
+          <div class="if-lines">
+            @for (line of f.lines; track line.key; let i = $index) {
+              <div class="if-line">
+                <span class="if-line-index wf-num" aria-hidden="true">{{ i + 1 }}</span>
+                <label class="if-line-field if-line-name">
+                  <span class="wf-mono">שם פריט</span>
+                  <input
+                    type="text"
+                    class="wf-input"
+                    [name]="'name-' + line.key"
+                    [ngModel]="line.name"
+                    (ngModelChange)="updateLine(line.key, { name: $event })"
+                  />
+                </label>
+                <label class="if-line-field">
+                  <span class="wf-mono">מחיר ליחידה</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    class="wf-input wf-num"
+                    [name]="'price-' + line.key"
+                    [ngModel]="line.unitPrice"
+                    (ngModelChange)="updateLine(line.key, { unitPrice: $event })"
+                  />
+                </label>
+                <label class="if-line-field if-line-qty">
+                  <span class="wf-mono">כמות</span>
+                  <input
+                    type="number"
+                    step="any"
+                    min="0"
+                    class="wf-input wf-num"
+                    [name]="'qty-' + line.key"
+                    [ngModel]="line.quantity"
+                    (ngModelChange)="updateLine(line.key, { quantity: $event })"
+                  />
+                </label>
+                <label class="if-line-field">
+                  <span class="wf-mono">קטגוריה</span>
+                  <select
+                    class="wf-input"
+                    [name]="'category-' + line.key"
+                    [ngModel]="line.categoryId"
+                    (ngModelChange)="updateLine(line.key, { categoryId: $event })"
+                  >
+                    <option [ngValue]="null">
+                      {{ f.categoryId ? 'ברירת המחדל של החשבונית' : 'בחר קטגוריה…' }}
+                    </option>
+                    @for (category of categories(); track category.id) {
+                      <option [ngValue]="category.id">{{ category.name }}</option>
+                    }
+                  </select>
+                </label>
+                <div class="if-line-field if-line-amount">
+                  <span class="wf-mono">סכום שורה</span>
+                  <strong class="wf-num">{{
+                    lineAmount(line) | currency: currencyCode() : 'symbol-narrow' : '1.2-2'
+                  }}</strong>
+                </div>
+                <button
+                  type="button"
+                  class="if-icon-btn"
+                  (click)="removeLine(line.key)"
+                  [attr.aria-label]="'מחק שורה ' + (i + 1)"
+                  title="מחק שורה"
+                >
+                  <i class="pi pi-trash"></i>
+                </button>
+              </div>
+            } @empty {
+              <p class="if-empty">אין פריטים. הוסף לפחות שורה אחת.</p>
+            }
+          </div>
+
+          <button type="button" class="wf-btn wf-btn-ghost if-add-line" (click)="addLine()">
+            <i class="pi pi-plus"></i>
+            <span>הוסף שורה</span>
+          </button>
+
+          <dl class="if-totals wf-num">
+            <div class="if-total-row" [class.if-total-mismatch]="itemsTotalDiffers()">
+              <dt>סה״כ לפי השורות</dt>
+              <dd>{{ itemsTotal() | currency: currencyCode() : 'symbol-narrow' : '1.2-2' }}</dd>
+            </div>
+          </dl>
+          @if (itemsTotalDiffers()) {
+            <span class="if-field-warn">
+              <i class="pi pi-exclamation-triangle"></i>
+              סכום השורות לא תואם לסכום שהוזן בפרטי המסמך. בדוק כמויות ומחירים.
+            </span>
+          }
+        </fieldset>
+
+        @if (errorMessage()) {
+          <div class="if-error" role="alert">
+            <i class="pi pi-exclamation-circle"></i>
+            <span>{{ errorMessage() }}</span>
+          </div>
+        }
+      </form>
+    </div>
+  }
+</div>
+
+<app-supplier-form-modal
+  [visible]="showSupplierModal()"
+  (saved)="onSupplierCreated($event)"
+  (existing)="onSupplierCreated($event)"
+  (cancelled)="showSupplierModal.set(false)"
+/>

@@ -197,7 +197,7 @@
         "id": "role-img-alt",
         "impact": "serious",
         "help": "[role=\"img\"] and [role=\"image\"] elements must have alternative text",
-        "nodes": ["canvas[height=\"240\"]", "canvas[height=\"180\"]"]
+        "nodes": ["canvas[width=\"731\"]", "canvas[width=\"300\"]"]
       }
     ]
   },
@@ -235,7 +235,7 @@
         "id": "role-img-alt",
         "impact": "serious",
         "help": "[role=\"img\"] and [role=\"image\"] elements must have alternative text",
-        "nodes": ["canvas[height=\"240\"]", "canvas[height=\"180\"]"]
+        "nodes": ["canvas[width=\"731\"]", "canvas[width=\"300\"]"]
       }
     ]
   },
@@ -297,19 +297,21 @@
           "label[for=\"rv-number\"]",
           "label[for=\"rv-date\"]",
           ".rv-section:nth-child(4) > .wf-mono",
+          "label[for=\"rv-type\"]",
+          "label[for=\"rv-category\"]",
+          "#rv-category-hint",
+          "label[for=\"rv-subtotal\"]",
+          "label[for=\"rv-vat\"]",
+          "label[for=\"rv-total\"]",
+          "label[for=\"rv-currency\"]",
+          "label[for=\"rv-allocation\"]",
+          "label[for=\"rv-due\"]",
+          ".rv-section:nth-child(5) > .wf-mono",
           ".rv-section-head > .wf-mono",
           ".rv-item:nth-child(1) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(1) > span",
           ".rv-item:nth-child(1) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(3) > span",
           ".rv-item:nth-child(1) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(5) > span",
-          "span[pc18=\"\"]",
-          ".rv-item:nth-child(2) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(1) > span",
-          ".rv-item:nth-child(2) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(3) > span",
-          ".rv-item:nth-child(2) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(5) > span",
-          "span[pc21=\"\"]",
-          ".rv-item:nth-child(3) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(1) > span",
-          ".rv-item:nth-child(3) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(3) > span",
-          ".rv-item:nth-child(3) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(5) > span",
-          "span[pc24=\"\"]"
+          "span[pc18=\"\"]"
         ]
       },
       {
@@ -344,20 +346,22 @@
           "label[for=\"rv-number\"]",
           "label[for=\"rv-date\"]",
           ".rv-section:nth-child(4) > .wf-mono",
+          "label[for=\"rv-type\"]",
+          "label[for=\"rv-category\"]",
+          "#rv-category-hint",
+          "label[for=\"rv-subtotal\"]",
+          "label[for=\"rv-vat\"]",
+          "label[for=\"rv-total\"]",
+          "label[for=\"rv-currency\"]",
+          "label[for=\"rv-allocation\"]",
+          "label[for=\"rv-due\"]",
+          ".rv-section:nth-child(5) > .wf-mono",
           ".rv-hint",
           ".rv-section-head > .wf-mono",
           ".rv-item:nth-child(1) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(1) > span",
           ".rv-item:nth-child(1) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(3) > span",
           ".rv-item:nth-child(1) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(5) > span",
-          "span[pc18=\"\"]",
-          ".rv-item:nth-child(2) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(1) > span",
-          ".rv-item:nth-child(2) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(3) > span",
-          ".rv-item:nth-child(2) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(5) > span",
-          "span[pc21=\"\"]",
-          ".rv-item:nth-child(3) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(1) > span",
-          ".rv-item:nth-child(3) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(3) > span",
-          ".rv-item:nth-child(3) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(5) > span",
-          "span[pc24=\"\"]"
+          "span[pc18=\"\"]"
         ]
       },
       {
@@ -411,6 +415,182 @@
           "th:nth-child(3)",
           ".inv-th-amount"
         ]
+      }
+    ]
+  },
+  {
+    "page": "invoice-new",
+    "theme": "dark",
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "nodes": [
+          ".wf-side-section-label",
+          ".wf-side-user-email",
+          ".wf-mono[_ngcontent-ng-c2982565824=\"\"]",
+          "label[for=\"if-number\"]",
+          "label[for=\"if-date\"]",
+          "label[for=\"if-supplier\"]",
+          "#if-supplier",
+          "fieldset:nth-child(3) > legend",
+          "label[for=\"if-type\"]",
+          "label[for=\"if-category\"]",
+          "#if-category-hint",
+          "label[for=\"if-subtotal\"]",
+          "label[for=\"if-vat\"]",
+          "label[for=\"if-total\"]",
+          "label[for=\"if-currency\"]",
+          "label[for=\"if-allocation\"]",
+          "label[for=\"if-due\"]",
+          "fieldset:nth-child(4) > legend",
+          ".if-line-name > .wf-mono",
+          ".if-line-field:nth-child(3) > .wf-mono",
+          ".if-line-qty > .wf-mono",
+          ".if-line-field:nth-child(5) > .wf-mono",
+          ".if-line-amount > .wf-mono"
+        ]
+      }
+    ]
+  },
+  {
+    "page": "invoice-new",
+    "theme": "light",
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "nodes": [
+          ".wf-side-section-label",
+          ".wf-side-user-email",
+          ".wf-mono[_ngcontent-ng-c2982565824=\"\"]",
+          "label[for=\"if-number\"]",
+          "label[for=\"if-date\"]",
+          "label[for=\"if-supplier\"]",
+          "#if-supplier",
+          "fieldset:nth-child(3) > legend",
+          "label[for=\"if-type\"]",
+          "label[for=\"if-category\"]",
+          "#if-category-hint",
+          "label[for=\"if-subtotal\"]",
+          "label[for=\"if-vat\"]",
+          "label[for=\"if-total\"]",
+          "label[for=\"if-currency\"]",
+          "label[for=\"if-allocation\"]",
+          "label[for=\"if-due\"]",
+          "fieldset:nth-child(4) > legend",
+          ".if-line-name > .wf-mono",
+          ".if-line-field:nth-child(3) > .wf-mono",
+          ".if-line-qty > .wf-mono",
+          ".if-line-field:nth-child(5) > .wf-mono",
+          ".if-line-amount > .wf-mono"
+        ]
+      }
+    ]
+  },
+  {
+    "page": "invoice-edit",
+    "theme": "dark",
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "nodes": [
+          ".wf-side-section-label",
+          ".wf-side-user-email",
+          ".wf-mono[_ngcontent-ng-c2982565824=\"\"]",
+          ".dv-label",
+          "label[for=\"if-number\"]",
+          "label[for=\"if-date\"]",
+          "label[for=\"if-supplier\"]",
+          "fieldset:nth-child(3) > legend",
+          "label[for=\"if-type\"]",
+          "label[for=\"if-category\"]",
+          "#if-category-hint",
+          "label[for=\"if-subtotal\"]",
+          "label[for=\"if-vat\"]",
+          "label[for=\"if-total\"]",
+          "label[for=\"if-currency\"]",
+          "label[for=\"if-allocation\"]",
+          "label[for=\"if-due\"]",
+          "fieldset:nth-child(4) > legend",
+          ".if-line:nth-child(1) > .if-line-name.if-line-field > .wf-mono",
+          ".if-line:nth-child(1) > .if-line-field:nth-child(3) > .wf-mono",
+          ".if-line:nth-child(1) > .if-line-qty.if-line-field > .wf-mono",
+          ".if-line:nth-child(1) > .if-line-field:nth-child(5) > .wf-mono",
+          ".if-line:nth-child(1) > .if-line-amount.if-line-field > .wf-mono",
+          ".if-line:nth-child(2) > .if-line-name.if-line-field > .wf-mono",
+          ".if-line:nth-child(2) > .if-line-field:nth-child(3) > .wf-mono",
+          ".if-line:nth-child(2) > .if-line-qty.if-line-field > .wf-mono",
+          ".if-line:nth-child(2) > .if-line-field:nth-child(5) > .wf-mono",
+          ".if-line:nth-child(2) > .if-line-amount.if-line-field > .wf-mono",
+          ".if-line:nth-child(3) > .if-line-name.if-line-field > .wf-mono",
+          ".if-line:nth-child(3) > .if-line-field:nth-child(3) > .wf-mono",
+          ".if-line:nth-child(3) > .if-line-qty.if-line-field > .wf-mono",
+          ".if-line:nth-child(3) > .if-line-field:nth-child(5) > .wf-mono",
+          ".if-line:nth-child(3) > .if-line-amount.if-line-field > .wf-mono"
+        ]
+      },
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "help": "Elements must have their visible text as part of their accessible name",
+        "nodes": [".dv-zoom-value"]
+      }
+    ]
+  },
+  {
+    "page": "invoice-edit",
+    "theme": "light",
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "nodes": [
+          ".wf-side-section-label",
+          ".wf-side-user-email",
+          ".wf-mono[_ngcontent-ng-c2982565824=\"\"]",
+          ".dv-label",
+          "label[for=\"if-number\"]",
+          "label[for=\"if-date\"]",
+          "label[for=\"if-supplier\"]",
+          "fieldset:nth-child(3) > legend",
+          "label[for=\"if-type\"]",
+          "label[for=\"if-category\"]",
+          "#if-category-hint",
+          "label[for=\"if-subtotal\"]",
+          "label[for=\"if-vat\"]",
+          "label[for=\"if-total\"]",
+          "label[for=\"if-currency\"]",
+          "label[for=\"if-allocation\"]",
+          "label[for=\"if-due\"]",
+          "fieldset:nth-child(4) > legend",
+          ".if-line:nth-child(1) > .if-line-name.if-line-field > .wf-mono",
+          ".if-line:nth-child(1) > .if-line-field:nth-child(3) > .wf-mono",
+          ".if-line:nth-child(1) > .if-line-qty.if-line-field > .wf-mono",
+          ".if-line:nth-child(1) > .if-line-field:nth-child(5) > .wf-mono",
+          ".if-line:nth-child(1) > .if-line-amount.if-line-field > .wf-mono",
+          ".if-line:nth-child(2) > .if-line-name.if-line-field > .wf-mono",
+          ".if-line:nth-child(2) > .if-line-field:nth-child(3) > .wf-mono",
+          ".if-line:nth-child(2) > .if-line-qty.if-line-field > .wf-mono",
+          ".if-line:nth-child(2) > .if-line-field:nth-child(5) > .wf-mono",
+          ".if-line:nth-child(2) > .if-line-amount.if-line-field > .wf-mono",
+          ".if-line:nth-child(3) > .if-line-name.if-line-field > .wf-mono",
+          ".if-line:nth-child(3) > .if-line-field:nth-child(3) > .wf-mono",
+          ".if-line:nth-child(3) > .if-line-qty.if-line-field > .wf-mono",
+          ".if-line:nth-child(3) > .if-line-field:nth-child(5) > .wf-mono",
+          ".if-line:nth-child(3) > .if-line-amount.if-line-field > .wf-mono"
+        ]
+      },
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "help": "Elements must have their visible text as part of their accessible name",
+        "nodes": [".dv-zoom-value"]
       }
     ]
   },
@@ -453,7 +633,7 @@
         "id": "role-img-alt",
         "impact": "serious",
         "help": "[role=\"img\"] and [role=\"image\"] elements must have alternative text",
-        "nodes": ["canvas[height=\"320\"]", "canvas[height=\"180\"]"]
+        "nodes": ["canvas[width=\"1130\"]", "canvas[width=\"180\"]"]
       }
     ]
   },
@@ -497,7 +677,7 @@
         "id": "role-img-alt",
         "impact": "serious",
         "help": "[role=\"img\"] and [role=\"image\"] elements must have alternative text",
-        "nodes": ["canvas[height=\"320\"]", "canvas[height=\"180\"]"]
+        "nodes": ["canvas[width=\"1130\"]", "canvas[width=\"180\"]"]
       }
     ]
   },

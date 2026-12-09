@@ -18,6 +18,7 @@ import { ExtractedData, ExtractedItemDto } from '../../invoices/models/invoice.m
 import { SupplierFormModal } from '../../../shared/components/supplier-form-modal/supplier-form-modal';
 import { CategoryFormModal } from '../../../shared/components/category-form-modal/category-form-modal';
 import { DocumentViewer } from '../../../shared/components/document-viewer/document-viewer';
+import { InvoiceHeaderFields } from '../../invoices/components/invoice-header-fields/invoice-header-fields';
 import { TopBarComponent } from '../../../layout/top-bar/top-bar';
 
 /** Amount differences up to this are treated as rounding (agorot). */
@@ -49,6 +50,7 @@ type DraftMeta = Omit<ExtractedData, 'items'>;
     SupplierFormModal,
     CategoryFormModal,
     DocumentViewer,
+    InvoiceHeaderFields,
     TopBarComponent,
   ],
   templateUrl: './review.html',
@@ -370,7 +372,10 @@ export class Review implements OnInit {
       (item) => item.unitPrice == null || !Number.isFinite(Number(item.unitPrice)),
     );
     if (badQuantity || badPrice) return 'בכל פריט יש להזין מחיר ליחידה וכמות גדולה מ-0.';
-    if (items.some((item) => !item.categoryId)) return 'יש לבחור קטגוריה לכל הפריטים.';
+    // A line without a category uses the invoice's default category, if one is chosen.
+    if (!this.draft()?.categoryId && items.some((item) => !item.categoryId)) {
+      return 'יש לבחור קטגוריה לכל הפריטים, או קטגוריית ברירת מחדל בפרטי המסמך.';
+    }
     return null;
   }
 

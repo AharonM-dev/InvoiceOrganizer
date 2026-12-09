@@ -8,7 +8,7 @@
   [closeOnEscape]="false"
   [closable]="!isSaving()"
   [style]="{ width: 'min(480px, calc(100vw - 32px))' }"
-  header="הוספת ספק חדש"
+  [header]="isEdit ? 'עריכת ספק' : 'הוספת ספק חדש'"
   dir="rtl"
 >
   <form [formGroup]="form" (ngSubmit)="save()" class="wf-modal-form" dir="rtl">
@@ -42,6 +42,26 @@
         <span *ngIf="taxIdControl?.hasError('required')">מספר ספק הוא שדה חובה</span>
         <span *ngIf="taxIdControl?.hasError('pattern')">יש להזין עד 9 ספרות בלבד</span>
       </p>
+    </div>
+
+    <!-- סוג עוסק -->
+    <div class="wf-modal-field">
+      <label class="wf-mono" for="supplier-dealer-type">סוג עוסק</label>
+      <select id="supplier-dealer-type" class="wf-input" formControlName="dealerType">
+        <option [ngValue]="null">לא צוין</option>
+        <option *ngFor="let type of dealerTypes" [ngValue]="type[0]">{{ type[1] }}</option>
+      </select>
+    </div>
+
+    <!-- קטגוריית ברירת מחדל -->
+    <div *ngIf="categories.length" class="wf-modal-field">
+      <label class="wf-mono" for="supplier-default-category">קטגוריית ברירת מחדל</label>
+      <select id="supplier-default-category" class="wf-input" formControlName="defaultCategoryId">
+        <option [ngValue]="null">ללא</option>
+        <option *ngFor="let category of categories" [ngValue]="category.id">
+          {{ category.name }}
+        </option>
+      </select>
     </div>
 
     <!-- אימייל -->

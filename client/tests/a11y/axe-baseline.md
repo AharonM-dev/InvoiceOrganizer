@@ -15,10 +15,14 @@ mocked API. Report only; nothing fails on these yet.
 | dashboard        | light | `color-contrast` serious (19), `role-img-alt` serious (2)                                                           |
 | upload           | dark  | `color-contrast` serious (6)                                                                                        |
 | upload           | light | `color-contrast` serious (9)                                                                                        |
-| review           | dark  | `color-contrast` serious (21), `label-content-name-mismatch` serious (1), `scrollable-region-focusable` serious (1) |
-| review           | light | `color-contrast` serious (23), `label-content-name-mismatch` serious (1), `scrollable-region-focusable` serious (1) |
+| review           | dark  | `color-contrast` serious (23), `label-content-name-mismatch` serious (1), `scrollable-region-focusable` serious (1) |
+| review           | light | `color-contrast` serious (25), `label-content-name-mismatch` serious (1), `scrollable-region-focusable` serious (1) |
 | invoices         | dark  | `color-contrast` serious (7)                                                                                        |
 | invoices         | light | `color-contrast` serious (7)                                                                                        |
+| invoice-new      | dark  | `color-contrast` serious (23)                                                                                       |
+| invoice-new      | light | `color-contrast` serious (23)                                                                                       |
+| invoice-edit     | dark  | `color-contrast` serious (33), `label-content-name-mismatch` serious (1)                                            |
+| invoice-edit     | light | `color-contrast` serious (33), `label-content-name-mismatch` serious (1)                                            |
 | reports          | dark  | `aria-required-children` critical (1), `color-contrast` serious (18), `role-img-alt` serious (2)                    |
 | reports          | light | `aria-required-children` critical (1), `color-contrast` serious (19), `role-img-alt` serious (2)                    |
 | settings-profile | dark  | `color-contrast` serious (11)                                                                                       |

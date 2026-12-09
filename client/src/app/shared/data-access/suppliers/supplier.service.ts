@@ -20,6 +20,10 @@ export class SupplierService {
     return this.http.post<Supplier>(this.apiUrl, dto);
   }
 
+  update(id: number, dto: CreateSupplierDto): Observable<Supplier> {
+    return this.http.put<Supplier>(`${this.apiUrl}/${id}`, dto);
+  }
+
   delete(id: number): Observable<void> {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
