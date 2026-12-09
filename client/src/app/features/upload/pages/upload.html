@@ -250,41 +250,18 @@
   </section>
 </div>
 
-<!-- Esc is off: PrimeNG's Esc close doesn't repaint in this zoneless app, so it used to land later, even mid-request. -->
-<p-dialog
-  [visible]="pendingReject() !== null"
-  (onHide)="cancelReject()"
-  [modal]="true"
-  [draggable]="false"
-  [resizable]="false"
-  [closeOnEscape]="false"
-  [closable]="!isBusy(pendingReject() ?? undefined)"
-  [style]="{ width: 'min(400px, calc(100vw - 32px))' }"
+<app-confirm-dialog
+  [open]="pendingReject() !== null"
   header="דחיית מסמך"
-  dir="rtl"
+  confirmLabel="דחה"
+  confirmIcon="pi pi-ban"
+  confirmSeverity="danger"
+  [busy]="isBusy(pendingReject() ?? undefined)"
+  (confirmed)="confirmReject()"
+  (cancelled)="cancelReject()"
 >
   <p class="up-confirm-text">
     לדחות את מסמך <span class="wf-num">#{{ pendingReject() }}</span
     >? הוא יוסר מרשימת הממתינים ולא יישמר כחשבונית.
   </p>
-
-  <ng-template pTemplate="footer">
-    <div class="wf-modal-actions" dir="rtl">
-      <p-button
-        label="דחה"
-        icon="pi pi-ban"
-        severity="danger"
-        [loading]="isBusy(pendingReject() ?? undefined)"
-        (click)="confirmReject()"
-      />
-      <p-button
-        label="ביטול"
-        icon="pi pi-times"
-        severity="secondary"
-        styleClass="p-button-outlined"
-        [disabled]="isBusy(pendingReject() ?? undefined)"
-        (click)="cancelReject()"
-      />
-    </div>
-  </ng-template>
-</p-dialog>
+</app-confirm-dialog>

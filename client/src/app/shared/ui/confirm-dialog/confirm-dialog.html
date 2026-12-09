@@ -1,0 +1,31 @@
+<wf-dialog
+  [open]="open()"
+  [header]="header()"
+  [width]="width()"
+  [busy]="busy()"
+  (closeRequest)="cancel()"
+  dir="rtl"
+>
+  @if (message()) {
+    <p class="confirm-message">{{ message() }}</p>
+  }
+  <ng-content />
+
+  <div wfDialogFooter class="wf-modal-actions" dir="rtl">
+    <button
+      type="button"
+      class="wf-btn"
+      [class.wf-btn-primary]="confirmSeverity() === 'primary'"
+      [class.wf-btn-danger]="confirmSeverity() === 'danger'"
+      [disabled]="busy() || confirmDisabled()"
+      (click)="confirm()"
+    >
+      <i [class]="busy() ? 'pi pi-spinner pi-spin' : confirmIcon()" aria-hidden="true"></i>
+      {{ confirmLabel() }}
+    </button>
+    <button type="button" class="wf-btn wf-btn-ghost" [disabled]="busy()" (click)="cancel()">
+      <i class="pi pi-times" aria-hidden="true"></i>
+      {{ cancelLabel() }}
+    </button>
+  </div>
+</wf-dialog>

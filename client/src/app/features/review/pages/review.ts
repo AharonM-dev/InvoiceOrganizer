@@ -4,8 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { SelectModule } from 'primeng/select';
-import { ButtonModule } from 'primeng/button';
-import { DialogModule } from 'primeng/dialog';
+import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
 import { OCRService } from '../data-access/ocr.service';
 import { parseHttpError } from '../data-access/problem-details';
 import { classifyWarnings } from '../data-access/review-warnings';
@@ -45,8 +44,7 @@ type DraftMeta = Omit<ExtractedData, 'items'>;
     CurrencyPipe,
     FormsModule,
     SelectModule,
-    ButtonModule,
-    DialogModule,
+    ConfirmDialog,
     SupplierFormModal,
     CategoryFormModal,
     DocumentViewer,

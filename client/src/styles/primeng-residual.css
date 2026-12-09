@@ -208,6 +208,11 @@ input.p-inputtext:focus {
 .p-toast .p-toast-message.p-toast-message-error {
   border-color: var(--wf-danger-dim);
 }
+/* While a wf-dialog is modal, its own p-toast shows new messages above it (top layer). Hide the
+   page's copies underneath; they show again when the dialog closes. */
+html:has(dialog.wf-dialog:modal) .p-toast:not(dialog .p-toast) {
+  visibility: hidden;
+}
 
 /* Datepicker (range) */
 .p-datepicker {
