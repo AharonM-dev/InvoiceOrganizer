@@ -92,7 +92,9 @@ function calculateBudgetBalance(
   const budgetTotal = toWholeShekels(monthlyBudget);
   const spent = toWholeShekels(
     sumTotals(
-      invoices.filter((i) => i.invoiceDate && isSameMonth(parseDateOnlyLocal(i.invoiceDate), today)),
+      invoices.filter(
+        (i) => i.invoiceDate && isSameMonth(parseDateOnlyLocal(i.invoiceDate), today),
+      ),
     ),
   );
   return { scope: 'currentMonth', months: 1, budgetTotal, spent, remaining: budgetTotal - spent };

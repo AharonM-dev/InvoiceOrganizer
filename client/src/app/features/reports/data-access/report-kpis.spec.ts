@@ -101,10 +101,18 @@ describe('calculateReportKpis', () => {
   });
 
   it('picks the category with the highest total', () => {
-    const categories = [category('ציוד משרדי', 50), category('דלק ותחבורה', 400), category(null, 10)];
+    const categories = [
+      category('ציוד משרדי', 50),
+      category('דלק ותחבורה', 400),
+      category(null, 10),
+    ];
 
-    expect(calculateReportKpis(invoices, categories, 0, null, today).topCategory).toBe('דלק ותחבורה');
-    expect(calculateReportKpis(invoices, [category(null, 10)], 0, null, today).topCategory).toBe('אחר');
+    expect(calculateReportKpis(invoices, categories, 0, null, today).topCategory).toBe(
+      'דלק ותחבורה',
+    );
+    expect(calculateReportKpis(invoices, [category(null, 10)], 0, null, today).topCategory).toBe(
+      'אחר',
+    );
   });
 
   it('shows "-" as the top category when categories are missing', () => {

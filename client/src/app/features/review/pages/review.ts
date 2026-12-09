@@ -98,7 +98,9 @@ export class Review implements OnInit {
     this.items().reduce((sum, item) => sum + this.lineTotal(item), 0),
   );
 
-  readonly matchesSubtotal = computed(() => this.isClose(this.draft()?.subtotal, this.itemsTotal()));
+  readonly matchesSubtotal = computed(() =>
+    this.isClose(this.draft()?.subtotal, this.itemsTotal()),
+  );
   readonly matchesTotal = computed(() => this.isClose(this.draft()?.total, this.itemsTotal()));
 
   /** True when the saved total will match neither the printed subtotal nor the printed total. */
@@ -209,13 +211,22 @@ export class Review implements OnInit {
   }
 
   updateItem(key: number, patch: Partial<ExtractedItemDto>): void {
-    this.items.update((items) => items.map((item) => (item.key === key ? { ...item, ...patch } : item)));
+    this.items.update((items) =>
+      items.map((item) => (item.key === key ? { ...item, ...patch } : item)),
+    );
   }
 
   addItem(): void {
     this.items.update((items) => [
       ...items,
-      { key: this.nextKey++, name: '', unitPrice: 0, quantity: 1, lineTotal: null, categoryId: null },
+      {
+        key: this.nextKey++,
+        name: '',
+        unitPrice: 0,
+        quantity: 1,
+        lineTotal: null,
+        categoryId: null,
+      },
     ]);
   }
 
@@ -229,7 +240,9 @@ export class Review implements OnInit {
 
   /** True when the line amount printed on the invoice differs from unit price × quantity. */
   printedLineDiffers(item: ExtractedItemDto): boolean {
-    return item.lineTotal != null && Math.abs(item.lineTotal - this.lineTotal(item)) > AMOUNT_TOLERANCE;
+    return (
+      item.lineTotal != null && Math.abs(item.lineTotal - this.lineTotal(item)) > AMOUNT_TOLERANCE
+    );
   }
 
   getFieldError(field: string): string {

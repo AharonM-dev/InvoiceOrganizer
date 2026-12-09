@@ -1,8 +1,7 @@
-
 export interface Invoice {
   id: number;
   invoiceNumber: string;
-  
+
   vendor: string;
 
   vendorId?: number;
