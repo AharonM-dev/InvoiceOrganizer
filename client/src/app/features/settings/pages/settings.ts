@@ -10,15 +10,11 @@ import {
 } from '@angular/forms';
 
 // PrimeNG Imports
-import { CardModule } from 'primeng/card';
 import { InputTextModule } from 'primeng/inputtext';
 import { ButtonModule } from 'primeng/button';
-import { DividerModule } from 'primeng/divider';
-import { ListboxModule } from 'primeng/listbox';
 import { DialogModule } from 'primeng/dialog';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
-import { TagModule } from 'primeng/tag';
 
 import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -40,14 +36,10 @@ type SettingsTab = 'profile' | 'categories' | 'suppliers';
     CommonModule,
     ReactiveFormsModule,
     FormsModule,
-    CardModule,
     InputTextModule,
     ButtonModule,
-    DividerModule,
-    ListboxModule,
     DialogModule,
     ToastModule,
-    TagModule,
     SupplierFormModal,
     CategoryFormModal,
     TopBarComponent,
@@ -217,9 +209,7 @@ export class Settings implements OnInit {
         error: (err) => {
           this.isDeletingAccount.set(false);
           this.deleteAccountError.set(
-            err?.status === 400
-              ? 'האימייל שהוקלד לא תואם לחשבון.'
-              : 'מחיקת החשבון נכשלה. נסה שוב.',
+            err?.status === 400 ? 'האימייל שהוקלד לא תואם לחשבון.' : 'מחיקת החשבון נכשלה. נסה שוב.',
           );
         },
       });
