@@ -162,10 +162,11 @@ export class Review implements OnInit {
   readonly supplierPrefill = computed<Partial<CreateSupplierDto> | null>(() => {
     const d = this.draft();
     if (!d) return null;
+    // Kept as a string: a tax id may start with 0.
     const digits = (d.supplierTaxId ?? '').replace(/\D/g, '');
     return {
       name: d.supplierName?.trim() || undefined,
-      supNum: digits ? Number(digits) : undefined,
+      taxId: digits || undefined,
     };
   });
 
@@ -361,11 +362,14 @@ export class Review implements OnInit {
   private validateItems(items: ReviewItem[]): string | null {
     if (items.length === 0) return 'יש לכלול לפחות פריט אחד.';
     if (items.some((item) => !item.name?.trim())) return 'יש להזין שם לכל פריט.';
-    const badQuantity = items.some((item) => !Number.isInteger(item.quantity) || item.quantity < 1);
+    // Quantities are decimal (2.5 litres, 0.75 kg); they only have to be positive.
+    const badQuantity = items.some(
+      (item) => !Number.isFinite(Number(item.quantity)) || Number(item.quantity) <= 0,
+    );
     const badPrice = items.some(
       (item) => item.unitPrice == null || !Number.isFinite(Number(item.unitPrice)),
     );
-    if (badQuantity || badPrice) return 'בכל פריט יש להזין מחיר ליחידה וכמות שלמה של 1 לפחות.';
+    if (badQuantity || badPrice) return 'בכל פריט יש להזין מחיר ליחידה וכמות גדולה מ-0.';
     if (items.some((item) => !item.categoryId)) return 'יש לבחור קטגוריה לכל הפריטים.';
     return null;
   }

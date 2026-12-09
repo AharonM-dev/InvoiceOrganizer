@@ -201,7 +201,7 @@
             <li *ngFor="let s of suppliers()" class="st-list-row">
               <div class="st-list-info">
                 <span class="st-list-name">{{ s.name }}</span>
-                <span class="st-list-sub wf-num">ח.פ {{ s.supNum }}</span>
+                <span class="st-list-sub wf-num">ח.פ {{ s.taxId ?? '—' }}</span>
               </div>
               <button
                 type="button"

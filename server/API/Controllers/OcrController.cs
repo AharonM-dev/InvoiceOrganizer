@@ -5,9 +5,9 @@ using API.DTOs.Ocr;
 using API.Entities;
 using API.Extensions;
 using API.Services;
+using API.Services.Invoices;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
 
 namespace API.Controllers
@@ -53,12 +53,14 @@ namespace API.Controllers
             if (doc.OcrStatus != OcrStatuses.PendingValidation)
                 return NotPendingValidation(doc.OcrStatus);
 
-            var errors = ValidateInput(data);
+            // Same rules as manual entry and editing (InvoicesController).
+            var input = data.ToInput();
+            var errors = InvoiceInputValidator.Validate(input);
             if (errors.ErrorCount > 0)
                 return ValidationProblem(errors);
 
             var supplier = await _supplierResolver.ResolveAsync(
-                userId, data.SupplierId, SupplierResolver.ParseSupNum(data.SupplierTaxId), data.SupplierName);
+                userId, data.SupplierId, data.SupplierTaxId, data.SupplierName);
             if (supplier == null)
             {
                 errors.AddModelError("Supplier", data.SupplierId.HasValue
@@ -68,7 +70,7 @@ namespace API.Controllers
             }
 
             var forbidden = await _categoryAuthorization
-                .GetForbiddenCategoryIdsAsync(userId, data.Items.Select(i => i.CategoryId!.Value));
+                .GetForbiddenCategoryIdsAsync(userId, input.CategoryIds());
             if (forbidden.Count > 0)
             {
                 errors.AddModelError("Items", $"קטגוריות לא זמינות: {string.Join(", ", forbidden)}");
@@ -84,7 +86,7 @@ namespace API.Controllers
             if (claimed == 0)
                 return NotPendingValidation(OcrStatuses.Saved);
 
-            var invoice = CreateInvoice(data, doc, supplier);
+            var invoice = CreateInvoice(input, doc, supplier);
             _context.Invoices.Add(invoice);
             await _context.SaveChangesAsync();
             await transaction.CommitAsync();
@@ -129,7 +131,7 @@ namespace API.Controllers
             if (extracted.SupplierId == null)
             {
                 var match = await _supplierResolver.FindExistingAsync(
-                    userId, SupplierResolver.ParseSupNum(extracted.SupplierTaxId), extracted.SupplierName);
+                    userId, extracted.SupplierTaxId, extracted.SupplierName);
                 extracted.SupplierId = match?.Id;
             }
 
@@ -152,50 +154,22 @@ namespace API.Controllers
                         _ => "המסמך עדיין בעיבוד. נסה שוב בעוד רגע."
                     });
 
-        private static ModelStateDictionary ValidateInput(ExtractedData data)
-        {
-            var errors = new ModelStateDictionary();
-
-            if (data.InvoiceDate == null)
-                errors.AddModelError(nameof(ExtractedData.InvoiceDate), "יש להזין תאריך חשבונית.");
-
-            if (string.IsNullOrWhiteSpace(data.InvoiceNumber))
-                errors.AddModelError(nameof(ExtractedData.InvoiceNumber), "יש להזין מספר חשבונית.");
-
-            if (data.Items.Count == 0)
-                errors.AddModelError(nameof(ExtractedData.Items), "יש לכלול לפחות פריט אחד.");
-            else if (data.Items.Any(i => i.CategoryId == null))
-                errors.AddModelError(nameof(ExtractedData.Items), "יש לבחור קטגוריה לכל פריט.");
-            else if (data.Items.Any(i => i.Quantity < 1))
-                errors.AddModelError(nameof(ExtractedData.Items), "הכמות בכל פריט חייבת להיות לפחות 1.");
-
-            return errors;
-        }
-
-        private static Invoice CreateInvoice(ExtractedData data, UploadedDocument doc, Supplier supplier)
+        /// <summary>
+        /// A reviewed upload is saved as approved (G3 adds the pending-review queue), linked to its
+        /// uploaded document, with the document's printed subtotal / VAT / total kept next to the line sum.
+        /// </summary>
+        private static Invoice CreateInvoice(InvoiceInput input, UploadedDocument doc, Supplier supplier)
         {
             var invoice = new Invoice
             {
                 SupplierId = supplier.Id,
                 UserId = doc.UserId ?? string.Empty,
-                InvoiceNumber = data.InvoiceNumber!.Trim(),
-                InvoiceDate = data.InvoiceDate!.Value,
+                Status = InvoiceStatus.Approved,
+                UploadedDocumentId = doc.Id,
                 FilePath = doc.FilePath
             };
 
-            foreach (var item in data.Items)
-            {
-                invoice.Items.Add(new InvoiceItem
-                {
-                    Name = item.Name.Trim(),
-                    // InvoiceItem.Price is the unit price; Invoice.Total = Σ Price × Quantity.
-                    Price = item.UnitPrice,
-                    Quantity = item.Quantity,
-                    CategoryId = item.CategoryId!.Value
-                });
-            }
-
-            invoice.ReCalculateTotal();
+            input.ApplyTo(invoice);
             return invoice;
         }
     }

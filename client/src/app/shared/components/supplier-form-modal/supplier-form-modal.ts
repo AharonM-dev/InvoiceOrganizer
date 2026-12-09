@@ -49,7 +49,8 @@ export class SupplierFormModal implements OnChanges {
   ) {
     this.form = this.fb.group({
       name: ['', [Validators.required, Validators.minLength(2)]],
-      supNum: ['', [Validators.required, Validators.pattern(/^\d+$/)]],
+      // ח.פ / ע.מ: up to 9 digits, kept as text so leading zeros survive (the server pads to 9).
+      taxId: ['', [Validators.required, Validators.pattern(/^\d{1,9}$/)]],
       contactEmail: ['', [Validators.email]],
       phoneNumber: [''],
       address: [''],
@@ -73,7 +74,7 @@ export class SupplierFormModal implements OnChanges {
     if (!initial) return;
     this.form.patchValue({
       name: initial.name ?? '',
-      supNum: initial.supNum != null ? String(initial.supNum) : '',
+      taxId: initial.taxId ?? '',
       contactEmail: initial.contactEmail ?? '',
       phoneNumber: initial.phoneNumber ?? '',
       address: initial.address ?? '',
@@ -98,7 +99,7 @@ export class SupplierFormModal implements OnChanges {
     const raw = this.form.value;
     const dto: CreateSupplierDto = {
       name: raw.name.trim(),
-      supNum: Number(raw.supNum),
+      taxId: String(raw.taxId).trim(),
       contactEmail: raw.contactEmail?.trim() || undefined,
       phoneNumber: raw.phoneNumber?.trim() || undefined,
       address: raw.address?.trim() || undefined,
@@ -138,8 +139,8 @@ export class SupplierFormModal implements OnChanges {
   get nameControl() {
     return this.form.get('name');
   }
-  get supNumControl() {
-    return this.form.get('supNum');
+  get taxIdControl() {
+    return this.form.get('taxId');
   }
   get emailControl() {
     return this.form.get('contactEmail');

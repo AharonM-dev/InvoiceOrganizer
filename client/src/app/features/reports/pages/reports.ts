@@ -142,7 +142,7 @@ export class Reports implements OnInit {
     const totals = new Map<string, number>();
     for (const inv of this.invoices()) {
       const name = inv.supplierName || 'ללא ספק';
-      totals.set(name, (totals.get(name) ?? 0) + (Number(inv.total) || 0));
+      totals.set(name, (totals.get(name) ?? 0) + (Number(inv.itemsTotal) || 0));
     }
     const top = [...totals.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
     const max = top.length ? top[0][1] : 0;

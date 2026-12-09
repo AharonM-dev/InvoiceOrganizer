@@ -63,10 +63,10 @@ public static class TestApi
     public static async Task<List<CategoryDto>> GetCategoriesAsync(this TestUser user) =>
         (await user.Client.GetFromJsonAsync<List<CategoryDto>>("/api/categories"))!;
 
-    public static async Task<int> CreateSupplierAsync(this TestUser user, string name = "Test Supplier", int supNum = 123456782)
+    public static async Task<int> CreateSupplierAsync(this TestUser user, string name = "Test Supplier", string? taxId = "123456782")
     {
         var response = await user.Client.PostAsJsonAsync("/api/suppliers",
-            new CreateSupplierRequest { Name = name, SupNum = supNum });
+            new SaveSupplierRequest { Name = name, TaxId = taxId });
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<SupplierDto>())!.Id;
     }

@@ -24,7 +24,7 @@ public class SupplierResolver
     public async Task<Supplier?> ResolveAsync(
         string userId,
         int? supplierId,
-        int? supplierSupNum,
+        string? supplierTaxId,
         string? supplierName)
     {
         if (supplierId.HasValue)
@@ -34,16 +34,18 @@ public class SupplierResolver
                 s.UserId == userId);
         }
 
-        return await FindExistingAsync(userId, supplierSupNum, supplierName);
+        return await FindExistingAsync(userId, supplierTaxId, supplierName);
     }
 
     /// <summary>Matches an existing supplier of the user by tax id first, then by (trimmed) name.</summary>
-    public async Task<Supplier?> FindExistingAsync(string userId, int? supplierSupNum, string? supplierName)
+    /// <remarks>The tax id is normalized first (digits only, padded to 9), the same way it is stored.</remarks>
+    public async Task<Supplier?> FindExistingAsync(string userId, string? supplierTaxId, string? supplierName)
     {
-        if (supplierSupNum.HasValue)
+        var taxId = TaxIds.Normalize(supplierTaxId);
+        if (taxId != null)
         {
             var supplier = await db.Suppliers.FirstOrDefaultAsync(s =>
-                s.SupNum == supplierSupNum.Value &&
+                s.TaxId == taxId &&
                 s.UserId == userId);
 
             if (supplier != null)
@@ -59,13 +61,5 @@ public class SupplierResolver
         }
 
         return null;
-    }
-
-    /// <summary>Supplier.SupNum is numeric; the extracted tax id is a digit string (dashes allowed).</summary>
-    public static int? ParseSupNum(string? taxId)
-    {
-        if (string.IsNullOrWhiteSpace(taxId)) return null;
-        var digits = new string(taxId.Where(char.IsAsciiDigit).ToArray());
-        return int.TryParse(digits, out var value) ? value : null;
     }
 }

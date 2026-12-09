@@ -110,5 +110,5 @@ function invoiceSpanMonths(invoices: InvoiceListDto[]): number {
 }
 
 function sumTotals(invoices: InvoiceListDto[]): number {
-  return invoices.reduce((sum, i) => sum + (Number(i.total) || 0), 0);
+  return invoices.reduce((sum, i) => sum + (Number(i.itemsTotal) || 0), 0);
 }

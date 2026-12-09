@@ -14,14 +14,20 @@ export interface Invoice {
   hasFile?: boolean;
 }
 
+/** Server enums, serialized by name. */
+export type InvoiceStatus = 'PendingReview' | 'Approved';
+export type DocumentType = 'TaxInvoice' | 'Receipt' | 'TaxInvoiceReceipt';
+
 /** A line of an extracted invoice draft (server: DTOs/Ocr/ExtractedItemDto). */
 export interface ExtractedItemDto {
   name: string;
   /** Price of one unit; saved as InvoiceItem.Price. */
   unitPrice: number;
+  /** Decimal (2.5 litres, 0.75 kg); must be greater than 0. */
   quantity: number;
   /** Line amount as printed on the invoice, if extracted. */
   lineTotal?: number | null;
+  /** Null: the line uses the invoice's default category. */
   categoryId?: number | null;
 }
 
@@ -40,6 +46,13 @@ export interface ExtractedData {
   total?: number | null;
   /** ISO 4217 code, e.g. "ILS". */
   currency?: string | null;
+  documentType?: DocumentType | null;
+  allocationNumber?: string | null;
+  /** ISO date, YYYY-MM-DD. */
+  dueDate?: string | null;
+  isPaid?: boolean;
+  /** Default category for lines without one. */
+  categoryId?: number | null;
   items: ExtractedItemDto[];
   /** Non-blocking validation findings (Hebrew), shown on the review screen. */
   warnings: string[];
@@ -55,13 +68,21 @@ export interface InvoiceListDto {
   id: number;
   invoiceNumber: string;
   invoiceDate: string;
-  total: number;
+  status: InvoiceStatus;
+  /** Σ unit price × quantity of the lines: what reports and KPIs count. */
+  itemsTotal: number;
+  /** Total including VAT as printed on the document; null when unknown. */
+  total: number | null;
+  currency: string;
   supplierName: string | null;
+  dueDate: string | null;
+  isPaid: boolean;
   hasFile: boolean;
 }
 
+/** Spending per category; a line without a category counts under its invoice's category. */
 export interface CategorySummaryDto {
-  categoryId: number;
+  categoryId: number | null;
   categoryName: string | null;
   count: number;
   total: number;

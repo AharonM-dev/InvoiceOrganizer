@@ -2,8 +2,14 @@ import { CategorySummaryDto, InvoiceListDto } from '../../invoices/models/invoic
 import { calculateReportKpis } from './report-kpis';
 
 // Only the fields the KPIs read; the file field (filePath / hasFile) is irrelevant here.
-function invoice(invoiceDate: string, total: number): InvoiceListDto {
-  return { id: 0, invoiceNumber: 'T-1', invoiceDate, total, supplierName: 'ספק' } as InvoiceListDto;
+function invoice(invoiceDate: string, itemsTotal: number): InvoiceListDto {
+  return {
+    id: 0,
+    invoiceNumber: 'T-1',
+    invoiceDate,
+    itemsTotal,
+    supplierName: 'ספק',
+  } as InvoiceListDto;
 }
 
 function category(categoryName: string | null, total: number): CategorySummaryDto {

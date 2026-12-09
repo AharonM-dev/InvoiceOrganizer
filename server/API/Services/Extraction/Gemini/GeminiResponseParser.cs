@@ -146,27 +146,13 @@ public static class GeminiResponseParser
             unitPrice = 0m;
         }
 
-        if (quantity == decimal.Truncate(quantity) && quantity <= int.MaxValue)
-        {
-            return new ExtractedItemDto
-            {
-                Name = name,
-                Quantity = (int)quantity,
-                UnitPrice = unitPrice.Value,
-                LineTotal = raw.LineTotal,
-            };
-        }
-
-        // InvoiceItem.Quantity is an integer. Keep the money right by saving a fractional
-        // quantity (e.g. 1.5 kg) as one unit priced at the line amount.
-        var lineAmount = raw.LineTotal ?? Math.Round(unitPrice.Value * quantity, 2, MidpointRounding.AwayFromZero);
-        warnings.Add($"שורה {lineNo}: כמות לא שלמה ({quantity.ToString(CultureInfo.InvariantCulture)}) נשמרה ככמות 1 במחיר השורה.");
+        // Quantities are decimal (2.5 litres, 0.75 kg), so they are kept exactly as printed.
         return new ExtractedItemDto
         {
-            Name = $"{name} (×{quantity.ToString(CultureInfo.InvariantCulture)})",
-            Quantity = 1,
-            UnitPrice = lineAmount,
-            LineTotal = lineAmount,
+            Name = name,
+            Quantity = quantity,
+            UnitPrice = unitPrice.Value,
+            LineTotal = raw.LineTotal,
         };
     }
 
