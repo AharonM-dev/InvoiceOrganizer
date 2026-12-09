@@ -15,7 +15,7 @@ describe('SupplierFormModal busy guard', () => {
     modal = new SupplierFormModal(new FormBuilder(), { create } as unknown as SupplierService);
     modal.form.setValue({
       name: 'Acme',
-      supNum: '512345678',
+      taxId: '512345678',
       contactEmail: '',
       phoneNumber: '',
       address: '',
