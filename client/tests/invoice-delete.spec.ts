@@ -1,11 +1,9 @@
 import { expect, test } from './support/test';
-import { seedUserApi } from './support/api';
 import { loginAsSeedUser } from './support/seed-user';
 
-test('delete an invoice from the list', async ({ page, request }) => {
+test('delete an invoice from the list', async ({ page, seedApi }) => {
   const invoiceNumber = `E2E-DEL-${Date.now()}`;
-  const api = await seedUserApi(request);
-  const invoiceId = await api.createInvoice(invoiceNumber);
+  const invoiceId = await seedApi.createInvoice(invoiceNumber);
 
   await loginAsSeedUser(page);
   await page.goto('/invoices');
@@ -32,6 +30,6 @@ test('delete an invoice from the list', async ({ page, request }) => {
   await expect(dialog).toBeHidden();
   await expect(row).toHaveCount(0);
 
-  const remaining = await api.get<{ id: number }[]>('/api/invoices');
+  const remaining = await seedApi.get<{ id: number }[]>('/api/invoices');
   expect(remaining.some((inv) => inv.id === invoiceId)).toBe(false);
 });

@@ -9,8 +9,9 @@ import { loginAsSeedUser } from './support/seed-user';
  * Needs the API running in Development with Extraction:Provider=Fake (the default),
  * so the dev seed user exists and has the supplier the Fake "clean" invoice is matched to.
  */
-test('upload, review, correct a quantity and save', async ({ page }) => {
+test('upload, review, correct a quantity and save', async ({ page, seedApi }) => {
   const invoiceNumber = `E2E-${Date.now()}`;
+  seedApi.deleteAfterTest(invoiceNumber);
 
   await loginAsSeedUser(page);
 

@@ -1,5 +1,4 @@
 import { expect, test } from './support/test';
-import { seedUserApi } from './support/api';
 import { loginAsSeedUser } from './support/seed-user';
 
 // The 409 itself is expected; the browser logs every failed response as a console error.
@@ -13,10 +12,9 @@ test.use({
  */
 test('adding a duplicate category shows the banner, without console errors', async ({
   page,
-  request,
+  seedApi,
 }) => {
-  const api = await seedUserApi(request);
-  const [existing] = await api.get<{ name: string }[]>('/api/categories');
+  const [existing] = await seedApi.get<{ name: string }[]>('/api/categories');
 
   await loginAsSeedUser(page);
   await page.goto('/settings');
