@@ -32,11 +32,11 @@ public class GeminiExtractorTests
         Assert.Equal(186.09m, data.Total);
 
         Assert.Equal(3, data.Items.Count);
-        Assert.Equal((2, 17.5m), (data.Items[0].Quantity, data.Items[0].UnitPrice));
-        // 0.75 kg cannot be an integer quantity: saved as one unit priced at the line amount, with a warning.
-        Assert.Equal((1, 48.00m), (data.Items[1].Quantity, data.Items[1].UnitPrice));
-        Assert.Equal((3, 24.9m), (data.Items[2].Quantity, data.Items[2].UnitPrice));
-        Assert.Single(data.Warnings);
+        Assert.Equal((2m, 17.5m), (data.Items[0].Quantity, data.Items[0].UnitPrice));
+        // A fractional quantity (0.75 kg) is kept as printed, with no warning.
+        Assert.Equal((0.75m, 64.00m), (data.Items[1].Quantity, data.Items[1].UnitPrice));
+        Assert.Equal((3m, 24.9m), (data.Items[2].Quantity, data.Items[2].UnitPrice));
+        Assert.Empty(data.Warnings);
 
         // The fixture is internally consistent, so validation adds nothing.
         Assert.Empty(ExtractedDataValidator.Validate(data, new DateOnly(2026, 12, 8)));

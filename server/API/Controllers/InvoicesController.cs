@@ -1,22 +1,60 @@
+using System.Linq.Expressions;
 using API.Data;
 using API.DTOs;
+using API.Entities;
 using API.Extensions;
+using API.Services;
+using API.Services.Invoices;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 
 namespace API.Controllers;
 
-// Invoices are created only through the OCR review flow (OcrController).
+// Invoices are created by the review flow (OcrController) or by manual entry here (POST), and edited here (PUT).
+// Create and edit share InvoiceInputValidator with the review flow, so every path enforces the same rules.
+// Reports and KPIs sum Invoice.ItemsTotal (Σ unit price × quantity), the same base as the per-category
+// breakdown; the document's own Subtotal / VAT / Total are shown on the invoice but not summed here.
 // Date-range contract: every `from`/`to` (and `fromDate`/`toDate`) bound is inclusive.
 // InvoiceDate is a DateOnly, so `to = today` includes every invoice dated today.
 [Authorize]
 [ApiController]
 [Route("api/[controller]")]
-public class InvoicesController(AppDbContext db) : ControllerBase
+public class InvoicesController(AppDbContext db, CategoryAuthorization categoryAuthorization) : ControllerBase
 {
+    private static readonly Expression<Func<Invoice, InvoiceDetailDto>> ToDetailDto = i => new InvoiceDetailDto
+    {
+        Id = i.Id,
+        InvoiceNumber = i.InvoiceNumber,
+        InvoiceDate = i.InvoiceDate,
+        Status = i.Status,
+        DocumentType = i.DocumentType,
+        SupplierId = i.SupplierId,
+        SupplierName = i.Supplier != null ? i.Supplier.Name : null,
+        CategoryId = i.CategoryId,
+        ItemsTotal = i.ItemsTotal,
+        Subtotal = i.Subtotal,
+        VatAmount = i.VatAmount,
+        Total = i.Total,
+        Currency = i.Currency,
+        AllocationNumber = i.AllocationNumber,
+        DueDate = i.DueDate,
+        IsPaid = i.IsPaid,
+        HasFile = i.FilePath != null,
+        UploadedDocumentId = i.UploadedDocumentId,
+        Items = i.Items.OrderBy(item => item.Id).Select(item => new InvoiceItemDetailDto
+        {
+            Id = item.Id,
+            Name = item.Name,
+            UnitPrice = item.Price,
+            Quantity = item.Quantity,
+            CategoryId = item.CategoryId
+        }).ToList()
+    };
+
     [HttpGet]
     public async Task<ActionResult<IEnumerable<InvoiceListDto>>> Get(
         [FromQuery] int? supplierId,
@@ -39,13 +77,19 @@ public class InvoicesController(AppDbContext db) : ControllerBase
 
         var data = await q
             .OrderByDescending(i => i.InvoiceDate)
+            .ThenByDescending(i => i.Id)
             .Select(i => new InvoiceListDto
             {
                 Id = i.Id,
                 InvoiceNumber = i.InvoiceNumber,
                 InvoiceDate = i.InvoiceDate,
+                Status = i.Status,
+                ItemsTotal = i.ItemsTotal,
                 Total = i.Total,
+                Currency = i.Currency,
                 SupplierName = i.Supplier != null ? i.Supplier.Name : null,
+                DueDate = i.DueDate,
+                IsPaid = i.IsPaid,
                 HasFile = i.FilePath != null
             })
             .ToListAsync();
@@ -68,30 +112,90 @@ public class InvoicesController(AppDbContext db) : ControllerBase
     public async Task<ActionResult<InvoiceDetailDto>> GetOne(int id)
     {
         var userId = User.GetUserId();
+        var invoice = await FindDetailAsync(id, userId);
+        return invoice is null ? NotFound() : Ok(invoice);
+    }
+
+    /// <summary>Manual entry: an invoice without a file. Saved as approved, like a reviewed upload.</summary>
+    [HttpPost]
+    [ProducesResponseType<InvoiceDetailDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<InvoiceDetailDto>> Create(SaveInvoiceRequest request)
+    {
+        var userId = User.GetUserId();
+        var input = request.ToInput();
+
+        var errors = await ValidateAsync(userId, request.SupplierId, input);
+        if (errors.ErrorCount > 0)
+            return ValidationProblem(errors);
+
+        var invoice = new Invoice
+        {
+            UserId = userId,
+            SupplierId = request.SupplierId!.Value,
+            Status = InvoiceStatus.Approved,
+        };
+        input.ApplyTo(invoice);
+
+        db.Invoices.Add(invoice);
+        await db.SaveChangesAsync();
+
+        var created = await FindDetailAsync(invoice.Id, userId);
+        return CreatedAtAction(nameof(GetOne), new { id = invoice.Id }, created);
+    }
+
+    /// <summary>Edits an invoice: header fields, supplier and lines (the lines are replaced).
+    /// Status, owner and the original file do not change.</summary>
+    [HttpPut("{id:int}")]
+    [ProducesResponseType<InvoiceDetailDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<InvoiceDetailDto>> Update(int id, SaveInvoiceRequest request)
+    {
+        var userId = User.GetUserId();
         var invoice = await db.Invoices
-            .AsNoTracking()
+            .Include(i => i.Items)
+            .FirstOrDefaultAsync(i => i.Id == id && i.UserId == userId);
+        if (invoice is null)
+            return NotFound();
+
+        var input = request.ToInput();
+        var errors = await ValidateAsync(userId, request.SupplierId, input);
+        if (errors.ErrorCount > 0)
+            return ValidationProblem(errors);
+
+        invoice.SupplierId = request.SupplierId!.Value;
+        input.ApplyTo(invoice);
+        await db.SaveChangesAsync();
+
+        return Ok(await FindDetailAsync(id, userId));
+    }
+
+    private Task<InvoiceDetailDto?> FindDetailAsync(int id, string userId) =>
+        db.Invoices.AsNoTracking()
             .Where(i => i.Id == id && i.UserId == userId)
-            .Select(i => new InvoiceDetailDto
-            {
-                Id = i.Id,
-                InvoiceNumber = i.InvoiceNumber,
-                InvoiceDate = i.InvoiceDate,
-                Total = i.Total,
-                SupplierId = i.SupplierId,
-                SupplierName = i.Supplier != null ? i.Supplier.Name : null,
-                HasFile = i.FilePath != null,
-                Items = i.Items.Select(item => new InvoiceItemDetailDto
-                {
-                    Id = item.Id,
-                    Name = item.Name,
-                    Price = item.Price,
-                    Quantity = item.Quantity,
-                    CategoryId = item.CategoryId
-                }).ToList()
-            })
+            .Select(ToDetailDto)
             .FirstOrDefaultAsync();
 
-        return invoice is null ? NotFound() : Ok(invoice);
+    /// <summary>The shared input rules, plus ownership of the supplier and of every category.</summary>
+    private async Task<ModelStateDictionary> ValidateAsync(
+        string userId, int? supplierId, InvoiceInput input)
+    {
+        var errors = InvoiceInputValidator.Validate(input);
+
+        if (supplierId is null)
+            errors.AddModelError("Supplier", "יש לבחור ספק.");
+        else if (!await db.Suppliers.AnyAsync(s => s.Id == supplierId && s.UserId == userId))
+            errors.AddModelError("Supplier", "הספק שנבחר לא נמצא או אינו שייך למשתמש זה.");
+
+        if (errors.ErrorCount == 0)
+        {
+            var forbidden = await categoryAuthorization.GetForbiddenCategoryIdsAsync(userId, input.CategoryIds());
+            if (forbidden.Count > 0)
+                errors.AddModelError(nameof(InvoiceInput.Items), $"קטגוריות לא זמינות: {string.Join(", ", forbidden)}");
+        }
+
+        return errors;
     }
 
     [HttpDelete("{id:int}")]
@@ -147,7 +251,7 @@ public class InvoicesController(AppDbContext db) : ControllerBase
                 Year = g.Key.Year,
                 Month = g.Key.Month,
                 Count = g.Count(),
-                Total = g.Sum(i => i.Total)
+                Total = g.Sum(i => i.ItemsTotal)
             })
             .OrderBy(ms => ms.Year).ThenBy(ms => ms.Month)
             .ToListAsync();
@@ -176,7 +280,7 @@ public class InvoicesController(AppDbContext db) : ControllerBase
             {
                 Date = g.Key,
                 Count = g.Count(),
-                Total = g.Sum(i => i.Total)
+                Total = g.Sum(i => i.ItemsTotal)
             })
             .OrderBy(d => d.Date)
             .ToListAsync();
@@ -200,7 +304,7 @@ public class InvoicesController(AppDbContext db) : ControllerBase
             q = q.Where(i => i.InvoiceDate <= to.Value);
 
         var rows = await q
-            .Select(i => new { i.InvoiceDate, i.Total })
+            .Select(i => new { i.InvoiceDate, i.ItemsTotal })
             .ToListAsync();
 
         // Weeks start on Sunday. Grouped in memory so the week-start expression needs no SQL translation.
@@ -210,7 +314,7 @@ public class InvoicesController(AppDbContext db) : ControllerBase
             {
                 WeekStart = g.Key,
                 Count = g.Count(),
-                Total = g.Sum(r => r.Total)
+                Total = g.Sum(r => r.ItemsTotal)
             })
             .OrderBy(w => w.WeekStart)
             .ToList();
@@ -236,7 +340,7 @@ public class InvoicesController(AppDbContext db) : ControllerBase
                 SupplierId = g.Key.SupplierId,
                 SupplierName = g.Key.SupplierName,
                 Count = g.Count(),
-                Total = g.Sum(i => i.Total)
+                Total = g.Sum(i => i.ItemsTotal)
             })
             .ToListAsync();
         data = data
@@ -285,14 +389,21 @@ public class InvoicesController(AppDbContext db) : ControllerBase
         if (last.HasValue)
             q = q.Where(ii => ii.Invoice.InvoiceDate <= last.Value);
 
+        // A line without its own category counts under its invoice's default category.
         var data = await q
-            .GroupBy(ii => new { ii.CategoryId, CategoryName = ii.Category.Name })
+            .Select(ii => new
+            {
+                CategoryId = ii.CategoryId ?? ii.Invoice.CategoryId,
+                CategoryName = ii.CategoryId != null ? ii.Category!.Name : ii.Invoice.Category!.Name,
+                Amount = ii.Price * ii.Quantity
+            })
+            .GroupBy(x => new { x.CategoryId, x.CategoryName })
             .Select(g => new CategorySummaryDto
             {
                 CategoryId = g.Key.CategoryId,
                 CategoryName = g.Key.CategoryName,
                 Count = g.Count(),
-                Total = g.Sum(x => x.Price * x.Quantity)
+                Total = g.Sum(x => x.Amount)
             })
             .ToListAsync();
         data = data
@@ -323,7 +434,7 @@ public class InvoicesController(AppDbContext db) : ControllerBase
             {
                 Year = g.Key,
                 Count = g.Count(),
-                Total = g.Sum(x => x.Total)
+                Total = g.Sum(x => x.ItemsTotal)
             })
             .OrderBy(x => x.Year)
             .ToListAsync();

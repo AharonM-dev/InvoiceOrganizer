@@ -88,7 +88,7 @@ flowchart TB
 2. `OcrWorker` takes one job at a time and calls the configured `IInvoiceExtractor`.
 3. The result is validated on the server. Problems become **warnings**; they never block saving.
 4. The draft is stored with status `PendingValidation`, and the uploading user gets an `OcrFinished` message over SignalR.
-5. On the review screen the user checks the fields against the document, fixes what's wrong, and approves. Only then is an `Invoice` created (status `Saved`). A second save of the same document is rejected (409).
+5. On the review screen the user checks the fields against the document, fixes what's wrong, and approves. Only then is an `Invoice` created (status `Saved`). A second save of the same document is rejected (409). The invoice keeps a link to its uploaded document, the sum of its lines, and the subtotal, VAT and total printed on the document.
 
 Document statuses: `Pending` → `PendingValidation` → `Saved`, or `Failed` (→ `Pending` on retry), or `Rejected`.
 
@@ -145,7 +145,7 @@ dotnet ef database update
 dotnet run --launch-profile http
 ```
 
-This creates `InvoiceOrganizer.db` (SQLite) and starts the API on `http://localhost:5042`, the address the Angular dev proxy expects. Use the `http` profile, which listens on plain HTTP only. Swagger UI is at `http://localhost:5042/swagger`.
+This creates `InvoiceOrganizer.db` (SQLite), or migrates an existing one in place, and starts the API on `http://localhost:5042`, the address the Angular dev proxy expects. Use the `http` profile, which listens on plain HTTP only. Swagger UI is at `http://localhost:5042/swagger`.
 
 The extraction provider comes from `Extraction:Provider` in `server/API/appsettings.json` and is `Fake` by default.
 
@@ -249,6 +249,14 @@ The model's output is treated as untrusted input, with three layers of defence:
 2. **Server-side validation that produces warnings.** Line amounts are checked against unit price × quantity, the line sum against the subtotal, and subtotal + VAT against the total (with a small rounding tolerance). The supplier's tax id is checked with the Israeli check-digit algorithm, and dates in the future or more than 7 years back are flagged. Warnings never block saving.
 3. **Human review.** The user sees the warnings next to the original document and approves or fixes every field. On save, the server checks again that the supplier and categories belong to the user.
 
+### Two totals per invoice
+
+An invoice stores two kinds of amounts. `ItemsTotal` is computed on every save as Σ unit price × quantity of its lines. `Subtotal`, `VatAmount` and `Total` are what the document itself prints, and they stay empty when they're unknown rather than being guessed. Keeping both is what makes the review step meaningful: the app can show when the lines don't add up to the document.
+
+Reports, KPIs and the budget sum `ItemsTotal`, because the per-category breakdown can only come from the lines, and every report should add up to the same figure. A line without its own category counts under the invoice's default category.
+
+Quantities are decimals (2.5 litres, 0.75 kg). A supplier's tax id is a 9-digit string, not a number, so leading zeros survive.
+
 ### Why a `Channel` and not Hangfire
 
 Extraction jobs are short, the app runs as a single instance, and losing a queued job is recoverable (the user uploads the file again). A bounded `System.Threading.Channel` drained by one `BackgroundService` covers that with no extra infrastructure, database tables or dependencies, and the code is easy to follow. Processing one document at a time also keeps within the LLM's rate limits. The trade-off is durability (see below). A persistent queue such as Hangfire becomes worth it with multiple instances or jobs that must survive a restart.
@@ -258,7 +266,7 @@ Extraction jobs are short, the app runs as a single instance, and losing a queue
 - **The queue is in memory.** Jobs waiting in the queue are lost when the API restarts. Their documents stay `Pending`, and the file has to be uploaded again.
 - **SQLite.** A single local database file: fine for one user and for development, not for several API instances.
 - **No pagination.** The invoices list loads all of the user's invoices, and the pending list returns up to 100 documents.
-- Quantities are whole numbers, and invoices can only be created from an uploaded file (no manual entry or editing after saving yet).
+- The API supports manual entry and editing (`POST` and `PUT /api/invoices`), but the screens for them aren't built yet, so in the UI an invoice still starts from an uploaded file.
 - One monthly budget for the whole account, not per category.
 
 ## Roadmap
@@ -266,7 +274,7 @@ Extraction jobs are short, the app runs as a single instance, and losing a queue
 Phase 2 is driven by the [product review](docs/product-review.md):
 
 1. **Allocation number check on incoming invoices.** For input VAT to be deductible, an Israeli tax invoice above a threshold must carry an allocation number (מספר הקצאה) from the Tax Authority. The threshold before VAT is ₪10,000 from January 2026 and ₪5,000 from June 2026. Plan: extract the number, add it as a field, and warn when it's missing above the threshold that applies on the invoice date (thresholds kept in settings). None of the 11 products reviewed checked this on incoming invoices.
-2. **Data model and CRUD.** Subtotal, VAT and total as stored fields, decimal quantities, document type, due date and paid status; invoice details and editing; manual entry without a file.
+2. **Data model and CRUD.** Done on the server: subtotal, VAT and total as stored fields, decimal quantities, document type, allocation number, due date and paid status, supplier tax id as a string, and the create and edit API. Next: the invoice details and edit screen, and manual entry without a file.
 3. **Israeli compliance.** Document type (tax invoice / receipt / tax invoice-receipt), 18% VAT by default, VAT and income-tax recognition rates per category.
 4. **Reliability.** Duplicate detection before saving (supplier + invoice number, or supplier + amount + date), a full approval queue where reports count only approved invoices, and per-field confidence from the model.
 5. **Automation.** A default category per supplier, and suggestions learned from past corrections.

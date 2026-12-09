@@ -1,3 +1,6 @@
+using API.Entities;
+using API.Services.Invoices;
+
 namespace API.DTOs.Ocr;
 
 /// <summary>
@@ -29,6 +32,16 @@ public class ExtractedData
     /// <summary>ISO 4217 code, e.g. "ILS".</summary>
     public string? Currency { get; set; }
 
+    // Not extracted yet (G2 adds DocumentType and AllocationNumber to the LLM schema);
+    // set by the user on the review screen and saved with the invoice.
+    public DocumentType? DocumentType { get; set; }
+    public string? AllocationNumber { get; set; }
+    public DateOnly? DueDate { get; set; }
+    public bool IsPaid { get; set; }
+
+    /// <summary>Default category for lines without one.</summary>
+    public int? CategoryId { get; set; }
+
     public List<ExtractedItemDto> Items { get; set; } = [];
 
     /// <summary>
@@ -36,4 +49,26 @@ public class ExtractedData
     /// on the review screen. User-facing, so the messages are in Hebrew.
     /// </summary>
     public List<string> Warnings { get; set; } = [];
+
+    public InvoiceInput ToInput() => new()
+    {
+        InvoiceNumber = InvoiceNumber,
+        InvoiceDate = InvoiceDate,
+        DocumentType = DocumentType,
+        CategoryId = CategoryId,
+        Subtotal = Subtotal,
+        VatAmount = VatAmount,
+        Total = Total,
+        Currency = Currency,
+        AllocationNumber = AllocationNumber,
+        DueDate = DueDate,
+        IsPaid = IsPaid,
+        Items = Items.Select(i => new InvoiceLineInput
+        {
+            Name = i.Name,
+            UnitPrice = i.UnitPrice,
+            Quantity = i.Quantity,
+            CategoryId = i.CategoryId,
+        }).ToList(),
+    };
 }

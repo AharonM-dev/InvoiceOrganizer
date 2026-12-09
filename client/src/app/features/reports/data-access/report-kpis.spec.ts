@@ -2,8 +2,14 @@ import { CategorySummaryDto, InvoiceListDto } from '../../invoices/models/invoic
 import { calculateReportKpis } from './report-kpis';
 
 // Only the fields the KPIs read; the file field (filePath / hasFile) is irrelevant here.
-function invoice(invoiceDate: string, total: number): InvoiceListDto {
-  return { id: 0, invoiceNumber: 'T-1', invoiceDate, total, supplierName: 'ספק' } as InvoiceListDto;
+function invoice(invoiceDate: string, itemsTotal: number): InvoiceListDto {
+  return {
+    id: 0,
+    invoiceNumber: 'T-1',
+    invoiceDate,
+    itemsTotal,
+    supplierName: 'ספק',
+  } as InvoiceListDto;
 }
 
 function category(categoryName: string | null, total: number): CategorySummaryDto {
@@ -101,10 +107,18 @@ describe('calculateReportKpis', () => {
   });
 
   it('picks the category with the highest total', () => {
-    const categories = [category('ציוד משרדי', 50), category('דלק ותחבורה', 400), category(null, 10)];
+    const categories = [
+      category('ציוד משרדי', 50),
+      category('דלק ותחבורה', 400),
+      category(null, 10),
+    ];
 
-    expect(calculateReportKpis(invoices, categories, 0, null, today).topCategory).toBe('דלק ותחבורה');
-    expect(calculateReportKpis(invoices, [category(null, 10)], 0, null, today).topCategory).toBe('אחר');
+    expect(calculateReportKpis(invoices, categories, 0, null, today).topCategory).toBe(
+      'דלק ותחבורה',
+    );
+    expect(calculateReportKpis(invoices, [category(null, 10)], 0, null, today).topCategory).toBe(
+      'אחר',
+    );
   });
 
   it('shows "-" as the top category when categories are missing', () => {

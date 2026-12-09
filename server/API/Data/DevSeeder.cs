@@ -31,12 +31,18 @@ public static class DevSeeder
 
     // Fictitious suppliers; every tax id has a valid Israeli check digit.
     // The first one is the supplier FakeInvoiceExtractor's "clean" scenario returns.
-    private static readonly (string Name, int SupNum)[] Suppliers =
+    private static readonly (string Name, string TaxId)[] Suppliers =
     [
-        ("ספק לדוגמה בע״מ", 999999998),
-        ("משרדיה לדוגמה בע״מ", 517654323),
-        ("דלק בדיקה בע״מ", 518881115),
+        ("ספק לדוגמה בע״מ", "999999998"),
+        ("משרדיה לדוגמה בע״מ", "517654323"),
+        ("דלק בדיקה בע״מ", "518881115"),
     ];
+
+    /// <summary>Israeli VAT rate, used only to give the demo invoices realistic printed totals.</summary>
+    private const decimal DemoVatRate = 0.18m;
+
+    /// <summary>Payment terms for the demo invoices (שוטף + 30).</summary>
+    private const int DemoPaymentDays = 30;
 
     private static readonly (string Name, decimal UnitPrice, string Category)[] DemoItems =
     [
@@ -92,7 +98,14 @@ public static class DevSeeder
 
         var categories = DefaultCategories.For(user).ToList();
         var suppliers = Suppliers
-            .Select(s => new Supplier { Name = s.Name, SupNum = s.SupNum, UserId = user.Id, User = user })
+            .Select(s => new Supplier
+            {
+                Name = s.Name,
+                TaxId = s.TaxId,
+                DealerType = DealerType.Company,
+                UserId = user.Id,
+                User = user,
+            })
             .ToList();
 
         db.Users.Add(user);
@@ -124,6 +137,10 @@ public static class DevSeeder
                 UserId = user.Id,
                 User = user,
                 Supplier = suppliers[i % suppliers.Count],
+                Status = InvoiceStatus.Approved,
+                DocumentType = DocumentType.TaxInvoice,
+                Currency = Invoice.DefaultCurrency,
+                DueDate = date.AddDays(DemoPaymentDays),
             };
 
             var lineCount = random.Next(1, 4);
@@ -140,7 +157,12 @@ public static class DevSeeder
                 });
             }
 
-            invoice.ReCalculateTotal();
+            // The demo lines are pre-VAT, so the printed amounts are: lines + 18% VAT.
+            invoice.ReCalculateItemsTotal();
+            invoice.Subtotal = invoice.ItemsTotal;
+            invoice.VatAmount = Math.Round(invoice.ItemsTotal * DemoVatRate, 2, MidpointRounding.AwayFromZero);
+            invoice.Total = invoice.Subtotal + invoice.VatAmount;
+            invoice.IsPaid = invoice.DueDate < today;
             yield return invoice;
         }
     }

@@ -33,14 +33,14 @@
       <input
         pInputText
         type="text"
-        formControlName="supNum"
+        formControlName="taxId"
         placeholder="לדוגמה: 512345678"
         inputmode="numeric"
-        [class.ng-invalid]="supNumControl?.invalid && supNumControl?.touched"
+        [class.ng-invalid]="taxIdControl?.invalid && taxIdControl?.touched"
       />
-      <p *ngIf="supNumControl?.invalid && supNumControl?.touched" class="wf-modal-error">
-        <span *ngIf="supNumControl?.hasError('required')">מספר ספק הוא שדה חובה</span>
-        <span *ngIf="supNumControl?.hasError('pattern')">יש להזין ספרות בלבד</span>
+      <p *ngIf="taxIdControl?.invalid && taxIdControl?.touched" class="wf-modal-error">
+        <span *ngIf="taxIdControl?.hasError('required')">מספר ספק הוא שדה חובה</span>
+        <span *ngIf="taxIdControl?.hasError('pattern')">יש להזין עד 9 ספרות בלבד</span>
       </p>
     </div>
 

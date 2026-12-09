@@ -172,7 +172,7 @@ export class DashboardComponent implements OnInit {
               id: inv.id,
               vendor: inv.supplierName ?? '',
               date: inv.invoiceDate,
-              amount: inv.total,
+              amount: inv.itemsTotal,
             })),
           );
           this.monthlyBudget.set(response.profile?.budget ?? 0);

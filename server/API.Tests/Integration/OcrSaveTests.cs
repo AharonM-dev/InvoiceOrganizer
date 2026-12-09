@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using API.DTOs;
+using API.Entities;
 using API.Tests.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 
@@ -26,7 +27,7 @@ public class OcrSaveTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Saved_total_is_unit_price_times_quantity()
+    public async Task Saved_items_total_is_unit_price_times_quantity()
     {
         var user = await factory.RegisterUserAsync();
         var supplierId = await user.CreateSupplierAsync();
@@ -38,7 +39,7 @@ public class OcrSaveTests(ApiFactory factory) : IClassFixture<ApiFactory>
         response.EnsureSuccessStatusCode();
 
         var invoice = (await user.Client.GetFromJsonAsync<List<InvoiceListDto>>("/api/invoices"))!.Single();
-        Assert.Equal(draft.Items.Sum(i => i.UnitPrice * i.Quantity), invoice.Total);
+        Assert.Equal(draft.Items.Sum(i => i.UnitPrice * i.Quantity), invoice.ItemsTotal);
     }
 
     [Fact]
@@ -79,5 +80,34 @@ public class OcrSaveTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         var problem = await response.Content.ReadFromJsonAsync<ValidationProblemDetails>();
         Assert.Contains("Supplier", problem!.Errors.Keys);
+    }
+
+    [Fact]
+    public async Task Saving_keeps_the_printed_amounts_and_links_the_upload()
+    {
+        var user = await factory.RegisterUserAsync();
+        var supplierId = await user.CreateSupplierAsync();
+        var documentId = await user.UploadAsync();
+        var draft = await user.PrepareDraftAsync(documentId, supplierId);
+        draft.Items[0].Quantity = 1.5m; // fractional quantities are kept
+        draft.DocumentType = DocumentType.TaxInvoiceReceipt;
+        draft.AllocationNumber = "987654321";
+        draft.DueDate = draft.InvoiceDate!.Value.AddDays(30);
+
+        var response = await user.SaveDraftAsync(draft);
+        response.EnsureSuccessStatusCode();
+        var invoiceId = (await response.Content.ReadFromJsonAsync<API.DTOs.Ocr.ValidationResult>())!.InvoiceId;
+
+        var invoice = (await user.Client.GetFromJsonAsync<InvoiceDetailDto>($"/api/invoices/{invoiceId}"))!;
+        Assert.Equal(InvoiceStatus.Approved, invoice.Status);
+        Assert.Equal(documentId, invoice.UploadedDocumentId);
+        Assert.True(invoice.HasFile);
+        Assert.Equal((draft.Subtotal, draft.VatAmount, draft.Total), (invoice.Subtotal, invoice.VatAmount, invoice.Total));
+        Assert.Equal(draft.Currency, invoice.Currency);
+        Assert.Equal(DocumentType.TaxInvoiceReceipt, invoice.DocumentType);
+        Assert.Equal("987654321", invoice.AllocationNumber);
+        Assert.Equal(draft.DueDate, invoice.DueDate);
+        Assert.Equal(1.5m, invoice.Items[0].Quantity);
+        Assert.Equal(draft.Items.Sum(i => i.UnitPrice * i.Quantity), invoice.ItemsTotal);
     }
 }

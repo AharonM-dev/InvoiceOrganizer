@@ -88,9 +88,12 @@ public class CategoriesController(AppDbContext db) : ControllerBase
         var c = await db.Categories.FirstOrDefaultAsync(x => x.Id == id && x.UserId == userId);
         if (c is null) return NotFound();
 
-        var inUse = await db.InvoiceItems.AnyAsync(ii => ii.CategoryId == id);
+        // Also in use as an invoice's default category: its lines without a category would lose theirs.
+        // (A supplier's default category is cleared by the database instead.)
+        var inUse = await db.InvoiceItems.AnyAsync(ii => ii.CategoryId == id) ||
+                    await db.Invoices.AnyAsync(i => i.CategoryId == id);
         if (inUse)
-            return Conflict(new { message = "לא ניתן למחוק קטגוריה שכבר משויכת לפריטי חשבונית." });
+            return Conflict(new { message = "לא ניתן למחוק קטגוריה שכבר משויכת לחשבוניות." });
 
         db.Categories.Remove(c);
         await db.SaveChangesAsync();
