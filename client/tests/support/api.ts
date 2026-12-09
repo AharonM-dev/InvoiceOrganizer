@@ -20,6 +20,8 @@ export class SeedApi {
   /** Invoices to delete in cleanup(): ids created here, and numbers registered by the test. */
   private readonly createdIds: number[] = [];
   private readonly createdNumbers: string[] = [];
+  /** Suppliers created here, deleted in cleanup() after the invoices that use them. */
+  private readonly createdSupplierIds: number[] = [];
 
   constructor(
     private readonly request: APIRequestContext,
@@ -50,6 +52,25 @@ export class SeedApi {
       const res = await this.request.delete(`/api/invoices/${id}`, { headers: this.headers });
       expect([204, 404], `cleanup: DELETE /api/invoices/${id}`).toContain(res.status());
     }
+    for (const id of this.createdSupplierIds) {
+      const res = await this.request.delete(`/api/suppliers/${id}`, { headers: this.headers });
+      expect([204, 404], `cleanup: DELETE /api/suppliers/${id}`).toContain(res.status());
+    }
+  }
+
+  /** A supplier with a unique name and tax id, deleted when the test ends. */
+  async createSupplier(name: string): Promise<{ id: number; name: string; taxId: string }> {
+    // 9 digits with a leading zero (it must survive), unique enough per run: the server rejects
+    // a second supplier with the same tax id.
+    const taxId = '0' + String(Date.now() % 100_000_000).padStart(8, '0');
+    const res = await this.request.post('/api/suppliers', {
+      headers: this.headers,
+      data: { name, taxId },
+    });
+    expect(res.ok(), `create supplier: ${await res.text()}`).toBeTruthy();
+    const supplier = await res.json();
+    this.createdSupplierIds.push(supplier.id);
+    return supplier;
   }
 
   async get<T>(url: string): Promise<T> {

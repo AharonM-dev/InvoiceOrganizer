@@ -13,7 +13,13 @@ import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
 import { InputTextModule } from 'primeng/inputtext';
-import { CreateSupplierDto, Supplier } from '../../data-access/suppliers/supplier.model';
+import {
+  CreateSupplierDto,
+  DEALER_TYPE_LABELS,
+  DealerType,
+  Supplier,
+} from '../../data-access/suppliers/supplier.model';
+import { Category } from '../../data-access/categories/category.model';
 import { SupplierService } from '../../../shared/data-access/suppliers/supplier.service';
 
 @Component({
@@ -29,6 +35,10 @@ export class SupplierFormModal implements OnChanges {
    * invoice on the review screen). Without it the form opens empty, as in settings.
    */
   @Input() initialValues: Partial<CreateSupplierDto> | null = null;
+  /** Edit this supplier (PUT) instead of creating one. */
+  @Input() supplier: Supplier | null = null;
+  /** The user's categories, for the supplier's default category. Without them the field is hidden. */
+  @Input() categories: Category[] = [];
   @Output() saved = new EventEmitter<Supplier>();
   @Output() cancelled = new EventEmitter<void>();
   /**
@@ -37,6 +47,8 @@ export class SupplierFormModal implements OnChanges {
    * the modal just shows the server's message.
    */
   @Output() existing = new EventEmitter<Supplier>();
+
+  readonly dealerTypes = Object.entries(DEALER_TYPE_LABELS) as [DealerType, string][];
 
   form: FormGroup;
   // Signals: set from HTTP callbacks, which don't trigger change detection in a zoneless app.
@@ -51,6 +63,8 @@ export class SupplierFormModal implements OnChanges {
       name: ['', [Validators.required, Validators.minLength(2)]],
       // ח.פ / ע.מ: up to 9 digits, kept as text so leading zeros survive (the server pads to 9).
       taxId: ['', [Validators.required, Validators.pattern(/^\d{1,9}$/)]],
+      dealerType: [null as DealerType | null],
+      defaultCategoryId: [null as number | null],
       contactEmail: ['', [Validators.email]],
       phoneNumber: [''],
       address: [''],
@@ -69,12 +83,18 @@ export class SupplierFormModal implements OnChanges {
     }
   }
 
+  get isEdit(): boolean {
+    return this.supplier !== null;
+  }
+
   private applyInitialValues(): void {
-    const initial = this.initialValues;
+    const initial: Partial<CreateSupplierDto> | null = this.supplier ?? this.initialValues;
     if (!initial) return;
     this.form.patchValue({
       name: initial.name ?? '',
       taxId: initial.taxId ?? '',
+      dealerType: initial.dealerType ?? null,
+      defaultCategoryId: initial.defaultCategoryId ?? null,
       contactEmail: initial.contactEmail ?? '',
       phoneNumber: initial.phoneNumber ?? '',
       address: initial.address ?? '',
@@ -100,12 +120,18 @@ export class SupplierFormModal implements OnChanges {
     const dto: CreateSupplierDto = {
       name: raw.name.trim(),
       taxId: String(raw.taxId).trim(),
+      dealerType: raw.dealerType ?? null,
+      defaultCategoryId: raw.defaultCategoryId ?? null,
       contactEmail: raw.contactEmail?.trim() || undefined,
       phoneNumber: raw.phoneNumber?.trim() || undefined,
       address: raw.address?.trim() || undefined,
     };
 
-    this.supplierService.create(dto).subscribe({
+    const request$ = this.supplier
+      ? this.supplierService.update(this.supplier.id, dto)
+      : this.supplierService.create(dto);
+
+    request$.subscribe({
       next: (supplier) => {
         this.isSaving.set(false);
         this.saved.emit(supplier);
@@ -114,7 +140,8 @@ export class SupplierFormModal implements OnChanges {
         this.isSaving.set(false);
         if (err instanceof HttpErrorResponse && err.status === 409) {
           const existing: Supplier | undefined = err.error?.existingSupplier;
-          if (existing && this.existing.observed) {
+          // Only a new supplier can be swapped for the existing one; an edit shows the message.
+          if (existing && !this.isEdit && this.existing.observed) {
             this.existing.emit(existing);
             return;
           }

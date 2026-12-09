@@ -1,0 +1,126 @@
+@let v = value();
+<div class="ih-grid">
+  <div class="ih-field">
+    <label class="wf-mono" [attr.for]="id('type')">סוג מסמך</label>
+    <select
+      class="wf-input"
+      [id]="id('type')"
+      [disabled]="disabled()"
+      [ngModel]="v.documentType ?? null"
+      (ngModelChange)="patch({ documentType: $event })"
+    >
+      <option [ngValue]="null">לא צוין</option>
+      @for (type of documentTypes; track type[0]) {
+        <option [ngValue]="type[0]">{{ type[1] }}</option>
+      }
+    </select>
+  </div>
+
+  <div class="ih-field">
+    <label class="wf-mono" [attr.for]="id('category')">קטגוריית ברירת מחדל</label>
+    <select
+      class="wf-input"
+      [id]="id('category')"
+      [disabled]="disabled()"
+      [ngModel]="v.categoryId ?? null"
+      (ngModelChange)="patch({ categoryId: $event })"
+      [attr.aria-describedby]="id('category-hint')"
+    >
+      <option [ngValue]="null">ללא</option>
+      @for (category of categories(); track category.id) {
+        <option [ngValue]="category.id">{{ category.name }}</option>
+      }
+    </select>
+    <span class="ih-hint" [id]="id('category-hint')">לפריטים שלא נבחרה להם קטגוריה</span>
+  </div>
+
+  <div class="ih-field">
+    <label class="wf-mono" [attr.for]="id('subtotal')">לפני מע״מ</label>
+    <input
+      type="number"
+      step="0.01"
+      class="wf-input wf-num"
+      [id]="id('subtotal')"
+      [disabled]="disabled()"
+      [ngModel]="v.subtotal ?? null"
+      (ngModelChange)="patch({ subtotal: $event })"
+    />
+  </div>
+
+  <div class="ih-field">
+    <label class="wf-mono" [attr.for]="id('vat')">מע״מ</label>
+    <input
+      type="number"
+      step="0.01"
+      class="wf-input wf-num"
+      [id]="id('vat')"
+      [disabled]="disabled()"
+      [ngModel]="v.vatAmount ?? null"
+      (ngModelChange)="patch({ vatAmount: $event })"
+    />
+  </div>
+
+  <div class="ih-field">
+    <label class="wf-mono" [attr.for]="id('total')">סה״כ במסמך</label>
+    <input
+      type="number"
+      step="0.01"
+      class="wf-input wf-num"
+      [id]="id('total')"
+      [disabled]="disabled()"
+      [ngModel]="v.total ?? null"
+      (ngModelChange)="patch({ total: $event })"
+    />
+  </div>
+
+  <div class="ih-field">
+    <label class="wf-mono" [attr.for]="id('currency')">מטבע</label>
+    <select
+      class="wf-input wf-num"
+      [id]="id('currency')"
+      [disabled]="disabled()"
+      [ngModel]="(v.currency || 'ILS').toUpperCase()"
+      (ngModelChange)="patch({ currency: $event })"
+    >
+      @for (code of currencies(); track code) {
+        <option [ngValue]="code">{{ code }}</option>
+      }
+    </select>
+  </div>
+
+  <div class="ih-field">
+    <label class="wf-mono" [attr.for]="id('allocation')">מספר הקצאה</label>
+    <input
+      type="text"
+      inputmode="numeric"
+      maxlength="20"
+      class="wf-input wf-num"
+      [id]="id('allocation')"
+      [disabled]="disabled()"
+      [ngModel]="v.allocationNumber ?? ''"
+      (ngModelChange)="patch({ allocationNumber: $event })"
+    />
+  </div>
+
+  <div class="ih-field">
+    <label class="wf-mono" [attr.for]="id('due')">לתשלום עד</label>
+    <input
+      type="date"
+      class="wf-input wf-num"
+      [id]="id('due')"
+      [disabled]="disabled()"
+      [ngModel]="v.dueDate ?? null"
+      (ngModelChange)="patch({ dueDate: $event || null })"
+    />
+  </div>
+
+  <label class="ih-check">
+    <input
+      type="checkbox"
+      [disabled]="disabled()"
+      [ngModel]="!!v.isPaid"
+      (ngModelChange)="patch({ isPaid: $event })"
+    />
+    <span>שולם</span>
+  </label>
+</div>

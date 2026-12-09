@@ -22,6 +22,8 @@ const PAGES = [
   'upload',
   'review',
   'invoices',
+  'invoice-new',
+  'invoice-edit',
   'reports',
   'settings-profile',
 ];

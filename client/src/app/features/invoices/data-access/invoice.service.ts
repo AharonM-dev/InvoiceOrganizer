@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { map, Observable } from 'rxjs';
-import { Invoice } from '../models/invoice.model';
+import { Invoice, InvoiceDetailDto, SaveInvoiceRequest } from '../models/invoice.model';
 import { environment } from '../../../../environments/environment';
 
 @Injectable({
@@ -27,8 +27,18 @@ export class InvoiceService {
       .pipe(map((backendInvoices) => backendInvoices.map((b) => this.mapListItem(b))));
   }
 
-  getById(id: number): Observable<Invoice> {
-    return this.http.get<any>(`${this.apiUrl}/${id}`).pipe(map((b) => this.mapDetail(b)));
+  getDetail(id: number): Observable<InvoiceDetailDto> {
+    return this.http.get<InvoiceDetailDto>(`${this.apiUrl}/${id}`);
+  }
+
+  /** Manual entry, without a file. */
+  create(request: SaveInvoiceRequest): Observable<InvoiceDetailDto> {
+    return this.http.post<InvoiceDetailDto>(this.apiUrl, request);
+  }
+
+  /** Replaces the header fields and all the lines; the status and the file are kept. */
+  update(id: number, request: SaveInvoiceRequest): Observable<InvoiceDetailDto> {
+    return this.http.put<InvoiceDetailDto>(`${this.apiUrl}/${id}`, request);
   }
 
   delete(id: number): Observable<void> {
@@ -47,22 +57,6 @@ export class InvoiceService {
       date: b.invoiceDate,
       amount: b.itemsTotal,
       hasFile: b.hasFile === true,
-    };
-  }
-
-  /* Detail endpoint mapper. Reads InvoiceDetailDto:
-       id, invoiceNumber, invoiceDate, itemsTotal, supplierId, supplierName,
-       hasFile, items (id, name, unitPrice, quantity, categoryId). */
-  private mapDetail(b: any): Invoice {
-    return {
-      id: b.id,
-      invoiceNumber: b.invoiceNumber != null ? String(b.invoiceNumber) : '',
-      vendor: b.supplierName ?? '',
-      vendorId: b.supplierId,
-      date: b.invoiceDate,
-      amount: b.itemsTotal,
-      hasFile: b.hasFile === true,
-      items: b.items,
     };
   }
 }

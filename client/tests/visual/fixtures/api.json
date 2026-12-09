@@ -358,6 +358,49 @@
       "hasFile": false
     }
   ],
+  "GET /api/invoices/13": {
+    "id": 13,
+    "invoiceNumber": "VIS-0001",
+    "invoiceDate": "2026-12-05",
+    "status": "Approved",
+    "documentType": null,
+    "supplierId": 1,
+    "supplierName": "ספק לדוגמה בע״מ",
+    "categoryId": null,
+    "itemsTotal": 710,
+    "subtotal": 710,
+    "vatAmount": 127.8,
+    "total": 837.8,
+    "currency": "ILS",
+    "allocationNumber": null,
+    "dueDate": null,
+    "isPaid": false,
+    "hasFile": true,
+    "uploadedDocumentId": 1,
+    "items": [
+      {
+        "id": 40,
+        "name": "מנוי חודשי לתוכנה (הדגמה)",
+        "unitPrice": 120,
+        "quantity": 1,
+        "categoryId": 7
+      },
+      {
+        "id": 41,
+        "name": "שעת ייעוץ טכני (הדגמה)",
+        "unitPrice": 250,
+        "quantity": 2,
+        "categoryId": 3
+      },
+      {
+        "id": 42,
+        "name": "נייר מדפסת A4, חבילה (הדגמה)",
+        "unitPrice": 22.5,
+        "quantity": 4,
+        "categoryId": 1
+      }
+    ]
+  },
   "GET /api/invoices/summary/by-category": [
     {
       "categoryId": 6,

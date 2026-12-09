@@ -42,7 +42,8 @@ test('upload, review, correct a quantity and save', async ({ page, seedApi }) =>
   expect(lines).toBe(3);
   for (let i = 0; i < lines; i++) {
     await categorySelects.nth(i).click();
-    await page.getByRole('option').first().click();
+    // Scoped to the p-select overlay: the native selects of the document details have options too.
+    await page.locator('.p-select-overlay').getByRole('option').first().click();
   }
 
   // Fake "clean" invoice: 120 × 1 + 250 × 2 + 22.50 × 4 = 710; with the fix 120 × 3 → 950.
