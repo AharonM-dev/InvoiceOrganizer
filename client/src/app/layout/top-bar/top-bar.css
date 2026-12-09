@@ -1,4 +1,6 @@
-:host { display: block; }
+:host {
+  display: block;
+}
 
 .wf-topbar {
   display: flex;
@@ -43,7 +45,9 @@
 }
 
 @media (max-width: 1024px) {
-  .wf-topbar { padding: 12px 60px 12px 16px; }
+  .wf-topbar {
+    padding: 12px 60px 12px 16px;
+  }
 }
 
 @media (max-width: 640px) {
@@ -58,7 +62,9 @@
     padding-inline-start: 0;
   }
 
-  .wf-topbar-h1 { font-size: 15px; }
+  .wf-topbar-h1 {
+    font-size: 15px;
+  }
 
   .wf-topbar-actions {
     width: 100%;

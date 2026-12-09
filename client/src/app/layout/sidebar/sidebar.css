@@ -57,7 +57,10 @@
   align-items: center;
   justify-content: center;
   font-size: 12px;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
 }
 .wf-side-collapse-btn:hover {
   background: var(--wf-surface-2);
@@ -117,7 +120,10 @@
   font-size: 13px;
   font-weight: 400;
   text-decoration: none;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .wf-side-item:hover {
@@ -173,7 +179,9 @@
   font-family: var(--wf-sans);
   font-weight: 500;
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .wf-side-logout:hover {
@@ -291,7 +299,6 @@
    element (kept in sync by the same signal), but the rules below
    override its width and reveal all text fragments again. */
 @media (max-width: 1024px) {
-
   .wf-side.is-collapsed {
     width: auto;
     padding-left: 14px;
@@ -311,11 +318,21 @@
   }
   /* Hide the collapse toggle entirely on mobile — rail mode is a
      desktop-only concept; the drawer uses the X close button instead. */
-  .wf-side-collapse-btn { display: none; }
-  .wf-side.is-collapsed .wf-side-list { margin-top: 4px; }
+  .wf-side-collapse-btn {
+    display: none;
+  }
+  .wf-side.is-collapsed .wf-side-list {
+    margin-top: 4px;
+  }
   .wf-side.is-collapsed .wf-side-item,
-  .wf-side.is-collapsed .wf-side-logout { justify-content: flex-start; padding: 9px 10px; }
-  .wf-side.is-collapsed .wf-side-user { justify-content: flex-start; padding: 6px 4px; }
+  .wf-side.is-collapsed .wf-side-logout {
+    justify-content: flex-start;
+    padding: 9px 10px;
+  }
+  .wf-side.is-collapsed .wf-side-user {
+    justify-content: flex-start;
+    padding: 6px 4px;
+  }
 
   .wf-side-toggle {
     display: inline-flex;
@@ -344,7 +361,9 @@
     box-shadow: -8px 0 24px rgba(0, 0, 0, 0.5);
   }
 
-  .wf-side.open { transform: translateX(0); }
+  .wf-side.open {
+    transform: translateX(0);
+  }
 
   .wf-side-close {
     display: inline-flex;
