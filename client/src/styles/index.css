@@ -4,7 +4,7 @@
    Cascade layers (wf-reset < primeng < wf-base) arrive with PrimeNG's cssLayer
    option in stage 3. */
 
-@import url('./tailwind.css');
+@import url('./reset.css');
 @import url('./tokens.css');
 @import url('./base.css');
 @import url('./primitives.css');

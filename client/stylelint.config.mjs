@@ -73,8 +73,6 @@ const rules = {
   // Adaptations to the codebase.
   // ::ng-deep is reported once, by selector-pseudo-element-disallowed-list above.
   'selector-pseudo-element-no-unknown': [true, { ignorePseudoElements: ['ng-deep'] }],
-  // Tailwind directives in styles.css until PR 2.2 removes Tailwind.
-  'at-rule-no-unknown': [true, { ignoreAtRules: ['tailwind', 'apply', 'layer', 'config'] }],
   // Angular generates empty component stylesheets (app.css).
   'no-empty-source': null,
 };
