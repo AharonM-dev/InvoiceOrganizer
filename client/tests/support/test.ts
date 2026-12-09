@@ -1,4 +1,5 @@
 import { ConsoleMessage, expect, test as base } from '@playwright/test';
+import { SeedApi, seedUserApi } from './api';
 
 /**
  * The e2e `test`, with a console guard: any `console.error` or uncaught page error (for example
@@ -6,9 +7,22 @@ import { ConsoleMessage, expect, test as base } from '@playwright/test';
  *
  * Expected errors are allowed per test with `test.use({ allowedConsoleErrors: [/.../] })`, e.g. the
  * browser's own "Failed to load resource: ... 409" line for a request that is meant to fail.
+ *
+ * `seedApi`: API calls as the dev seed user, for set-up. Whatever a test creates through it, or
+ * registers with `deleteAfterTest`, is deleted when the test ends, whether it passed or not.
  */
-export const test = base.extend<{ allowedConsoleErrors: RegExp[]; consoleGuard: void }>({
+export const test = base.extend<{
+  allowedConsoleErrors: RegExp[];
+  consoleGuard: void;
+  seedApi: SeedApi;
+}>({
   allowedConsoleErrors: [[], { option: true }],
+
+  seedApi: async ({ request }, use) => {
+    const api = await seedUserApi(request);
+    await use(api);
+    await api.cleanup();
+  },
 
   consoleGuard: [
     async ({ page, allowedConsoleErrors }, use, testInfo) => {

@@ -17,10 +17,40 @@ export async function seedUserApi(request: APIRequestContext): Promise<SeedApi> 
 }
 
 export class SeedApi {
+  /** Invoices to delete in cleanup(): ids created here, and numbers registered by the test. */
+  private readonly createdIds: number[] = [];
+  private readonly createdNumbers: string[] = [];
+
   constructor(
     private readonly request: APIRequestContext,
     private readonly headers: Record<string, string>,
   ) {}
+
+  /** Delete, in cleanup(), the invoice the test saves through the UI under this number. */
+  deleteAfterTest(invoiceNumber: string): void {
+    this.createdNumbers.push(invoiceNumber);
+  }
+
+  /**
+   * Deletes the invoices this test created, so runs don't pile up E2E-* invoices in the dev
+   * database. A 404 is fine (the test may have deleted it itself). The uploaded document rows
+   * stay: the API has no delete for them, and a saved document is not listed anywhere.
+   */
+  async cleanup(): Promise<void> {
+    const ids = [...this.createdIds];
+    if (this.createdNumbers.length) {
+      const invoices = await this.get<{ id: number; invoiceNumber: string }[]>('/api/invoices');
+      ids.push(
+        ...invoices
+          .filter((inv) => this.createdNumbers.includes(inv.invoiceNumber))
+          .map((inv) => inv.id),
+      );
+    }
+    for (const id of new Set(ids)) {
+      const res = await this.request.delete(`/api/invoices/${id}`, { headers: this.headers });
+      expect([204, 404], `cleanup: DELETE /api/invoices/${id}`).toContain(res.status());
+    }
+  }
 
   async get<T>(url: string): Promise<T> {
     const res = await this.request.get(url, { headers: this.headers });
@@ -67,6 +97,8 @@ export class SeedApi {
       },
     });
     expect(saved.ok(), `save: ${await saved.text()}`).toBeTruthy();
-    return (await saved.json()).invoiceId;
+    const { invoiceId } = await saved.json();
+    this.createdIds.push(invoiceId);
+    return invoiceId;
   }
 }
