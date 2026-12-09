@@ -2,8 +2,6 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { TableModule } from 'primeng/table';
-import { AvatarModule } from 'primeng/avatar';
 import { TopBarComponent } from '../../layout/top-bar/top-bar';
 import {
   ChartThemeService,
@@ -60,7 +58,7 @@ export function calculateBudgetUsage(spent: number, monthlyBudget: number): Budg
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterLink, TableModule, AvatarModule, TopBarComponent, ChartComponent],
+  imports: [CommonModule, RouterLink, TopBarComponent, ChartComponent],
   templateUrl: './dashboard.html',
   styleUrls: ['./dashboard.css'],
 })

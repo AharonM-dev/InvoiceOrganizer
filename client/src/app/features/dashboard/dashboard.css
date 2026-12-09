@@ -116,12 +116,6 @@
   color: var(--wf-text-muted);
 }
 
-.dash-table-empty {
-  text-align: center;
-  color: var(--wf-text-muted);
-  font-size: 12px;
-}
-
 /* Main grid */
 .dash-grid {
   display: grid;
@@ -269,7 +263,7 @@
   min-width: 0;
 }
 
-.dash-vendor span {
+.dash-vendor-name {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -277,15 +271,38 @@
 }
 
 .dash-amount {
-  color: var(--wf-text);
   white-space: nowrap;
 }
 
-/* Avatar override scoped to this view */
-:host ::ng-deep .dash-vendor .p-avatar {
+/* Bordered box around the table; scrolls sideways on narrow screens */
+.dash-table-scroll {
+  overflow: auto;
+  background: var(--wf-surface);
+  border: 1px solid var(--wf-border);
+  border-radius: 12px;
+}
+.dash-table {
+  min-width: 560px;
+}
+
+/* Vendor avatar. Its colours are the PrimeNG Aura avatar's (content tokens),
+   which is what rendered before; the tokens stay while PrimeNG's theme does. */
+.dash-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 26px;
   height: 26px;
   font-size: 11px;
+  border: 1px solid var(--wf-border);
+  border-radius: 50%;
+  background: var(--p-content-border-color);
+  color: var(--p-content-color);
+}
+.dash-avatar .pi {
+  width: 1rem;
+  height: 1rem;
+  font-size: 1rem;
 }
 
 /* Responsive */

@@ -177,3 +177,39 @@
 .wf-input::placeholder {
   color: var(--wf-text-muted);
 }
+
+/* Data table primitive — a native <table> without sorting or paging.
+   Layout extras (min-width, a scroll wrapper) stay with the page. */
+.wf-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.wf-table > thead > tr > th {
+  background: var(--wf-surface-2);
+  color: var(--wf-text-muted);
+  font-family: var(--wf-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-align: right;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--wf-border);
+}
+.wf-table > tbody > tr {
+  transition: background-color 0.15s ease;
+}
+.wf-table > tbody > tr:hover {
+  background: var(--wf-surface-2);
+}
+.wf-table > tbody > tr > td {
+  padding: 14px 16px;
+  font-size: 13px;
+  color: var(--wf-text-secondary);
+  text-align: right;
+  border-bottom: 1px solid var(--wf-border);
+}
+.wf-table > tbody > tr:last-child > td {
+  border-bottom: none;
+}
