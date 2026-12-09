@@ -1,4 +1,12 @@
-import { Component, EventEmitter, Input, OnChanges, Output, SimpleChanges, signal } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  Output,
+  SimpleChanges,
+  signal,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { DialogModule } from 'primeng/dialog';
@@ -41,6 +49,8 @@ export class CategoryFormModal implements OnChanges {
   }
 
   save(): void {
+    // A second click can arrive before the disabled button re-renders (zoneless change detection).
+    if (this.isSaving()) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
@@ -68,6 +78,12 @@ export class CategoryFormModal implements OnChanges {
   }
 
   cancel(): void {
+    if (this.isSaving()) return;
+    this.cancelled.emit();
+  }
+
+  /** The dialog has already closed itself, so always tell the parent (keeps `visible` in sync). */
+  onHide(): void {
     this.cancelled.emit();
   }
 

@@ -1,20 +1,20 @@
+<!-- Esc is off: PrimeNG's Esc close doesn't repaint in this zoneless app, so it used to land later, even mid-request. -->
 <p-dialog
   [visible]="visible"
-  (onHide)="cancel()"
+  (onHide)="onHide()"
   [modal]="true"
   [draggable]="false"
   [resizable]="false"
+  [closeOnEscape]="false"
+  [closable]="!isSaving()"
   [style]="{ width: 'min(480px, calc(100vw - 32px))' }"
   header="הוספת ספק חדש"
   dir="rtl"
 >
   <form [formGroup]="form" (ngSubmit)="save()" class="wf-modal-form" dir="rtl">
-
     <!-- שם ספק -->
     <div class="wf-modal-field">
-      <label class="wf-mono">
-        שם ספק <span class="wf-modal-required">*</span>
-      </label>
+      <label class="wf-mono"> שם ספק <span class="wf-modal-required">*</span> </label>
       <input
         pInputText
         type="text"
@@ -29,9 +29,7 @@
 
     <!-- מספר ספק / ח.פ -->
     <div class="wf-modal-field">
-      <label class="wf-mono">
-        מספר ספק / ח.פ <span class="wf-modal-required">*</span>
-      </label>
+      <label class="wf-mono"> מספר ספק / ח.פ <span class="wf-modal-required">*</span> </label>
       <input
         pInputText
         type="text"
@@ -77,19 +75,13 @@
     <!-- כתובת -->
     <div class="wf-modal-field">
       <label class="wf-mono">כתובת</label>
-      <input
-        pInputText
-        type="text"
-        formControlName="address"
-        placeholder="רחוב, עיר"
-      />
+      <input pInputText type="text" formControlName="address" placeholder="רחוב, עיר" />
     </div>
 
     <!-- הודעת שגיאה כללית -->
     <p *ngIf="errorMessage()" class="wf-modal-banner">
       {{ errorMessage() }}
     </p>
-
   </form>
 
   <!-- Footer -->

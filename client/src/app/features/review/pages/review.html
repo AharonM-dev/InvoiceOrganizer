@@ -1,22 +1,27 @@
 <app-top-bar [breadcrumb]="'חשבוניות · סקירה'" title="סקירת חשבונית">
   <div actions class="rv-topbar-actions">
-    <button class="wf-btn wf-btn-danger" type="button"
-            (click)="requestReject()"
-            [disabled]="loading() || isLocked() || isSaving()">
+    <button
+      class="wf-btn wf-btn-danger"
+      type="button"
+      (click)="requestReject()"
+      [disabled]="loading() || isLocked() || isSaving()"
+    >
       <i class="pi pi-ban"></i>
       <span>דחה</span>
     </button>
-    <button class="wf-btn wf-btn-primary" type="button"
-            (click)="save()"
-            [disabled]="!canSave()">
-      <i class="pi" [class.pi-spin]="isSaving()" [class.pi-spinner]="isSaving()" [class.pi-check]="!isSaving()"></i>
+    <button class="wf-btn wf-btn-primary" type="button" (click)="save()" [disabled]="!canSave()">
+      <i
+        class="pi"
+        [class.pi-spin]="isSaving()"
+        [class.pi-spinner]="isSaving()"
+        [class.pi-check]="!isSaving()"
+      ></i>
       <span>{{ isSaving() ? 'שומר…' : 'אשר ושמור' }}</span>
     </button>
   </div>
 </app-top-bar>
 
 <div class="wf-page rv">
-
   @if (loading()) {
     <div class="rv-state">
       <i class="pi pi-spin pi-spinner"></i>
@@ -31,10 +36,13 @@
     @let d = draft()!;
     @let w = warnings();
     <div class="rv-grid">
-
       <!-- Original document (right side in RTL) -->
       <section class="wf-surface rv-preview" aria-label="המסמך המקורי">
-        <app-document-viewer class="rv-viewer" [documentId]="documentId()" [label]="'מסמך #' + documentId()" />
+        <app-document-viewer
+          class="rv-viewer"
+          [documentId]="documentId()"
+          [label]="'מסמך #' + documentId()"
+        />
       </section>
 
       <!-- Extracted fields -->
@@ -49,11 +57,20 @@
           <div class="rv-warnings" role="status">
             <div class="rv-warnings-head">
               <i class="pi pi-exclamation-triangle"></i>
-              <span>{{ issueCount() === 1 ? 'נמצאה בעיה אחת שכדאי לבדוק' : 'נמצאו ' + issueCount() + ' בעיות שכדאי לבדוק' }} · מסומנות ליד השדות</span>
+              <span
+                >{{
+                  issueCount() === 1
+                    ? 'נמצאה בעיה אחת שכדאי לבדוק'
+                    : 'נמצאו ' + issueCount() + ' בעיות שכדאי לבדוק'
+                }}
+                · מסומנות ליד השדות</span
+              >
             </div>
             @if (w.other.length) {
               <ul class="rv-warnings-list">
-                @for (warning of w.other; track $index) { <li>{{ warning }}</li> }
+                @for (warning of w.other; track $index) {
+                  <li>{{ warning }}</li>
+                }
               </ul>
             }
           </div>
@@ -63,27 +80,41 @@
         <div class="rv-row-grid">
           <div class="rv-row">
             <label class="wf-mono" for="rv-number">מספר חשבונית</label>
-            <input id="rv-number" type="text" class="rv-value wf-num rv-input"
-                   [class.rv-input-error]="getFieldError('InvoiceNumber')"
-                   [ngModel]="d.invoiceNumber"
-                   (ngModelChange)="patchDraft({ invoiceNumber: $event })"
-                   placeholder="הכנס מספר חשבונית" />
+            <input
+              id="rv-number"
+              type="text"
+              class="rv-value wf-num rv-input"
+              [class.rv-input-error]="getFieldError('InvoiceNumber')"
+              [ngModel]="d.invoiceNumber"
+              (ngModelChange)="patchDraft({ invoiceNumber: $event })"
+              placeholder="הכנס מספר חשבונית"
+            />
             @if (getFieldError('InvoiceNumber'); as error) {
-              <span class="rv-field-error"><i class="pi pi-exclamation-circle"></i>{{ error }}</span>
+              <span class="rv-field-error"
+                ><i class="pi pi-exclamation-circle"></i>{{ error }}</span
+              >
             }
           </div>
           <div class="rv-row">
             <label class="wf-mono" for="rv-date">תאריך</label>
-            <input id="rv-date" type="date" class="rv-value wf-num rv-input"
-                   [class.rv-input-error]="getFieldError('InvoiceDate')"
-                   [class.rv-input-warn]="w.date.length"
-                   [ngModel]="d.invoiceDate"
-                   (ngModelChange)="patchDraft({ invoiceDate: $event || null })" />
+            <input
+              id="rv-date"
+              type="date"
+              class="rv-value wf-num rv-input"
+              [class.rv-input-error]="getFieldError('InvoiceDate')"
+              [class.rv-input-warn]="w.date.length"
+              [ngModel]="d.invoiceDate"
+              (ngModelChange)="patchDraft({ invoiceDate: $event || null })"
+            />
             @if (getFieldError('InvoiceDate'); as error) {
-              <span class="rv-field-error"><i class="pi pi-exclamation-circle"></i>{{ error }}</span>
+              <span class="rv-field-error"
+                ><i class="pi pi-exclamation-circle"></i>{{ error }}</span
+              >
             }
             @for (warning of w.date; track $index) {
-              <span class="rv-field-warn"><i class="pi pi-exclamation-triangle"></i>{{ warning }}</span>
+              <span class="rv-field-warn"
+                ><i class="pi pi-exclamation-triangle"></i>{{ warning }}</span
+              >
             }
           </div>
         </div>
@@ -100,7 +131,9 @@
             </div>
           }
           @for (warning of w.supplier; track $index) {
-            <span class="rv-field-warn"><i class="pi pi-exclamation-triangle"></i>{{ warning }}</span>
+            <span class="rv-field-warn"
+              ><i class="pi pi-exclamation-triangle"></i>{{ warning }}</span
+            >
           }
 
           <div class="rv-pick">
@@ -119,7 +152,11 @@
               appendTo="body"
               class="rv-select-host"
             />
-            <button type="button" class="wf-btn wf-btn-ghost rv-pick-add" (click)="openSupplierModal()">
+            <button
+              type="button"
+              class="wf-btn wf-btn-ghost rv-pick-add"
+              (click)="openSupplierModal()"
+            >
               <i class="pi pi-plus"></i>
               <span>ספק חדש</span>
             </button>
@@ -129,7 +166,10 @@
             <div class="rv-callout">
               <div class="rv-callout-text">
                 <i class="pi pi-info-circle"></i>
-                <span>הספק שזוהה עדיין לא נמצא ברשימת הספקים שלך. צור אותו מהפרטים שזוהו, או בחר ספק קיים.</span>
+                <span
+                  >הספק שזוהה עדיין לא נמצא ברשימת הספקים שלך. צור אותו מהפרטים שזוהו, או בחר ספק
+                  קיים.</span
+                >
               </div>
               <button type="button" class="wf-btn wf-btn-primary" (click)="openSupplierModal()">
                 <i class="pi pi-user-plus"></i>
@@ -151,14 +191,21 @@
         <div class="rv-section">
           <div class="rv-section-head">
             <label class="wf-mono">פריטים · {{ items().length }}</label>
-            <button type="button" class="wf-btn wf-btn-ghost rv-add-line" (click)="addItem()" [disabled]="isLocked()">
+            <button
+              type="button"
+              class="wf-btn wf-btn-ghost rv-add-line"
+              (click)="addItem()"
+              [disabled]="isLocked()"
+            >
               <i class="pi pi-plus"></i>
               <span>הוסף שורה</span>
             </button>
           </div>
 
           @for (warning of w.items; track $index) {
-            <span class="rv-field-warn"><i class="pi pi-exclamation-triangle"></i>{{ warning }}</span>
+            <span class="rv-field-warn"
+              ><i class="pi pi-exclamation-triangle"></i>{{ warning }}</span
+            >
           }
           @if (getFieldError('Items'); as error) {
             <span class="rv-field-error"><i class="pi pi-exclamation-circle"></i>{{ error }}</span>
@@ -170,42 +217,61 @@
                 <div class="rv-item-info">
                   <div class="rv-item-top">
                     <span class="rv-item-index wf-num">{{ i + 1 }}</span>
-                    <input type="text" class="rv-item-name rv-item-name-input"
-                           [ngModel]="item.name"
-                           (ngModelChange)="updateItem(item.key, { name: $event })"
-                           placeholder="שם פריט"
-                           aria-label="שם פריט" />
-                    <button type="button" class="rv-icon-btn rv-remove"
-                            (click)="removeItem(item.key)"
-                            [disabled]="isLocked()"
-                            title="מחק שורה" aria-label="מחק שורה">
+                    <input
+                      type="text"
+                      class="rv-item-name rv-item-name-input"
+                      [ngModel]="item.name"
+                      (ngModelChange)="updateItem(item.key, { name: $event })"
+                      placeholder="שם פריט"
+                      aria-label="שם פריט"
+                    />
+                    <button
+                      type="button"
+                      class="rv-icon-btn rv-remove"
+                      (click)="removeItem(item.key)"
+                      [disabled]="isLocked()"
+                      title="מחק שורה"
+                      aria-label="מחק שורה"
+                    >
                       <i class="pi pi-trash"></i>
                     </button>
                   </div>
                   <div class="rv-item-amounts wf-num">
                     <label class="rv-amount">
                       <span>מחיר ליחידה</span>
-                      <input type="number" class="rv-value rv-input rv-input-sm" step="0.01"
-                             [ngModel]="item.unitPrice"
-                             (ngModelChange)="updateItem(item.key, { unitPrice: $event })" />
+                      <input
+                        type="number"
+                        class="rv-value rv-input rv-input-sm"
+                        step="0.01"
+                        [ngModel]="item.unitPrice"
+                        (ngModelChange)="updateItem(item.key, { unitPrice: $event })"
+                      />
                     </label>
                     <span class="rv-op">×</span>
                     <label class="rv-amount">
                       <span>כמות</span>
-                      <input type="number" class="rv-value rv-input rv-input-sm rv-input-qty" step="1" min="1"
-                             [ngModel]="item.quantity"
-                             (ngModelChange)="updateItem(item.key, { quantity: $event })" />
+                      <input
+                        type="number"
+                        class="rv-value rv-input rv-input-sm rv-input-qty"
+                        step="1"
+                        min="1"
+                        [ngModel]="item.quantity"
+                        (ngModelChange)="updateItem(item.key, { quantity: $event })"
+                      />
                     </label>
                     <span class="rv-op">=</span>
                     <div class="rv-amount">
                       <span>סכום שורה</span>
-                      <strong class="rv-line-total">{{ lineTotal(item) | currency: currencyCode() : 'symbol-narrow' : '1.2-2' }}</strong>
+                      <strong class="rv-line-total">{{
+                        lineTotal(item) | currency: currencyCode() : 'symbol-narrow' : '1.2-2'
+                      }}</strong>
                     </div>
                   </div>
                   @if (printedLineDiffers(item)) {
                     <span class="rv-field-warn">
                       <i class="pi pi-exclamation-triangle"></i>
-                      בחשבונית מופיע סכום שורה של {{ item.lineTotal | currency: currencyCode() : 'symbol-narrow' : '1.2-2' }}
+                      בחשבונית מופיע סכום שורה של
+                      {{ item.lineTotal | currency: currencyCode() : 'symbol-narrow' : '1.2-2' }}
                     </span>
                   }
                 </div>
@@ -225,11 +291,13 @@
                     appendTo="body"
                     [class.ng-invalid]="!item.categoryId"
                   />
-                  <button type="button"
-                          class="rv-icon-btn"
-                          (click)="openCategoryModal(item.key)"
-                          title="קטגוריה חדשה"
-                          aria-label="קטגוריה חדשה">
+                  <button
+                    type="button"
+                    class="rv-icon-btn"
+                    (click)="openCategoryModal(item.key)"
+                    title="קטגוריה חדשה"
+                    aria-label="קטגוריה חדשה"
+                  >
                     <i class="pi pi-plus"></i>
                   </button>
                 </div>
@@ -252,7 +320,9 @@
               <div class="rv-total-row">
                 <dt>
                   בחשבונית: לפני מע״מ
-                  @if (matchesSubtotal()) { <i class="pi pi-check rv-ok" title="תואם לסכום השורות"></i> }
+                  @if (matchesSubtotal()) {
+                    <i class="pi pi-check rv-ok" title="תואם לסכום השורות"></i>
+                  }
                 </dt>
                 <dd>{{ d.subtotal | currency: currencyCode() : 'symbol-narrow' : '1.2-2' }}</dd>
               </div>
@@ -267,7 +337,9 @@
               <div class="rv-total-row">
                 <dt>
                   בחשבונית: סה״כ לתשלום
-                  @if (matchesTotal()) { <i class="pi pi-check rv-ok" title="תואם לסכום השורות"></i> }
+                  @if (matchesTotal()) {
+                    <i class="pi pi-check rv-ok" title="תואם לסכום השורות"></i>
+                  }
                 </dt>
                 <dd>{{ d.total | currency: currencyCode() : 'symbol-narrow' : '1.2-2' }}</dd>
               </div>
@@ -276,11 +348,18 @@
           @if (itemsTotalDiffers()) {
             <span class="rv-field-warn">
               <i class="pi pi-exclamation-triangle"></i>
-              סכום השורות {{ totalDifference() < 0 ? 'נמוך' : 'גבוה' }} מ{{ totalReferenceLabel() }} בחשבונית ב-{{ totalDifferenceAbs() | currency: currencyCode() : 'symbol-narrow' : '1.2-2' }}. בדוק כמויות ומחירים.
+              סכום השורות {{ totalDifference() < 0 ? 'נמוך' : 'גבוה' }} מ{{
+                totalReferenceLabel()
+              }}
+              בחשבונית ב-{{
+                totalDifferenceAbs() | currency: currencyCode() : 'symbol-narrow' : '1.2-2'
+              }}. בדוק כמויות ומחירים.
             </span>
           }
           @for (warning of w.totals; track $index) {
-            <span class="rv-field-warn"><i class="pi pi-exclamation-triangle"></i>{{ warning }}</span>
+            <span class="rv-field-warn"
+              ><i class="pi pi-exclamation-triangle"></i>{{ warning }}</span
+            >
           }
         </div>
 
@@ -298,7 +377,6 @@
           </div>
         }
       </section>
-
     </div>
   }
 </div>
@@ -317,27 +395,38 @@
   (cancelled)="closeCategoryModal()"
 />
 
+<!-- Esc is off: PrimeNG's Esc close doesn't repaint in this zoneless app, so it used to land later, even mid-request. -->
 <p-dialog
   [visible]="showRejectConfirm()"
   (onHide)="cancelReject()"
   [modal]="true"
   [draggable]="false"
   [resizable]="false"
+  [closeOnEscape]="false"
   [closable]="!isRejecting()"
   [style]="{ width: 'min(400px, calc(100vw - 32px))' }"
   header="דחיית מסמך"
   dir="rtl"
 >
-  <p class="rv-confirm-text">
-    לדחות את המסמך? הוא לא יישמר כחשבונית ויוסר מרשימת הממתינים לאישור.
-  </p>
+  <p class="rv-confirm-text">לדחות את המסמך? הוא לא יישמר כחשבונית ויוסר מרשימת הממתינים לאישור.</p>
 
   <ng-template pTemplate="footer">
     <div class="wf-modal-actions" dir="rtl">
-      <p-button label="דחה" icon="pi pi-ban" severity="danger"
-                [loading]="isRejecting()" (click)="confirmReject()" />
-      <p-button label="ביטול" icon="pi pi-times" severity="secondary" styleClass="p-button-outlined"
-                [disabled]="isRejecting()" (click)="cancelReject()" />
+      <p-button
+        label="דחה"
+        icon="pi pi-ban"
+        severity="danger"
+        [loading]="isRejecting()"
+        (click)="confirmReject()"
+      />
+      <p-button
+        label="ביטול"
+        icon="pi pi-times"
+        severity="secondary"
+        styleClass="p-button-outlined"
+        [disabled]="isRejecting()"
+        (click)="cancelReject()"
+      />
     </div>
   </ng-template>
 </p-dialog>
