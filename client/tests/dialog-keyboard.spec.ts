@@ -195,3 +195,75 @@ test('review reject: focus stays inside, Esc closes and returns focus, not while
   release();
   await expect(page).toHaveURL(/\/upload/);
 });
+
+test.describe('settings form modals', () => {
+  // The POST is answered with a 500 here, so nothing is created.
+  test.use({
+    allowedConsoleErrors: [/Failed to load resource: the server responded with a status of 500/],
+  });
+
+  const cases = [
+    {
+      tab: 'ספקים',
+      open: 'הוסף ספק',
+      title: 'הוספת ספק חדש',
+      save: 'שמור ספק',
+      api: /^\/api\/suppliers$/,
+      fill: async (dialog: Locator) => {
+        await dialog.getByRole('textbox').first().fill('ספק בדיקת מקלדת');
+        await dialog.getByPlaceholder('לדוגמה: 512345678').fill('512345678');
+      },
+      error: 'שמירת הספק נכשלה. בדוק את הנתונים ונסה שוב.',
+    },
+    {
+      tab: 'קטגוריות',
+      open: 'הוסף קטגוריה',
+      title: 'הוספת קטגוריה חדשה',
+      save: 'שמור קטגוריה',
+      api: /^\/api\/categories$/,
+      fill: async (dialog: Locator) => {
+        await dialog.getByPlaceholder('לדוגמה: מזון, תחבורה').fill('קטגוריית בדיקת מקלדת');
+      },
+      error: 'שמירת הקטגוריה נכשלה. נסה שוב.',
+    },
+  ];
+
+  for (const c of cases) {
+    test(`${c.title}: focus stays inside, Esc closes and returns focus, not while saving`, async ({
+      page,
+    }) => {
+      await loginAsSeedUser(page);
+      await page.goto('/settings');
+      await page.getByRole('button', { name: c.tab }).click();
+      const trigger = page.getByRole('button', { name: c.open });
+      const dialog = page.getByRole('dialog', { name: c.title });
+
+      await trigger.click();
+      await expect(dialog).toBeVisible();
+      await expect(dialog.getByRole('textbox').first()).toBeFocused();
+      await expectFocusTrapped(page, dialog);
+
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(trigger).toBeFocused();
+
+      const { release } = await holdRequests(page, 'POST', c.api, (route) =>
+        route.fulfill({ status: 500, json: { title: 'held by the test', status: 500 } }),
+      );
+      await trigger.click();
+      await c.fill(dialog);
+      await dialog.getByRole('button', { name: c.save }).click();
+      await expect(dialog.getByRole('button', { name: 'ביטול' })).toBeDisabled();
+      await expect(dialog.getByRole('button', { name: 'סגירה' })).toBeDisabled();
+      await expectEscapeIgnored(page, dialog);
+
+      release();
+      await expect(dialog.locator('.wf-modal-banner')).toHaveText(c.error);
+      expect(await isOpen(dialog)).toBe(true);
+      await expect.poll(() => hasFocus(dialog)).toBe(true);
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+      await expect(trigger).toBeFocused();
+    });
+  }
+});

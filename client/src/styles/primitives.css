@@ -119,6 +119,13 @@
   flex-wrap: wrap;
 }
 
+/* Narrow screens: the actions take the footer's full width. */
+@media (max-width: 480px) {
+  .wf-modal-actions {
+    width: 100%;
+  }
+}
+
 /* Tag chip — border only with a 5px tone dot */
 .wf-tag {
   display: inline-flex;
