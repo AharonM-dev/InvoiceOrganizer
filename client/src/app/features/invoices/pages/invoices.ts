@@ -13,7 +13,15 @@ import { DocumentViewer } from '../../../shared/components/document-viewer/docum
 @Component({
   selector: 'app-invoices-list',
   standalone: true,
-  imports: [DecimalPipe, RouterLink, TopBarComponent, DialogModule, DrawerModule, ButtonModule, DocumentViewer],
+  imports: [
+    DecimalPipe,
+    RouterLink,
+    TopBarComponent,
+    DialogModule,
+    DrawerModule,
+    ButtonModule,
+    DocumentViewer,
+  ],
   templateUrl: './invoices.html',
   styleUrl: './invoices.css',
 })

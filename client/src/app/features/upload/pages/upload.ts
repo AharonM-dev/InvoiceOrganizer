@@ -7,10 +7,7 @@ import { DialogModule } from 'primeng/dialog';
 import { ButtonModule } from 'primeng/button';
 import { FileUpload } from '../../../shared/components/file-upload/file-upload';
 import { UploadService } from '../data-access/upload.service';
-import {
-  OcrNotification,
-  OcrNotificationService,
-} from '../data-access/ocr-notification.service';
+import { OcrNotification, OcrNotificationService } from '../data-access/ocr-notification.service';
 import { TopBarComponent } from '../../../layout/top-bar/top-bar';
 import { DocumentService } from '../../../shared/data-access/documents/document.service';
 import { DocumentListItem } from '../../../shared/data-access/documents/document.model';
@@ -62,7 +59,11 @@ export class Upload implements OnInit, OnDestroy {
   readonly pendingLoading = signal(true);
   readonly pendingError = signal<string | null>(null);
   readonly panelDocs = computed(() => {
-    const shown = new Set(this.rows().map((r) => r.documentId).filter((id) => id != null));
+    const shown = new Set(
+      this.rows()
+        .map((r) => r.documentId)
+        .filter((id) => id != null),
+    );
     return this.pendingDocs().filter((d) => !shown.has(d.id));
   });
 
@@ -148,7 +149,12 @@ export class Upload implements OnInit, OnDestroy {
     const file = this.rows().find((r) => r.key === key)?.file;
     if (!file) return Promise.resolve();
 
-    this.patchRow(key, { status: 'uploading', progress: 0, message: undefined, failure: undefined });
+    this.patchRow(key, {
+      status: 'uploading',
+      progress: 0,
+      message: undefined,
+      failure: undefined,
+    });
 
     return new Promise<void>((resolve) => {
       this.uploadService.upload(file).subscribe({
@@ -253,7 +259,9 @@ export class Upload implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.setBusy(documentId, false);
-        this.actionError.set(parseHttpError(err, 'הניסיון החוזר נכשל. נסה שוב מאוחר יותר.').message);
+        this.actionError.set(
+          parseHttpError(err, 'הניסיון החוזר נכשל. נסה שוב מאוחר יותר.').message,
+        );
         this.loadPending();
       },
     });
