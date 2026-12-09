@@ -1,0 +1,45 @@
+/* Document-level base: html/body, box sizing, scrollbars and the body scroll lock. */
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--wf-bg);
+  color: var(--wf-text);
+  font-family: var(--wf-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: 'ss01', 'kern';
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* Scrollbar */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--wf-border) transparent;
+}
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background: var(--wf-border);
+  border-radius: 999px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--wf-surface-2);
+}
+
+/* Body scroll-lock helper used by the existing sidebar */
+body.sidebar-lock {
+  overflow: hidden;
+}

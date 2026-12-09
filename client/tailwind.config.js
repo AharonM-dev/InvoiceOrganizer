@@ -1,8 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 module.exports = {
-  content: [
-    "./src/**/*.{html,ts}",
-  ],
+  content: ['./src/**/*.{html,ts}'],
   theme: {
     extend: {
       colors: {
@@ -13,7 +11,6 @@ module.exports = {
         'wf-text': 'var(--wf-text)',
         'text-sec': 'var(--wf-text-secondary)',
         muted: 'var(--wf-text-muted)',
-        bar: 'var(--wf-bar)',
         accent: 'var(--wf-accent)',
         'accent-on': 'var(--wf-accent-on)',
         'accent-dim': 'var(--wf-accent-dim)',
@@ -39,4 +36,4 @@ module.exports = {
     },
   },
   plugins: [],
-}
+};
