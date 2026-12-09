@@ -8,23 +8,27 @@
 </app-top-bar>
 
 <div class="wf-page inv">
-
   @if (errorMessage(); as message) {
-  <div class="inv-error" role="alert">
-    <i class="pi pi-exclamation-circle"></i>
-    <span class="inv-error-text">{{ message }}</span>
-    <button type="button" class="inv-error-close" (click)="dismissError()" aria-label="סגור">
-      <i class="pi pi-times"></i>
-    </button>
-  </div>
+    <div class="inv-error" role="alert">
+      <i class="pi pi-exclamation-circle"></i>
+      <span class="inv-error-text">{{ message }}</span>
+      <button type="button" class="inv-error-close" (click)="dismissError()" aria-label="סגור">
+        <i class="pi pi-times"></i>
+      </button>
+    </div>
   }
 
   <!-- Search bar -->
   <div class="inv-filterbar">
     <div class="inv-search">
       <i class="pi pi-search"></i>
-      <input type="text" placeholder="חיפוש לפי ספק או מספר חשבונית" class="inv-search-input" [value]="search()"
-        (input)="onSearchChange($any($event.target).value)" />
+      <input
+        type="text"
+        placeholder="חיפוש לפי ספק או מספר חשבונית"
+        class="inv-search-input"
+        [value]="search()"
+        (input)="onSearchChange($any($event.target).value)"
+      />
     </div>
   </div>
 
@@ -41,34 +45,45 @@
         </tr>
       </thead>
       <tbody>
-        @for(inv of filteredInvoices(); track inv.id){
-        <tr class="inv-row">
-          <td class="wf-num inv-cell-id">#{{ inv.invoiceNumber }}</td>
-          <td class="inv-cell-vendor">
-            <span class="inv-avatar">{{ (inv.vendor || '?').charAt(0) }}</span>
-            <span>{{ inv.vendor || '—' }}</span>
-          </td>
-          <td class="wf-num">{{ inv.date }}</td>
-          <td class="wf-num inv-cell-amount">
-            {{ inv.amount | number : '1.2-2' }}
-          </td>
-          <td class="inv-cell-actions">
-            @if (inv.hasFile) {
-            <button class="inv-action" type="button" (click)="openFile(inv)"
-              aria-label="צפה בקובץ" title="צפה בקובץ">
-              <i class="pi pi-eye"></i>
-            </button>
-            }
-            <button class="inv-action" type="button" (click)="requestDelete(inv)" aria-label="מחיקה" title="מחיקה">
-              <i class="pi pi-trash"></i>
-            </button>
-          </td>
-        </tr>
+        @for (inv of filteredInvoices(); track inv.id) {
+          <tr class="inv-row">
+            <td class="wf-num inv-cell-id">#{{ inv.invoiceNumber }}</td>
+            <td class="inv-cell-vendor">
+              <span class="inv-avatar">{{ (inv.vendor || '?').charAt(0) }}</span>
+              <span>{{ inv.vendor || '—' }}</span>
+            </td>
+            <td class="wf-num">{{ inv.date }}</td>
+            <td class="wf-num inv-cell-amount">
+              {{ inv.amount | number: '1.2-2' }}
+            </td>
+            <td class="inv-cell-actions">
+              @if (inv.hasFile) {
+                <button
+                  class="inv-action"
+                  type="button"
+                  (click)="openFile(inv)"
+                  aria-label="צפה בקובץ"
+                  title="צפה בקובץ"
+                >
+                  <i class="pi pi-eye"></i>
+                </button>
+              }
+              <button
+                class="inv-action"
+                type="button"
+                (click)="requestDelete(inv)"
+                aria-label="מחיקה"
+                title="מחיקה"
+              >
+                <i class="pi pi-trash"></i>
+              </button>
+            </td>
+          </tr>
         }
-        @if(filteredInvoices().length === 0){
-        <tr>
-          <td class="inv-empty" colspan="5">אין חשבוניות תואמות לחיפוש.</td>
-        </tr>
+        @if (filteredInvoices().length === 0) {
+          <tr>
+            <td class="inv-empty" colspan="5">אין חשבוניות תואמות לחיפוש.</td>
+          </tr>
         }
       </tbody>
     </table>
@@ -79,7 +94,6 @@
       מציג {{ filteredInvoices().length }} מתוך {{ totalCount() }} חשבוניות
     </span>
   </div>
-
 </div>
 
 <p-dialog
@@ -94,10 +108,10 @@
   dir="rtl"
 >
   @if (pendingDelete(); as inv) {
-  <p class="inv-confirm-text">
-    למחוק את חשבונית <span class="wf-num">#{{ inv.invoiceNumber }}</span>
-    של {{ inv.vendor || 'ספק לא ידוע' }}? לא ניתן לבטל פעולה זו.
-  </p>
+    <p class="inv-confirm-text">
+      למחוק את חשבונית <span class="wf-num">#{{ inv.invoiceNumber }}</span> של
+      {{ inv.vendor || 'ספק לא ידוע' }}? לא ניתן לבטל פעולה זו.
+    </p>
   }
 
   <ng-template pTemplate="footer">
@@ -135,13 +149,13 @@
 >
   <ng-template #header>
     @if (viewingInvoice(); as inv) {
-    <div class="inv-drawer-title">
-      <span class="inv-drawer-name">{{ inv.vendor || 'ספק לא ידוע' }}</span>
-      <span class="wf-mono">חשבונית #{{ inv.invoiceNumber }} · {{ inv.date }}</span>
-    </div>
+      <div class="inv-drawer-title">
+        <span class="inv-drawer-name">{{ inv.vendor || 'ספק לא ידוע' }}</span>
+        <span class="wf-mono">חשבונית #{{ inv.invoiceNumber }} · {{ inv.date }}</span>
+      </div>
     }
   </ng-template>
   @if (viewingInvoice(); as inv) {
-  <app-document-viewer class="inv-drawer-viewer" [invoiceId]="inv.id" label="הקובץ המקורי" />
+    <app-document-viewer class="inv-drawer-viewer" [invoiceId]="inv.id" label="הקובץ המקורי" />
   }
 </p-drawer>

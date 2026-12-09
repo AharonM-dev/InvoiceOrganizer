@@ -1,7 +1,6 @@
 <app-top-bar breadcrumb="העלאה" title="העלאת חשבוניות"></app-top-bar>
 
 <div class="wf-page up">
-
   <!-- Dropzone -->
   <app-file-upload
     (filesSelected)="onFilesSelected($event)"
@@ -15,7 +14,12 @@
         <div class="up-error">
           <i class="pi pi-exclamation-circle"></i>
           <span class="up-error-text">{{ err }}</span>
-          <button type="button" class="up-error-close" (click)="dismissError($index)" aria-label="סגור">
+          <button
+            type="button"
+            class="up-error-close"
+            (click)="dismissError($index)"
+            aria-label="סגור"
+          >
             <i class="pi pi-times"></i>
           </button>
         </div>
@@ -36,7 +40,11 @@
         <span>מעלה…</span>
       } @else {
         <i class="pi pi-cloud-upload"></i>
-        <span>{{ files().length > 0 ? 'העלה ' + files().length + (files().length === 1 ? ' קובץ' : ' קבצים') : 'העלה' }}</span>
+        <span>{{
+          files().length > 0
+            ? 'העלה ' + files().length + (files().length === 1 ? ' קובץ' : ' קבצים')
+            : 'העלה'
+        }}</span>
       }
     </button>
   </div>
@@ -45,7 +53,12 @@
     <div class="up-error" role="alert">
       <i class="pi pi-exclamation-circle"></i>
       <span class="up-error-text">{{ message }}</span>
-      <button type="button" class="up-error-close" (click)="actionError.set(null)" aria-label="סגור">
+      <button
+        type="button"
+        class="up-error-close"
+        (click)="actionError.set(null)"
+        aria-label="סגור"
+      >
         <i class="pi pi-times"></i>
       </button>
     </div>
@@ -61,8 +74,11 @@
       <div class="wf-surface up-status-list">
         @for (item of rows(); track item.key; let last = $last) {
           <div class="up-status-row" [class.is-last]="last">
-            <div class="up-status-glyph" [class.is-pdf]="item.fileIconColor === 'fu-icon-pdf'"
-                                         [class.is-image]="item.fileIconColor === 'fu-icon-image'">
+            <div
+              class="up-status-glyph"
+              [class.is-pdf]="item.fileIconColor === 'fu-icon-pdf'"
+              [class.is-image]="item.fileIconColor === 'fu-icon-image'"
+            >
               <i class="pi" [ngClass]="item.fileIcon"></i>
             </div>
 
@@ -71,10 +87,18 @@
                 <span class="up-status-name" [title]="rowName(item)">{{ rowName(item) }}</span>
                 <span class="wf-tag" [ngClass]="getStatusClasses(item.status)">
                   @switch (item.status) {
-                    @case ('processing') { <i class="pi pi-spin pi-spinner up-tag-icon"></i> }
-                    @case ('uploading') { <i class="pi pi-spin pi-spinner up-tag-icon"></i> }
-                    @case ('error') { <i class="pi pi-times up-tag-icon"></i> }
-                    @case ('PendingValidation') { <i class="pi pi-clock up-tag-icon"></i> }
+                    @case ('processing') {
+                      <i class="pi pi-spin pi-spinner up-tag-icon"></i>
+                    }
+                    @case ('uploading') {
+                      <i class="pi pi-spin pi-spinner up-tag-icon"></i>
+                    }
+                    @case ('error') {
+                      <i class="pi pi-times up-tag-icon"></i>
+                    }
+                    @case ('PendingValidation') {
+                      <i class="pi pi-clock up-tag-icon"></i>
+                    }
                   }
                   <span>{{ getStatusLabel(item.status) }}</span>
                 </span>
@@ -82,13 +106,19 @@
 
               <div class="up-progress">
                 <div class="up-progress-bar">
-                  <div class="up-progress-fill"
-                       [class.is-error]="item.status === 'error'"
-                       [style.width.%]="rowProgress(item)"></div>
+                  <div
+                    class="up-progress-fill"
+                    [class.is-error]="item.status === 'error'"
+                    [style.width.%]="rowProgress(item)"
+                  ></div>
                 </div>
                 <div class="up-progress-meta">
-                  <span class="up-progress-msg" [class.is-error]="item.status === 'error'"
-                        [title]="rowMessage(item)">{{ rowMessage(item) }}</span>
+                  <span
+                    class="up-progress-msg"
+                    [class.is-error]="item.status === 'error'"
+                    [title]="rowMessage(item)"
+                    >{{ rowMessage(item) }}</span
+                  >
                   @if (item.status === 'uploading') {
                     <span class="wf-mono">{{ item.progress }}%</span>
                   }
@@ -98,15 +128,24 @@
 
             <div class="up-status-actions">
               @if (item.status === 'PendingValidation' && item.documentId) {
-                <button type="button" class="wf-btn wf-btn-primary" (click)="openReview(item.documentId)">
+                <button
+                  type="button"
+                  class="wf-btn wf-btn-primary"
+                  (click)="openReview(item.documentId)"
+                >
                   <i class="pi pi-search"></i>
                   <span>פתח לסקירה</span>
                 </button>
               }
-              @if (item.status === 'error' && (item.failure === 'upload' ? item.file : item.documentId)) {
-                <button type="button" class="wf-btn wf-btn-ghost"
-                        [disabled]="isBusy(item.documentId) || isUploading()"
-                        (click)="retryRow(item)">
+              @if (
+                item.status === 'error' && (item.failure === 'upload' ? item.file : item.documentId)
+              ) {
+                <button
+                  type="button"
+                  class="wf-btn wf-btn-ghost"
+                  [disabled]="isBusy(item.documentId) || isUploading()"
+                  (click)="retryRow(item)"
+                >
                   <i class="pi pi-refresh"></i>
                   <span>נסה שוב</span>
                 </button>
@@ -147,8 +186,11 @@
       } @else {
         @for (doc of panelDocs(); track doc.id; let last = $last) {
           <div class="up-status-row" [class.is-last]="last">
-            <div class="up-status-glyph" [class.is-pdf]="doc.fileType === 'pdf'"
-                                         [class.is-image]="doc.fileType && doc.fileType !== 'pdf'">
+            <div
+              class="up-status-glyph"
+              [class.is-pdf]="doc.fileType === 'pdf'"
+              [class.is-image]="doc.fileType && doc.fileType !== 'pdf'"
+            >
               <i class="pi" [ngClass]="docIcon(doc.fileType)"></i>
             </div>
 
@@ -156,7 +198,9 @@
               <div class="up-status-row-head">
                 <span class="up-status-name">
                   מסמך #{{ doc.id }}
-                  <span class="up-doc-date wf-num">· הועלה {{ doc.uploadedAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+                  <span class="up-doc-date wf-num"
+                    >· הועלה {{ doc.uploadedAt | date: 'dd/MM/yyyy HH:mm' }}</span
+                  >
                 </span>
                 @if (doc.status === 'Failed') {
                   <span class="wf-tag wf-tag-danger"><span>נכשל</span></span>
@@ -176,14 +220,25 @@
                   <span>סקירה</span>
                 </button>
               } @else {
-                <button type="button" class="wf-btn wf-btn-ghost" [disabled]="isBusy(doc.id)"
-                        (click)="retryDocument(doc.id)">
-                  <i class="pi" [ngClass]="isBusy(doc.id) ? 'pi-spin pi-spinner' : 'pi-refresh'"></i>
+                <button
+                  type="button"
+                  class="wf-btn wf-btn-ghost"
+                  [disabled]="isBusy(doc.id)"
+                  (click)="retryDocument(doc.id)"
+                >
+                  <i
+                    class="pi"
+                    [ngClass]="isBusy(doc.id) ? 'pi-spin pi-spinner' : 'pi-refresh'"
+                  ></i>
                   <span>נסה שוב</span>
                 </button>
               }
-              <button type="button" class="wf-btn wf-btn-danger" [disabled]="isBusy(doc.id)"
-                      (click)="requestReject(doc.id)">
+              <button
+                type="button"
+                class="wf-btn wf-btn-danger"
+                [disabled]="isBusy(doc.id)"
+                (click)="requestReject(doc.id)"
+              >
                 <i class="pi pi-ban"></i>
                 <span>דחה</span>
               </button>
@@ -193,7 +248,6 @@
       }
     </div>
   </section>
-
 </div>
 
 <p-dialog
@@ -207,7 +261,8 @@
   dir="rtl"
 >
   <p class="up-confirm-text">
-    לדחות את מסמך <span class="wf-num">#{{ pendingReject() }}</span>? הוא יוסר מרשימת הממתינים ולא יישמר כחשבונית.
+    לדחות את מסמך <span class="wf-num">#{{ pendingReject() }}</span
+    >? הוא יוסר מרשימת הממתינים ולא יישמר כחשבונית.
   </p>
 
   <ng-template pTemplate="footer">

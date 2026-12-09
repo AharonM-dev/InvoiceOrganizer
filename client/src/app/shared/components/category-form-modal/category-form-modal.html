@@ -9,12 +9,9 @@
   dir="rtl"
 >
   <form [formGroup]="form" (ngSubmit)="save()" class="wf-modal-form" dir="rtl">
-
     <!-- שם קטגוריה -->
     <div class="wf-modal-field">
-      <label class="wf-mono">
-        שם קטגוריה <span class="wf-modal-required">*</span>
-      </label>
+      <label class="wf-mono"> שם קטגוריה <span class="wf-modal-required">*</span> </label>
       <input
         pInputText
         type="text"
@@ -31,7 +28,6 @@
     <p *ngIf="errorMessage()" class="wf-modal-banner">
       {{ errorMessage() }}
     </p>
-
   </form>
 
   <!-- Footer -->
