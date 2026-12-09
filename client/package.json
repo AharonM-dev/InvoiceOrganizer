@@ -16,7 +16,8 @@
     "test:visual": "playwright test --project=visual",
     "test:visual:docker": "node tests/visual/docker.mjs",
     "test:visual:update": "node tests/visual/docker.mjs --update-snapshots",
-    "test:visual:capture": "playwright test --project=capture"
+    "test:visual:capture": "playwright test --project=capture",
+    "test:a11y": "playwright test --project=a11y"
   },
   "prettier": {
     "printWidth": 100,
@@ -54,6 +55,7 @@
     "@angular/build": "^21.1.0",
     "@angular/cli": "^21.1.0",
     "@angular/compiler-cli": "^21.1.0",
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/js": "^10.0.1",
     "@fontsource/heebo": "^5.3.1",
     "@fontsource/jetbrains-mono": "^5.3.1",
