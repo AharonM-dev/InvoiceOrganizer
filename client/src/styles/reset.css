@@ -1,0 +1,177 @@
+/* Document reset: the parts of Tailwind 3.4 Preflight this app relies on (decision D3).
+   Rules, selectors, values and their order are Preflight's own, so dropping Tailwind changes no
+   computed style.
+   Left out:
+   - rules for elements the app never renders: hr, abbr, code/kbd/samp/pre, small, sub/sup,
+     progress, summary, search inputs, textarea resizing, [hidden], and the
+     file-picker button (the one file input is display: none);
+   - declarations base.css overrides or that equal the initial value: html font-family,
+     font-feature-settings and font-variation-settings, and the body rule;
+   - Tailwind's --tw-* variables and its utility classes (none is used).
+   Add a rule back when its element arrives. */
+
+/* No border unless a width is set, and then solid. */
+*,
+::before,
+::after {
+  box-sizing: border-box;
+  border-width: 0;
+  border-style: solid;
+  /* stylelint-disable-next-line declaration-property-value-disallowed-list -- Preflight's gray-200, no element shows it */
+  border-color: #e5e7eb;
+}
+
+html,
+:host {
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+  -moz-tab-size: 4;
+  tab-size: 4;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Text elements take their look from the component, not the browser. */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+a {
+  color: inherit;
+  text-decoration: inherit;
+}
+
+b,
+strong {
+  font-weight: bolder;
+}
+
+table {
+  text-indent: 0;
+  border-color: inherit;
+  border-collapse: collapse;
+}
+
+/* Form controls inherit the page's text styles and start without spacing or chrome. */
+button,
+input,
+optgroup,
+select,
+textarea {
+  font-family: inherit;
+  font-feature-settings: inherit;
+  font-variation-settings: inherit;
+  font-size: 100%;
+  font-weight: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  margin: 0;
+  padding: 0;
+}
+
+button,
+select {
+  text-transform: none;
+}
+
+button,
+input:where([type='button']),
+input:where([type='reset']),
+input:where([type='submit']) {
+  -webkit-appearance: button;
+  background-color: transparent;
+  background-image: none;
+}
+
+:-moz-focusring {
+  outline: auto;
+}
+
+:-moz-ui-invalid {
+  box-shadow: none;
+}
+
+::-webkit-inner-spin-button,
+::-webkit-outer-spin-button {
+  height: auto;
+}
+
+/* No default spacing on block text and lists. */
+blockquote,
+dl,
+dd,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+hr,
+figure,
+p,
+pre {
+  margin: 0;
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+}
+
+legend {
+  padding: 0;
+}
+
+ol,
+ul,
+menu {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Native <dialog> (D4c). */
+dialog {
+  padding: 0;
+}
+
+input::placeholder,
+textarea::placeholder {
+  opacity: 1;
+  /* stylelint-disable-next-line declaration-property-value-disallowed-list -- Preflight's gray-400, the review form's placeholders use it */
+  color: #9ca3af;
+}
+
+button,
+[role='button'] {
+  cursor: pointer;
+}
+
+:disabled {
+  cursor: default;
+}
+
+/* Media is block-level and never wider than its container. */
+img,
+svg,
+video,
+canvas,
+audio,
+iframe,
+embed,
+object {
+  display: block;
+  vertical-align: middle;
+}
+
+img,
+video {
+  max-width: 100%;
+  height: auto;
+}

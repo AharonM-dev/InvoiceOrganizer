@@ -97,7 +97,7 @@ Document statuses: `Pending` → `PendingValidation` → `Saved`, or `Failed` (�
 
 | Area | Technologies |
 |---|---|
-| Client | Angular 21 (standalone components, signals, zoneless change detection), PrimeNG, Tailwind CSS, Chart.js, ExcelJS, `@microsoft/signalr` |
+| Client | Angular 21 (standalone components, signals, zoneless change detection), PrimeNG, Chart.js, ExcelJS, `@microsoft/signalr` |
 | API | ASP.NET Core 9 Web API, SignalR, `BackgroundService` + `System.Threading.Channels`, Swagger (Development only) |
 | Data | EF Core 9 with SQLite, code-first migrations |
 | Auth | JWT bearer tokens (HMAC-SHA512), passwords hashed with ASP.NET Core Identity's `PasswordHasher`, per-user data isolation (another user's data returns 404) |
