@@ -28,8 +28,6 @@ const PRIMENG_TEMPORARY = [
   'drawer', // PR 4.5 (wf-dialog variant="sheet")
   'button', // PR 4.4 (button.wf-btn)
   'inputtext', // PR 4.7 (.wf-input)
-  'table', // PR 4.6 (<table class="wf-table">)
-  'avatar', // PR 4.6 (<span>)
 ];
 
 // `@primeuix/themes` and `@primeng/themes` are separate packages and stay allowed (not matched here).
