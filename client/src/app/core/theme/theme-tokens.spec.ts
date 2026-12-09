@@ -1,4 +1,4 @@
-import { cssVar, cssVarWithAlpha } from './theme-tokens';
+import { cssVar, withAlpha } from './theme-tokens';
 
 describe('theme tokens', () => {
   const root = document.documentElement;
@@ -27,37 +27,25 @@ describe('theme tokens', () => {
     });
   });
 
-  describe('cssVarWithAlpha', () => {
+  describe('withAlpha', () => {
     it('turns a #rrggbb value into rgba() with the given alpha', () => {
-      root.style.setProperty(VAR, '#10a0ff');
-
-      expect(cssVarWithAlpha(VAR, 0.25)).toBe('rgba(16, 160, 255, 0.25)');
+      expect(withAlpha('#10a0ff', 0.25)).toBe('rgba(16, 160, 255, 0.25)');
     });
 
     it('expands #rgb shorthand', () => {
-      root.style.setProperty(VAR, '#f0a');
-
-      expect(cssVarWithAlpha(VAR, 1)).toBe('rgba(255, 0, 170, 1)');
-    });
-
-    it('applies the alpha to a hex fallback when the property is not defined', () => {
-      expect(cssVarWithAlpha('--wf-not-defined', 0.5, '#000000')).toBe('rgba(0, 0, 0, 0.5)');
+      expect(withAlpha('#f0a', 1)).toBe('rgba(255, 0, 170, 1)');
     });
 
     it('returns a non-hex value unchanged', () => {
-      root.style.setProperty(VAR, 'rgb(1, 2, 3)');
-
-      expect(cssVarWithAlpha(VAR, 0.5)).toBe('rgb(1, 2, 3)');
+      expect(withAlpha('rgb(1, 2, 3)', 0.5)).toBe('rgb(1, 2, 3)');
     });
 
     it('returns a hex value of another length (e.g. #rrggbbaa) unchanged', () => {
-      root.style.setProperty(VAR, '#11223344');
-
-      expect(cssVarWithAlpha(VAR, 0.5)).toBe('#11223344');
+      expect(withAlpha('#11223344', 0.5)).toBe('#11223344');
     });
 
-    it('returns an empty string when neither the property nor a fallback exists', () => {
-      expect(cssVarWithAlpha('--wf-not-defined', 0.5)).toBe('');
+    it('returns an empty string unchanged', () => {
+      expect(withAlpha('', 0.5)).toBe('');
     });
   });
 });

@@ -19,7 +19,7 @@ const angular = require('angular-eslint');
 const PRIMENG_PERMANENT = ['select', 'datepicker', 'toast', 'api', 'config'];
 
 /**
- * TEMPORARY: allowed only until each is migrated to native markup (plan stage 4 and PR 2.5).
+ * TEMPORARY: allowed only until each is migrated to native markup (plan stage 4).
  * Every migration PR deletes its entry from this list in the same PR, so the lint stops a
  * migrated module from coming back.
  */
@@ -30,7 +30,6 @@ const PRIMENG_TEMPORARY = [
   'inputtext', // PR 4.7 (.wf-input)
   'table', // PR 4.6 (<table class="wf-table">)
   'avatar', // PR 4.6 (<span>)
-  'chart', // PR 2.5 (app-chart over Chart.js)
 ];
 
 /**
