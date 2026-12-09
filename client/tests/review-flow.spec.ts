@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { expect, test } from './support/test';
 import { scenarioPng } from './support/png';
 import { loginAsSeedUser } from './support/seed-user';
 

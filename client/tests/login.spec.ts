@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { expect, test } from './support/test';
 import { loginAsSeedUser } from './support/seed-user';
 
 test('the dev seed user can log in', async ({ page }) => {

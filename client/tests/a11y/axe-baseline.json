@@ -1,0 +1,552 @@
+[
+  {
+    "page": "home",
+    "theme": "dark",
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "nodes": [
+          ".home-nav-link",
+          ".home-hero-copy > .wf-mono",
+          ".home-hero-sub",
+          ".home-features-eyebrow",
+          ".home-features-sub",
+          "article:nth-child(1) > .home-feature-p",
+          "article:nth-child(2) > .home-feature-p",
+          "article:nth-child(3) > .home-feature-p",
+          ".home-footer-tag",
+          ".home-footer-bottom"
+        ]
+      }
+    ]
+  },
+  {
+    "page": "home",
+    "theme": "light",
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "nodes": [
+          ".home-nav-link",
+          ".home-hero-copy > .wf-mono",
+          ".home-hero-title-accent",
+          ".home-hero-sub",
+          ".home-features-eyebrow",
+          ".home-features-sub",
+          "article:nth-child(1) > .home-feature-p",
+          "article:nth-child(2) > .home-feature-p",
+          "article:nth-child(3) > .home-feature-p",
+          ".home-footer-tag",
+          ".home-footer-bottom"
+        ]
+      }
+    ]
+  },
+  {
+    "page": "login",
+    "theme": "dark",
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "nodes": [
+          ".auth-heading > .wf-mono",
+          ".auth-heading > p",
+          "label[for=\"login-email\"]",
+          "label[for=\"login-password\"]",
+          ".auth-foot",
+          ".auth-visual-head > .wf-mono",
+          "li:nth-child(1) > div > .auth-point-p",
+          "li:nth-child(2) > div > .auth-point-p",
+          "li:nth-child(3) > div > .auth-point-p"
+        ]
+      },
+      {
+        "id": "link-in-text-block",
+        "impact": "serious",
+        "help": "Links must be distinguishable without relying on color",
+        "nodes": ["a"]
+      }
+    ]
+  },
+  {
+    "page": "login",
+    "theme": "light",
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "nodes": [
+          ".auth-heading > .wf-mono",
+          ".auth-heading > p",
+          "label[for=\"login-email\"]",
+          "label[for=\"login-password\"]",
+          ".auth-foot",
+          "a",
+          ".auth-visual-head > .wf-mono",
+          "li:nth-child(1) > div > .auth-point-p",
+          "li:nth-child(2) > div > .auth-point-p",
+          "li:nth-child(3) > div > .auth-point-p"
+        ]
+      },
+      {
+        "id": "link-in-text-block",
+        "impact": "serious",
+        "help": "Links must be distinguishable without relying on color",
+        "nodes": ["a"]
+      }
+    ]
+  },
+  {
+    "page": "register",
+    "theme": "dark",
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "nodes": [
+          ".auth-heading > .wf-mono",
+          ".auth-heading > p",
+          "label[for=\"reg-username\"]",
+          "label[for=\"reg-email\"]",
+          "label[for=\"reg-password\"]",
+          ".auth-field-hint",
+          ".auth-foot",
+          ".auth-visual-head > .wf-mono",
+          "li:nth-child(1) > div > .auth-point-p",
+          "li:nth-child(2) > div > .auth-point-p",
+          "li:nth-child(3) > div > .auth-point-p"
+        ]
+      },
+      {
+        "id": "link-in-text-block",
+        "impact": "serious",
+        "help": "Links must be distinguishable without relying on color",
+        "nodes": ["a"]
+      }
+    ]
+  },
+  {
+    "page": "register",
+    "theme": "light",
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "nodes": [
+          ".auth-heading > .wf-mono",
+          ".auth-heading > p",
+          "label[for=\"reg-username\"]",
+          "label[for=\"reg-email\"]",
+          "label[for=\"reg-password\"]",
+          ".auth-field-hint",
+          ".auth-foot",
+          "a",
+          ".auth-visual-head > .wf-mono",
+          "li:nth-child(1) > div > .auth-point-p",
+          "li:nth-child(2) > div > .auth-point-p",
+          "li:nth-child(3) > div > .auth-point-p"
+        ]
+      },
+      {
+        "id": "link-in-text-block",
+        "impact": "serious",
+        "help": "Links must be distinguishable without relying on color",
+        "nodes": ["a"]
+      }
+    ]
+  },
+  {
+    "page": "dashboard",
+    "theme": "dark",
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "nodes": [
+          ".wf-side-section-label",
+          ".wf-side-user-email",
+          ".wf-mono[_ngcontent-ng-c2982565824=\"\"]",
+          ".dash-kpi.wf-surface:nth-child(1) > .wf-mono",
+          ".dash-budget > .wf-tag",
+          ".dash-kpi-sub",
+          ".dash-kpi.wf-surface:nth-child(2) > .wf-mono",
+          ".dash-kpi.wf-surface:nth-child(2) > .wf-tag",
+          ".dash-kpi.wf-surface:nth-child(3) > .wf-mono",
+          ".dash-kpi.wf-surface:nth-child(3) > .wf-tag",
+          ".dash-kpi.wf-surface:nth-child(4) > .wf-mono",
+          "div > p",
+          ".dash-card-link",
+          "header > p",
+          ".dash-table-link",
+          "th:nth-child(1)",
+          "th:nth-child(2)",
+          "th:nth-child(3)"
+        ]
+      },
+      {
+        "id": "role-img-alt",
+        "impact": "serious",
+        "help": "[role=\"img\"] and [role=\"image\"] elements must have alternative text",
+        "nodes": ["canvas[height=\"240\"]", "canvas[height=\"180\"]"]
+      }
+    ]
+  },
+  {
+    "page": "dashboard",
+    "theme": "light",
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "nodes": [
+          ".wf-side-section-label",
+          ".wf-side-user-email",
+          ".wf-mono[_ngcontent-ng-c2982565824=\"\"]",
+          ".dash-kpi.wf-surface:nth-child(1) > .wf-mono",
+          ".dash-budget > .wf-tag",
+          ".dash-kpi-sub",
+          ".dash-kpi.wf-surface:nth-child(2) > .wf-mono",
+          ".dash-kpi.wf-surface:nth-child(2) > .wf-tag",
+          ".dash-kpi.wf-surface:nth-child(3) > .wf-mono",
+          ".dash-kpi.wf-surface:nth-child(3) > .wf-tag",
+          ".dash-kpi.wf-surface:nth-child(4) > .wf-mono",
+          ".wf-tag-accent",
+          "div > p",
+          ".dash-card-link",
+          "header > p",
+          ".dash-table-link",
+          "th:nth-child(1)",
+          "th:nth-child(2)",
+          "th:nth-child(3)"
+        ]
+      },
+      {
+        "id": "role-img-alt",
+        "impact": "serious",
+        "help": "[role=\"img\"] and [role=\"image\"] elements must have alternative text",
+        "nodes": ["canvas[height=\"240\"]", "canvas[height=\"180\"]"]
+      }
+    ]
+  },
+  {
+    "page": "upload",
+    "theme": "dark",
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "nodes": [
+          ".wf-side-section-label",
+          ".wf-side-user-email",
+          ".wf-mono",
+          "p",
+          ".up-status-row:nth-child(1) > .up-status-body > .up-status-row-head > .up-status-name > .up-doc-date.wf-num",
+          ".is-last > .up-status-body > .up-status-row-head > .up-status-name > .up-doc-date.wf-num"
+        ]
+      }
+    ]
+  },
+  {
+    "page": "upload",
+    "theme": "light",
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "nodes": [
+          ".wf-side-section-label",
+          ".wf-side-user-email",
+          ".wf-mono",
+          "p",
+          ".fu-link",
+          ".up-status-row:nth-child(1) > .up-status-body > .up-status-row-head > .up-status-name > .up-doc-date.wf-num",
+          ".up-status-row:nth-child(1) > .up-status-body > .up-status-row-head > .wf-tag.wf-tag-warn > span",
+          ".is-last > .up-status-body > .up-status-row-head > .up-status-name > .up-doc-date.wf-num",
+          ".is-last > .up-status-body > .up-status-row-head > .wf-tag.wf-tag-warn > span"
+        ]
+      }
+    ]
+  },
+  {
+    "page": "review",
+    "theme": "dark",
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "nodes": [
+          ".wf-side-section-label",
+          ".wf-side-user-email",
+          ".wf-mono[_ngcontent-ng-c2982565824=\"\"]",
+          ".dv-label",
+          "p",
+          "label[for=\"rv-number\"]",
+          "label[for=\"rv-date\"]",
+          ".rv-section:nth-child(4) > .wf-mono",
+          ".rv-section-head > .wf-mono",
+          ".rv-item:nth-child(1) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(1) > span",
+          ".rv-item:nth-child(1) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(3) > span",
+          ".rv-item:nth-child(1) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(5) > span",
+          "span[pc18=\"\"]",
+          ".rv-item:nth-child(2) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(1) > span",
+          ".rv-item:nth-child(2) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(3) > span",
+          ".rv-item:nth-child(2) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(5) > span",
+          "span[pc21=\"\"]",
+          ".rv-item:nth-child(3) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(1) > span",
+          ".rv-item:nth-child(3) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(3) > span",
+          ".rv-item:nth-child(3) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(5) > span",
+          "span[pc24=\"\"]"
+        ]
+      },
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "help": "Elements must have their visible text as part of their accessible name",
+        "nodes": [".dv-zoom-value"]
+      },
+      {
+        "id": "scrollable-region-focusable",
+        "impact": "serious",
+        "help": "Scrollable region must have keyboard access",
+        "nodes": [".dv-image-scroll"]
+      }
+    ]
+  },
+  {
+    "page": "review",
+    "theme": "light",
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "nodes": [
+          ".wf-side-section-label",
+          ".wf-side-user-email",
+          ".wf-mono[_ngcontent-ng-c2982565824=\"\"]",
+          ".dv-label",
+          ".wf-tag",
+          "p",
+          "label[for=\"rv-number\"]",
+          "label[for=\"rv-date\"]",
+          ".rv-section:nth-child(4) > .wf-mono",
+          ".rv-hint",
+          ".rv-section-head > .wf-mono",
+          ".rv-item:nth-child(1) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(1) > span",
+          ".rv-item:nth-child(1) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(3) > span",
+          ".rv-item:nth-child(1) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(5) > span",
+          "span[pc18=\"\"]",
+          ".rv-item:nth-child(2) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(1) > span",
+          ".rv-item:nth-child(2) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(3) > span",
+          ".rv-item:nth-child(2) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(5) > span",
+          "span[pc21=\"\"]",
+          ".rv-item:nth-child(3) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(1) > span",
+          ".rv-item:nth-child(3) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(3) > span",
+          ".rv-item:nth-child(3) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(5) > span",
+          "span[pc24=\"\"]"
+        ]
+      },
+      {
+        "id": "label-content-name-mismatch",
+        "impact": "serious",
+        "help": "Elements must have their visible text as part of their accessible name",
+        "nodes": [".dv-zoom-value"]
+      },
+      {
+        "id": "scrollable-region-focusable",
+        "impact": "serious",
+        "help": "Scrollable region must have keyboard access",
+        "nodes": [".dv-image-scroll"]
+      }
+    ]
+  },
+  {
+    "page": "invoices",
+    "theme": "dark",
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "nodes": [
+          ".wf-side-section-label",
+          ".wf-side-user-email",
+          ".wf-mono",
+          "th:nth-child(1)",
+          "th:nth-child(2)",
+          "th:nth-child(3)",
+          ".inv-th-amount"
+        ]
+      }
+    ]
+  },
+  {
+    "page": "invoices",
+    "theme": "light",
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "nodes": [
+          ".wf-side-section-label",
+          ".wf-side-user-email",
+          ".wf-mono",
+          "th:nth-child(1)",
+          "th:nth-child(2)",
+          "th:nth-child(3)",
+          ".inv-th-amount"
+        ]
+      }
+    ]
+  },
+  {
+    "page": "reports",
+    "theme": "dark",
+    "violations": [
+      {
+        "id": "aria-required-children",
+        "impact": "critical",
+        "help": "Certain ARIA roles must contain particular children",
+        "nodes": [".rp-segment"]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "nodes": [
+          ".wf-side-section-label",
+          ".wf-side-user-email",
+          ".wf-mono[_ngcontent-ng-c2982565824=\"\"]",
+          ".rp-segment > button:nth-child(1)",
+          "button:nth-child(2)",
+          "button:nth-child(4)",
+          ".rp-date > .wf-mono",
+          ".rp-kpi.wf-surface:nth-child(1) > .wf-mono",
+          ".rp-kpi.wf-surface:nth-child(1) > .wf-tag",
+          ".rp-kpi.wf-surface:nth-child(2) > .wf-mono",
+          ".rp-kpi.wf-surface:nth-child(2) > .wf-tag",
+          ".rp-kpi.wf-surface:nth-child(3) > .wf-mono",
+          ".rp-kpi.wf-surface:nth-child(3) > .wf-tag",
+          ".rp-kpi.wf-surface:nth-child(4) > .wf-mono",
+          "div:nth-child(1) > p",
+          "span > .wf-mono",
+          ".rp-vendors-card > header > p",
+          ".rp-donut-card > header > p"
+        ]
+      },
+      {
+        "id": "role-img-alt",
+        "impact": "serious",
+        "help": "[role=\"img\"] and [role=\"image\"] elements must have alternative text",
+        "nodes": ["canvas[height=\"320\"]", "canvas[height=\"180\"]"]
+      }
+    ]
+  },
+  {
+    "page": "reports",
+    "theme": "light",
+    "violations": [
+      {
+        "id": "aria-required-children",
+        "impact": "critical",
+        "help": "Certain ARIA roles must contain particular children",
+        "nodes": [".rp-segment"]
+      },
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "nodes": [
+          ".wf-side-section-label",
+          ".wf-side-user-email",
+          ".wf-mono[_ngcontent-ng-c2982565824=\"\"]",
+          ".rp-segment > button:nth-child(1)",
+          "button:nth-child(2)",
+          "button:nth-child(4)",
+          ".rp-date > .wf-mono",
+          ".rp-kpi.wf-surface:nth-child(1) > .wf-mono",
+          ".rp-kpi.wf-surface:nth-child(1) > .wf-tag",
+          ".rp-kpi.wf-surface:nth-child(2) > .wf-mono",
+          ".rp-kpi.wf-surface:nth-child(2) > .wf-tag",
+          ".rp-kpi.wf-surface:nth-child(3) > .wf-mono",
+          ".rp-kpi.wf-surface:nth-child(3) > .wf-tag",
+          ".rp-kpi.wf-surface:nth-child(4) > .wf-mono",
+          ".wf-tag-success",
+          "div:nth-child(1) > p",
+          "span > .wf-mono",
+          ".rp-vendors-card > header > p",
+          ".rp-donut-card > header > p"
+        ]
+      },
+      {
+        "id": "role-img-alt",
+        "impact": "serious",
+        "help": "[role=\"img\"] and [role=\"image\"] elements must have alternative text",
+        "nodes": ["canvas[height=\"320\"]", "canvas[height=\"180\"]"]
+      }
+    ]
+  },
+  {
+    "page": "settings-profile",
+    "theme": "dark",
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "nodes": [
+          ".wf-side-section-label",
+          ".wf-side-user-email",
+          ".wf-mono[_ngcontent-ng-c2982565824=\"\"]",
+          ".st-card-head > p",
+          "label[for=\"set-username\"]",
+          "label[for=\"set-budget\"]",
+          "label[for=\"set-email\"]",
+          ".st-field-hint",
+          ".st-appearance-row > div:nth-child(1) > p",
+          ".st-theme-option[type=\"button\"]:nth-child(2) > span",
+          ".st-danger-row > div > p"
+        ]
+      }
+    ]
+  },
+  {
+    "page": "settings-profile",
+    "theme": "light",
+    "violations": [
+      {
+        "id": "color-contrast",
+        "impact": "serious",
+        "help": "Elements must meet minimum color contrast ratio thresholds",
+        "nodes": [
+          ".wf-side-section-label",
+          ".wf-side-user-email",
+          ".wf-mono[_ngcontent-ng-c2982565824=\"\"]",
+          ".st-card-head > p",
+          "label[for=\"set-username\"]",
+          "label[for=\"set-budget\"]",
+          "label[for=\"set-email\"]",
+          ".st-field-hint",
+          ".st-appearance-row > div:nth-child(1) > p",
+          ".st-theme-option[type=\"button\"]:nth-child(1) > span",
+          ".st-danger-row > div > p"
+        ]
+      }
+    ]
+  }
+]
