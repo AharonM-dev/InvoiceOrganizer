@@ -395,12 +395,14 @@
   (cancelled)="closeCategoryModal()"
 />
 
+<!-- Esc is off: PrimeNG's Esc close doesn't repaint in this zoneless app, so it used to land later, even mid-request. -->
 <p-dialog
   [visible]="showRejectConfirm()"
   (onHide)="cancelReject()"
   [modal]="true"
   [draggable]="false"
   [resizable]="false"
+  [closeOnEscape]="false"
   [closable]="!isRejecting()"
   [style]="{ width: 'min(400px, calc(100vw - 32px))' }"
   header="דחיית מסמך"

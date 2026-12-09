@@ -250,12 +250,15 @@
   </section>
 </div>
 
+<!-- Esc is off: PrimeNG's Esc close doesn't repaint in this zoneless app, so it used to land later, even mid-request. -->
 <p-dialog
   [visible]="pendingReject() !== null"
   (onHide)="cancelReject()"
   [modal]="true"
   [draggable]="false"
   [resizable]="false"
+  [closeOnEscape]="false"
+  [closable]="!isBusy(pendingReject() ?? undefined)"
   [style]="{ width: 'min(400px, calc(100vw - 32px))' }"
   header="דחיית מסמך"
   dir="rtl"

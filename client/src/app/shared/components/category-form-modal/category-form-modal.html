@@ -1,9 +1,12 @@
+<!-- Esc is off: PrimeNG's Esc close doesn't repaint in this zoneless app, so it used to land later, even mid-request. -->
 <p-dialog
   [visible]="visible"
-  (onHide)="cancel()"
+  (onHide)="onHide()"
   [modal]="true"
   [draggable]="false"
   [resizable]="false"
+  [closeOnEscape]="false"
+  [closable]="!isSaving()"
   [style]="{ width: 'min(420px, calc(100vw - 32px))' }"
   header="הוספת קטגוריה חדשה"
   dir="rtl"
