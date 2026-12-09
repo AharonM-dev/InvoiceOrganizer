@@ -152,7 +152,9 @@ export class WfDialog {
    */
   protected onNativeClose(): void {
     const dialog = this.dialogRef().nativeElement;
-    if (!this.open()) return;
+    // `close` fires a task after the element closes. If it is open again by then (closed and
+    // reopened in one turn), the event is stale: acting on it would close the new dialog.
+    if (!this.open() || dialog.open) return;
     if (this.busy() || !this.closable()) {
       dialog.showModal();
     } else {

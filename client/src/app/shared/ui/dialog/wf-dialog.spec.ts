@@ -193,6 +193,20 @@ describe('WfDialog (wf-dialog)', () => {
     expect(host.closeRequests).toBe(0);
   });
 
+  it('ignores a close event that arrives after the dialog was opened again', async () => {
+    await openDialog();
+    host.open.set(false);
+    await fixture.whenStable();
+    await openDialog();
+
+    // The close event of the first close() is a task of its own; here it lands after the reopen.
+    dialog().dispatchEvent(new Event('close'));
+    await fixture.whenStable();
+
+    expect(dialog().open).toBeTrue();
+    expect(host.closeRequests).toBe(0);
+  });
+
   it('exposes an overlay host inside the dialog for floating panels', async () => {
     await openDialog();
     const overlayHost = el().querySelector('.wf-dialog-overlay-host') as HTMLElement;
