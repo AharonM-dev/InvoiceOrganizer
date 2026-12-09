@@ -17,9 +17,9 @@
   overflow-y: auto;
   overflow-x: hidden;
   transition:
-    width 0.25s cubic-bezier(0.4, 0, 0.2, 1),
-    transform 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-    padding 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    width var(--wf-duration-medium) var(--wf-ease-standard),
+    transform var(--wf-duration-slow) var(--wf-ease-standard),
+    padding var(--wf-duration-medium) var(--wf-ease-standard);
 }
 
 /* Desktop "rail" — icon-only narrow state. Mobile drawer below 1024px
@@ -48,7 +48,7 @@
   margin-inline-start: auto;
   width: 24px;
   height: 24px;
-  border-radius: 6px;
+  border-radius: var(--wf-radius-xs);
   border: 1px solid transparent;
   background: transparent;
   color: var(--wf-text-muted);
@@ -56,8 +56,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  font-size: var(--wf-font-size-sm);
+  transition:
+    background-color var(--wf-duration-fast) var(--wf-ease),
+    color var(--wf-duration-fast) var(--wf-ease),
+    border-color var(--wf-duration-fast) var(--wf-ease);
 }
 .wf-side-collapse-btn:hover {
   background: var(--wf-surface-2);
@@ -73,16 +76,16 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--wf-font-size-sm);
+  font-weight: var(--wf-weight-bold);
   font-family: var(--wf-mono);
   letter-spacing: 0.02em;
 }
 
 /* "Invoice Organizer" stays on one line; ellipsis only as a safety net. */
 .wf-side-brand-text {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--wf-font-size-md);
+  font-weight: var(--wf-weight-semibold);
   color: var(--wf-text);
   white-space: nowrap;
   min-width: 0;
@@ -92,7 +95,7 @@
 
 .wf-side-section-label {
   font-family: var(--wf-mono);
-  font-size: 11px;
+  font-size: var(--wf-font-size-xs);
   color: var(--wf-text-muted);
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -111,13 +114,16 @@
   align-items: center;
   gap: 10px;
   padding: 9px 10px;
-  border-radius: 8px;
+  border-radius: var(--wf-radius-sm);
   border: 1px solid transparent;
   color: var(--wf-text-secondary);
-  font-size: 13px;
-  font-weight: 400;
+  font-size: var(--wf-font-size-md);
+  font-weight: var(--wf-weight-regular);
   text-decoration: none;
-  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  transition:
+    background-color var(--wf-duration-fast) var(--wf-ease),
+    color var(--wf-duration-fast) var(--wf-ease),
+    border-color var(--wf-duration-fast) var(--wf-ease);
 }
 
 .wf-side-item:hover {
@@ -129,7 +135,7 @@
   background: var(--wf-surface-2);
   border-color: var(--wf-border);
   color: var(--wf-text);
-  font-weight: 500;
+  font-weight: var(--wf-weight-medium);
 }
 
 .wf-side-item-icon {
@@ -165,15 +171,17 @@
   align-items: center;
   gap: 10px;
   padding: 9px 10px;
-  border-radius: 8px;
+  border-radius: var(--wf-radius-sm);
   background: transparent;
   border: 1px solid var(--wf-border);
   color: var(--wf-text-secondary);
-  font-size: 13px;
+  font-size: var(--wf-font-size-md);
   font-family: var(--wf-sans);
-  font-weight: 500;
+  font-weight: var(--wf-weight-medium);
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color var(--wf-duration-fast) var(--wf-ease),
+    color var(--wf-duration-fast) var(--wf-ease);
 }
 
 .wf-side-logout:hover {
@@ -198,15 +206,15 @@
 .wf-side-avatar {
   width: 32px;
   height: 32px;
-  border-radius: 999px;
+  border-radius: var(--wf-radius-pill);
   background: linear-gradient(135deg, var(--wf-surface-2), var(--wf-border));
   border: 1px solid var(--wf-border);
   color: var(--wf-text-muted);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--wf-font-size-sm);
+  font-weight: var(--wf-weight-medium);
   flex-shrink: 0;
   text-transform: uppercase;
 }
@@ -219,8 +227,8 @@
 }
 
 .wf-side-user-name {
-  font-size: 12px;
-  font-weight: 500;
+  font-size: var(--wf-font-size-sm);
+  font-weight: var(--wf-weight-medium);
   color: var(--wf-text);
   white-space: nowrap;
   overflow: hidden;
@@ -228,7 +236,7 @@
 }
 
 .wf-side-user-email {
-  font-size: 11px;
+  font-size: var(--wf-font-size-xs);
   color: var(--wf-text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -291,7 +299,6 @@
    element (kept in sync by the same signal), but the rules below
    override its width and reveal all text fragments again. */
 @media (max-width: 1024px) {
-
   .wf-side.is-collapsed {
     width: auto;
     padding-left: 14px;
@@ -311,11 +318,21 @@
   }
   /* Hide the collapse toggle entirely on mobile — rail mode is a
      desktop-only concept; the drawer uses the X close button instead. */
-  .wf-side-collapse-btn { display: none; }
-  .wf-side.is-collapsed .wf-side-list { margin-top: 4px; }
+  .wf-side-collapse-btn {
+    display: none;
+  }
+  .wf-side.is-collapsed .wf-side-list {
+    margin-top: 4px;
+  }
   .wf-side.is-collapsed .wf-side-item,
-  .wf-side.is-collapsed .wf-side-logout { justify-content: flex-start; padding: 9px 10px; }
-  .wf-side.is-collapsed .wf-side-user { justify-content: flex-start; padding: 6px 4px; }
+  .wf-side.is-collapsed .wf-side-logout {
+    justify-content: flex-start;
+    padding: 9px 10px;
+  }
+  .wf-side.is-collapsed .wf-side-user {
+    justify-content: flex-start;
+    padding: 6px 4px;
+  }
 
   .wf-side-toggle {
     display: inline-flex;
@@ -327,12 +344,12 @@
     z-index: 60;
     width: 40px;
     height: 40px;
-    border-radius: 8px;
+    border-radius: var(--wf-radius-sm);
     background: var(--wf-surface);
     border: 1px solid var(--wf-border);
     color: var(--wf-text);
     cursor: pointer;
-    font-size: 18px;
+    font-size: var(--wf-font-size-xl);
   }
 
   .wf-side {
@@ -344,7 +361,9 @@
     box-shadow: -8px 0 24px rgba(0, 0, 0, 0.5);
   }
 
-  .wf-side.open { transform: translateX(0); }
+  .wf-side.open {
+    transform: translateX(0);
+  }
 
   .wf-side-close {
     display: inline-flex;
@@ -353,7 +372,7 @@
     align-self: flex-start;
     background: transparent;
     border: none;
-    font-size: 18px;
+    font-size: var(--wf-font-size-xl);
     color: var(--wf-text-muted);
     cursor: pointer;
     padding: 4px;
@@ -369,7 +388,7 @@
     z-index: 40;
     opacity: 0;
     pointer-events: none;
-    transition: opacity 0.3s ease;
+    transition: opacity var(--wf-duration-slow) var(--wf-ease);
   }
 
   .wf-side-overlay.show {

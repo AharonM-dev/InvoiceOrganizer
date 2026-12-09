@@ -1,11 +1,13 @@
-:host { display: block; }
+:host {
+  display: block;
+}
 
 .wf-topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 14px 24px;
+  padding: 14px var(--wf-space-page);
   background: var(--wf-bg);
   border-bottom: 1px solid var(--wf-border);
   position: sticky;
@@ -24,7 +26,7 @@
 .wf-topbar-h1 {
   margin: 0;
   font-size: 16px;
-  font-weight: 600;
+  font-weight: var(--wf-weight-semibold);
   color: var(--wf-text);
   letter-spacing: -0.01em;
   white-space: nowrap;
@@ -43,7 +45,9 @@
 }
 
 @media (max-width: 1024px) {
-  .wf-topbar { padding: 12px 60px 12px 16px; }
+  .wf-topbar {
+    padding: 12px 60px 12px 16px;
+  }
 }
 
 @media (max-width: 640px) {
@@ -58,7 +62,9 @@
     padding-inline-start: 0;
   }
 
-  .wf-topbar-h1 { font-size: 15px; }
+  .wf-topbar-h1 {
+    font-size: 15px;
+  }
 
   .wf-topbar-actions {
     width: 100%;

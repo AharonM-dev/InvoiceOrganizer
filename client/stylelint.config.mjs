@@ -46,6 +46,21 @@ const planRules = {
   'declaration-no-important': true,
   // RTL app: use logical properties (plan PR 2.4).
   'csstools/use-logical': ['always'],
+  // Font weights and transition timing are fully tokenised (PR 2.3), so a literal value is an
+  // error. The `transition` regex rejects any value that contains a raw time (0.15s, 200ms) or a
+  // raw easing keyword/function; `none` and property names pass.
+  'declaration-property-value-allowed-list': [
+    {
+      'font-weight': ['/^var\\(--wf-weight-[a-z]+\\)$/', 'inherit', 'bolder'],
+      '/^transition(?:-duration|-timing-function)?$/': [
+        '/^(?![\\s\\S]*(?:\\d(?:m?s)\\b|(?<![\\w-])(?:ease(?:-in|-out|-in-out)?|linear|step-start|step-end)(?![\\w-])|cubic-bezier\\(|steps\\())/',
+      ],
+    },
+    {
+      message:
+        'Use a --wf-weight-*, --wf-duration-* or --wf-ease* token (styles/tokens.css, FRONTEND_DESIGN_PLAN.md PR 2.3).',
+    },
+  ],
   // These properties take a token (var(--...)) or a CSS-wide keyword, never a literal value.
   'scale-unlimited/declaration-strict-value': [
     ['font-size', 'border-radius', 'z-index', 'transition-duration', 'box-shadow'],

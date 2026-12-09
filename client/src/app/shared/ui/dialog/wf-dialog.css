@@ -13,7 +13,7 @@
   background: var(--wf-surface);
   color: var(--wf-text);
   border: 1px solid var(--wf-border);
-  border-radius: 14px;
+  border-radius: var(--wf-radius-xl);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
   font-family: var(--wf-sans);
 
@@ -24,11 +24,13 @@
   /* exit state (also the state while closed) */
   opacity: 0;
   transform: scale(0.93);
+  /* stylelint-disable declaration-property-value-allowed-list -- the enter/exit motion is this component's own curve, kept local */
   transition:
     opacity 300ms cubic-bezier(0.19, 1, 0.22, 1),
     transform 300ms cubic-bezier(0.19, 1, 0.22, 1),
     overlay 300ms allow-discrete,
     display 300ms allow-discrete;
+  /* stylelint-enable declaration-property-value-allowed-list */
 }
 
 /* Focus falls back to the dialog itself when the focused button gets disabled (busy). Keep it there
@@ -55,10 +57,12 @@
 
 .wf-dialog::backdrop {
   background: rgba(0, 0, 0, 0);
+  /* stylelint-disable declaration-property-value-allowed-list -- same curve as the dialog; older engines do not inherit custom properties into ::backdrop */
   transition:
     background-color 300ms cubic-bezier(0.19, 1, 0.22, 1),
     overlay 300ms allow-discrete,
     display 300ms allow-discrete;
+  /* stylelint-enable declaration-property-value-allowed-list */
 }
 
 .wf-dialog[open]::backdrop {
@@ -91,7 +95,7 @@
 .wf-dialog-title {
   margin: 0;
   font-size: 20px;
-  font-weight: 600;
+  font-weight: var(--wf-weight-semibold);
   line-height: 30px;
   color: var(--wf-text);
 }
@@ -110,8 +114,8 @@
   color: var(--wf-text-muted);
   cursor: pointer;
   transition:
-    background-color 0.15s ease,
-    color 0.15s ease;
+    background-color var(--wf-duration-fast) var(--wf-ease),
+    color var(--wf-duration-fast) var(--wf-ease);
 }
 .wf-dialog-close:hover:not(:disabled) {
   background: var(--wf-surface-2);

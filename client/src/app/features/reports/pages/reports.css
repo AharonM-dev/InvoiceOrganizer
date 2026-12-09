@@ -1,7 +1,7 @@
 .rp {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--wf-gap-section);
 }
 
 .rp-topbar-actions {
@@ -25,14 +25,14 @@
 }
 .rp-empty h2 {
   margin: 0;
-  font-size: 18px;
-  font-weight: 600;
+  font-size: var(--wf-font-size-xl);
+  font-weight: var(--wf-weight-semibold);
   color: var(--wf-text);
 }
 .rp-empty p {
   margin: 0 0 8px;
   color: var(--wf-text-muted);
-  font-size: 13px;
+  font-size: var(--wf-font-size-md);
   max-width: 440px;
 }
 
@@ -51,21 +51,21 @@
   gap: 4px;
   padding: 3px;
   border: 1px solid var(--wf-border);
-  border-radius: 8px;
+  border-radius: var(--wf-radius-sm);
   background: var(--wf-surface);
 }
 .rp-segment > button {
   padding: 6px 14px;
-  border-radius: 6px;
-  font-size: 12px;
+  border-radius: var(--wf-radius-xs);
+  font-size: var(--wf-font-size-sm);
   color: var(--wf-text-muted);
   background: transparent;
   border: 1px solid transparent;
   cursor: pointer;
   font-family: var(--wf-sans);
   transition:
-    background-color 0.15s ease,
-    color 0.15s ease;
+    background-color var(--wf-duration-fast) var(--wf-ease),
+    color var(--wf-duration-fast) var(--wf-ease);
 }
 .rp-segment > button:hover {
   color: var(--wf-text);
@@ -82,9 +82,9 @@
   gap: 8px;
   padding: 5px 12px;
   border: 1px solid var(--wf-border);
-  border-radius: 8px;
+  border-radius: var(--wf-radius-sm);
   background: var(--wf-surface);
-  font-size: 12px;
+  font-size: var(--wf-font-size-sm);
   color: var(--wf-text-secondary);
   min-width: 0;
 }
@@ -93,11 +93,11 @@
 .rp-kpi-row {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
+  gap: var(--wf-gap-grid);
 }
 
 .rp-kpi {
-  padding: 16px;
+  padding: var(--wf-space-card-compact);
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -105,11 +105,11 @@
 }
 .rp-kpi-value {
   font-size: 22px;
-  font-weight: 600;
+  font-weight: var(--wf-weight-semibold);
   color: var(--wf-text);
 }
 .rp-kpi-value-text {
-  font-size: 18px;
+  font-size: var(--wf-font-size-xl);
 }
 .rp-kpi-value,
 .rp-kpi-value-text {
@@ -134,14 +134,14 @@
 
 .rp-card-title {
   margin: 0;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: var(--wf-font-size-lg);
+  font-weight: var(--wf-weight-semibold);
   color: var(--wf-text);
 }
 
 .rp-card-sub {
   margin: 2px 0 0;
-  font-size: 11px;
+  font-size: var(--wf-font-size-xs);
   color: var(--wf-text-muted);
 }
 
@@ -164,7 +164,7 @@
 
 /* Chart card */
 .rp-chart-card {
-  padding: 20px;
+  padding: var(--wf-space-card);
 }
 .rp-chart-body {
   height: 320px;
@@ -174,12 +174,12 @@
 .rp-bottom-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: var(--wf-gap-grid);
 }
 
 .rp-vendors-card,
 .rp-donut-card {
-  padding: 20px;
+  padding: var(--wf-space-card);
 }
 
 .rp-vendors {
@@ -198,7 +198,7 @@
 }
 .rp-vendor-name {
   width: 90px;
-  font-size: 12px;
+  font-size: var(--wf-font-size-sm);
   color: var(--wf-text);
   white-space: nowrap;
   overflow: hidden;
@@ -219,7 +219,7 @@
 .rp-vendor-value {
   width: 90px;
   text-align: left;
-  font-size: 11px;
+  font-size: var(--wf-font-size-xs);
   color: var(--wf-text-secondary);
   flex-shrink: 0;
 }
@@ -227,7 +227,7 @@
 .rp-donut-empty {
   text-align: center;
   color: var(--wf-text-muted);
-  font-size: 12px;
+  font-size: var(--wf-font-size-sm);
 }
 .rp-donut-empty {
   margin: 24px 0;
@@ -236,7 +236,7 @@
 /* Filter note, e.g. a selected range with no invoices */
 .rp-note {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--wf-font-size-sm);
   color: var(--wf-text-muted);
 }
 
@@ -283,7 +283,7 @@
 }
 .rp-donut-name {
   flex: 1;
-  font-size: 12px;
+  font-size: var(--wf-font-size-sm);
   color: var(--wf-text-secondary);
   min-width: 0;
   overflow: hidden;
@@ -291,7 +291,7 @@
   white-space: nowrap;
 }
 .rp-donut-value {
-  font-size: 11px;
+  font-size: var(--wf-font-size-xs);
   color: var(--wf-text-secondary);
   flex-shrink: 0;
   white-space: nowrap;
@@ -333,7 +333,7 @@
   .rp-chart-card,
   .rp-vendors-card,
   .rp-donut-card {
-    padding: 16px;
+    padding: var(--wf-space-card-compact);
   }
   .rp-chart-body {
     height: 280px;

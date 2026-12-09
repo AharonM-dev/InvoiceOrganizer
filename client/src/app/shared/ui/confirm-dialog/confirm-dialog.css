@@ -1,5 +1,5 @@
 .confirm-message {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--wf-font-size-md);
   line-height: 1.6;
 }
