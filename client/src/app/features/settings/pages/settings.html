@@ -248,18 +248,17 @@
   (cancelled)="showCategoryModal.set(false)"
 />
 
-<!-- Esc is off: PrimeNG's Esc close doesn't repaint in this zoneless app, so it used to land later, even mid-request. -->
-<p-dialog
-  [visible]="showDeleteDialog()"
-  (onHide)="closeDeleteDialog()"
-  [modal]="true"
-  [draggable]="false"
-  [resizable]="false"
-  [closeOnEscape]="false"
-  [closable]="!isDeletingAccount()"
-  [style]="{ width: 'min(440px, calc(100vw - 32px))' }"
+<app-confirm-dialog
+  [open]="showDeleteDialog()"
   header="מחיקת חשבון"
-  dir="rtl"
+  confirmLabel="מחק את החשבון לצמיתות"
+  confirmIcon="pi pi-trash"
+  confirmSeverity="danger"
+  width="min(440px, calc(100vw - 32px))"
+  [busy]="isDeletingAccount()"
+  [confirmDisabled]="!canConfirmDelete()"
+  (confirmed)="deleteAccount()"
+  (cancelled)="closeDeleteDialog()"
 >
   <form class="wf-modal-form" dir="rtl" (ngSubmit)="deleteAccount()">
     <p class="st-delete-warning">
@@ -286,25 +285,4 @@
 
     <p *ngIf="deleteAccountError()" class="wf-modal-banner">{{ deleteAccountError() }}</p>
   </form>
-
-  <ng-template pTemplate="footer">
-    <div class="wf-modal-actions" dir="rtl">
-      <p-button
-        label="מחק את החשבון לצמיתות"
-        icon="pi pi-trash"
-        severity="danger"
-        [loading]="isDeletingAccount()"
-        [disabled]="!canConfirmDelete()"
-        (click)="deleteAccount()"
-      />
-      <p-button
-        label="ביטול"
-        icon="pi pi-times"
-        severity="secondary"
-        styleClass="p-button-outlined"
-        [disabled]="isDeletingAccount()"
-        (click)="closeDeleteDialog()"
-      />
-    </div>
-  </ng-template>
-</p-dialog>
+</app-confirm-dialog>

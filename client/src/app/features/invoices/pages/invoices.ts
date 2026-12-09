@@ -3,9 +3,8 @@ import { Invoice } from '../models/invoice.model';
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
-import { DialogModule } from 'primeng/dialog';
 import { DrawerModule } from 'primeng/drawer';
-import { ButtonModule } from 'primeng/button';
+import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
 import { InvoiceService } from '../data-access/invoice.service';
 import { TopBarComponent } from '../../../layout/top-bar/top-bar';
 import { DocumentViewer } from '../../../shared/components/document-viewer/document-viewer';
@@ -13,15 +12,7 @@ import { DocumentViewer } from '../../../shared/components/document-viewer/docum
 @Component({
   selector: 'app-invoices-list',
   standalone: true,
-  imports: [
-    DecimalPipe,
-    RouterLink,
-    TopBarComponent,
-    DialogModule,
-    DrawerModule,
-    ButtonModule,
-    DocumentViewer,
-  ],
+  imports: [DecimalPipe, RouterLink, TopBarComponent, DrawerModule, ConfirmDialog, DocumentViewer],
   templateUrl: './invoices.html',
   styleUrl: './invoices.css',
 })

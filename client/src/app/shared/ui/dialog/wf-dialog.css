@@ -1,0 +1,157 @@
+/*
+  Shell of the native modal dialog. Geometry follows today's p-dialog (header 16/20, body 20,
+  footer 12/20, title 20px/600, 40px round close button, 300ms scale+fade), colors and the
+  radius/shadow follow the --wf tokens and the old .p-dialog overrides.
+*/
+.wf-dialog {
+  /* reset the UA dialog box */
+  padding: 0;
+  margin: auto;
+  inset: 0;
+  max-inline-size: calc(100vw - 32px);
+  max-block-size: calc(100dvh - 32px);
+  background: var(--wf-surface);
+  color: var(--wf-text);
+  border: 1px solid var(--wf-border);
+  border-radius: 14px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  font-family: var(--wf-sans);
+
+  /* A wheel over the backdrop targets the dialog; don't let it chain to the page scroller. */
+  overflow: hidden;
+  overscroll-behavior: contain;
+
+  /* exit state (also the state while closed) */
+  opacity: 0;
+  transform: scale(0.93);
+  transition:
+    opacity 300ms cubic-bezier(0.19, 1, 0.22, 1),
+    transform 300ms cubic-bezier(0.19, 1, 0.22, 1),
+    overlay 300ms allow-discrete,
+    display 300ms allow-discrete;
+}
+
+/* Focus falls back to the dialog itself when the focused button gets disabled (busy). Keep it there
+   (Esc still works) but without the UA ring around the whole box. */
+.wf-dialog:focus {
+  outline: none;
+}
+
+.wf-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  opacity: 1;
+  /* `none`, not scale(1): a transform would make the dialog the containing block of
+     position:fixed descendants (a toast or overlay rendered inside it). */
+  transform: none;
+}
+
+@starting-style {
+  .wf-dialog[open] {
+    opacity: 0;
+    transform: scale(0.93);
+  }
+}
+
+.wf-dialog::backdrop {
+  background: rgba(0, 0, 0, 0);
+  transition:
+    background-color 300ms cubic-bezier(0.19, 1, 0.22, 1),
+    overlay 300ms allow-discrete,
+    display 300ms allow-discrete;
+}
+
+.wf-dialog[open]::backdrop {
+  background: rgba(0, 0, 0, 0.6);
+}
+
+@starting-style {
+  .wf-dialog[open]::backdrop {
+    background: rgba(0, 0, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wf-dialog,
+  .wf-dialog::backdrop {
+    transition: none;
+  }
+}
+
+.wf-dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 16px 20px;
+  border-block-end: 1px solid var(--wf-border);
+}
+
+.wf-dialog-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 30px;
+  color: var(--wf-text);
+}
+
+.wf-dialog-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  inline-size: 40px;
+  block-size: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--wf-text-muted);
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.wf-dialog-close:hover:not(:disabled) {
+  background: var(--wf-surface-2);
+  color: var(--wf-text);
+}
+.wf-dialog-close:focus-visible {
+  outline: 2px solid var(--wf-accent);
+  outline-offset: 2px;
+}
+.wf-dialog-close:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.wf-dialog-body {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 20px;
+  color: var(--wf-text-secondary);
+}
+
+.wf-dialog-footer {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  padding: 12px 20px;
+  border-block-start: 1px solid var(--wf-border);
+}
+.wf-dialog-footer:empty {
+  display: none;
+}
+
+@media (max-width: 480px) {
+  .wf-dialog-header,
+  .wf-dialog-body,
+  .wf-dialog-footer {
+    padding-inline: 16px;
+  }
+}

@@ -3,8 +3,7 @@ import { CommonModule, DatePipe } from '@angular/common';
 import { HttpErrorResponse, HttpEvent, HttpEventType } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
-import { DialogModule } from 'primeng/dialog';
-import { ButtonModule } from 'primeng/button';
+import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
 import { FileUpload } from '../../../shared/components/file-upload/file-upload';
 import { UploadService } from '../data-access/upload.service';
 import { OcrNotification, OcrNotificationService } from '../data-access/ocr-notification.service';
@@ -37,7 +36,7 @@ const PANEL_STATUSES = ['PendingValidation', 'Failed'] as const;
 @Component({
   selector: 'app-upload',
   standalone: true,
-  imports: [CommonModule, DatePipe, FileUpload, TopBarComponent, DialogModule, ButtonModule],
+  imports: [CommonModule, DatePipe, FileUpload, TopBarComponent, ConfirmDialog],
   templateUrl: './upload.html',
   styleUrl: './upload.css',
 })

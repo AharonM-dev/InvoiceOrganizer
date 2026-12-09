@@ -11,10 +11,9 @@ import {
 
 // PrimeNG Imports
 import { InputTextModule } from 'primeng/inputtext';
-import { ButtonModule } from 'primeng/button';
-import { DialogModule } from 'primeng/dialog';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
+import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
 
 import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../core/auth/auth.service';
@@ -37,8 +36,7 @@ type SettingsTab = 'profile' | 'categories' | 'suppliers';
     ReactiveFormsModule,
     FormsModule,
     InputTextModule,
-    ButtonModule,
-    DialogModule,
+    ConfirmDialog,
     ToastModule,
     SupplierFormModal,
     CategoryFormModal,

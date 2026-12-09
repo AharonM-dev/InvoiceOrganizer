@@ -22,6 +22,8 @@ export class SeedApi {
   private readonly createdNumbers: string[] = [];
   /** Suppliers created here, deleted in cleanup() after the invoices that use them. */
   private readonly createdSupplierIds: number[] = [];
+  /** Documents uploaded here and left pending; cleanup() rejects them. */
+  private readonly pendingDocumentIds: number[] = [];
 
   constructor(
     private readonly request: APIRequestContext,
@@ -35,8 +37,9 @@ export class SeedApi {
 
   /**
    * Deletes the invoices this test created, so runs don't pile up E2E-* invoices in the dev
-   * database. A 404 is fine (the test may have deleted it itself). The uploaded document rows
-   * stay: the API has no delete for them, and a saved document is not listed anywhere.
+   * database. A 404 is fine (the test may have deleted it itself). Documents left pending are
+   * rejected. The uploaded document rows stay: the API has no delete for them, and a saved or
+   * rejected document is not listed anywhere.
    */
   async cleanup(): Promise<void> {
     const ids = [...this.createdIds];
@@ -55,6 +58,11 @@ export class SeedApi {
     for (const id of this.createdSupplierIds) {
       const res = await this.request.delete(`/api/suppliers/${id}`, { headers: this.headers });
       expect([204, 404], `cleanup: DELETE /api/suppliers/${id}`).toContain(res.status());
+    }
+    // 409: the test already rejected or saved it.
+    for (const id of this.pendingDocumentIds) {
+      const res = await this.request.post(`/api/documents/${id}/reject`, { headers: this.headers });
+      expect([204, 404, 409], `cleanup: reject document ${id}`).toContain(res.status());
     }
   }
 
@@ -80,14 +88,15 @@ export class SeedApi {
   }
 
   /**
-   * Upload → Fake extraction → save, the same path as the review screen, so the invoice is real
-   * (with items, a supplier and its original file). Returns the new invoice id.
+   * Upload → Fake extraction, so the document waits for review (on Upload and at /review/:id).
+   * Returns the document id and its draft. cleanup() rejects it, unless the test saved or
+   * rejected it already.
    */
-  async createInvoice(invoiceNumber: string): Promise<number> {
+  async uploadDocument(name: string): Promise<{ documentId: number; draft: any }> {
     const upload = await this.request.post('/api/upload', {
       headers: this.headers,
       multipart: {
-        file: { name: `${invoiceNumber}.png`, mimeType: 'image/png', buffer: scenarioPng('clean') },
+        file: { name: `${name}.png`, mimeType: 'image/png', buffer: scenarioPng('clean') },
       },
     });
     expect(upload.ok(), `upload: ${await upload.text()}`).toBeTruthy();
@@ -107,6 +116,18 @@ export class SeedApi {
         { timeout: 30_000, message: 'the Fake extractor did not finish' },
       )
       .toBe(200);
+
+    this.pendingDocumentIds.push(uploadedDocumentId);
+    return { documentId: uploadedDocumentId, draft };
+  }
+
+  /**
+   * Upload → Fake extraction → save, the same path as the review screen, so the invoice is real
+   * (with items, a supplier and its original file). Returns the new invoice id.
+   */
+  async createInvoice(invoiceNumber: string): Promise<number> {
+    const { documentId, draft } = await this.uploadDocument(invoiceNumber);
+    this.pendingDocumentIds.splice(this.pendingDocumentIds.indexOf(documentId), 1);
 
     const categories = await this.get<{ id: number }[]>('/api/categories');
     const saved = await this.request.post('/api/ocr/validate', {
