@@ -1,0 +1,4 @@
+/* Tailwind Preflight (the only part in use). PR 2.2 replaces this file with reset.css. */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

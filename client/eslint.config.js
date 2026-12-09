@@ -32,13 +32,6 @@ const PRIMENG_TEMPORARY = [
   'avatar', // PR 4.6 (<span>)
 ];
 
-/**
- * Dead imports in Settings (plan section 4.1: imported but not used in the template).
- * Allowed in that one file only, so CI stays green until the cleanup PR deletes them;
- * that PR deletes this list and the Settings block below.
- */
-const PRIMENG_DEAD_IN_SETTINGS = ['card', 'divider', 'listbox', 'tag'];
-
 // `@primeuix/themes` and `@primeng/themes` are separate packages and stay allowed (not matched here).
 const primengRestriction = (allowed) => [
   'error',
@@ -146,17 +139,6 @@ module.exports = defineConfig([
       ],
       'no-restricted-imports': primengRestriction([...PRIMENG_PERMANENT, ...PRIMENG_TEMPORARY]),
       ...BASELINE_WARN_TS,
-    },
-  },
-  {
-    // Remove this block with the dead imports (see PRIMENG_DEAD_IN_SETTINGS).
-    files: ['src/app/features/settings/pages/settings.ts'],
-    rules: {
-      'no-restricted-imports': primengRestriction([
-        ...PRIMENG_PERMANENT,
-        ...PRIMENG_TEMPORARY,
-        ...PRIMENG_DEAD_IN_SETTINGS,
-      ]),
     },
   },
   ...boundaryBlocks,
