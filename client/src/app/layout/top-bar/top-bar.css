@@ -7,7 +7,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding: 14px 24px;
+  padding: 14px var(--wf-space-page);
   background: var(--wf-bg);
   border-bottom: 1px solid var(--wf-border);
   position: sticky;
@@ -26,7 +26,7 @@
 .wf-topbar-h1 {
   margin: 0;
   font-size: 16px;
-  font-weight: 600;
+  font-weight: var(--wf-weight-semibold);
   color: var(--wf-text);
   letter-spacing: -0.01em;
   white-space: nowrap;

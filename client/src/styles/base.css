@@ -33,7 +33,7 @@ body {
 }
 *::-webkit-scrollbar-thumb {
   background: var(--wf-border);
-  border-radius: 999px;
+  border-radius: var(--wf-radius-pill);
 }
 *::-webkit-scrollbar-thumb:hover {
   background: var(--wf-surface-2);

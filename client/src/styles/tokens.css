@@ -53,3 +53,50 @@
   --wf-danger: #a44a4a;
   --wf-danger-dim: #ecc6c6;
 }
+
+/* ── Scale tokens (theme-independent) ───────────────────────────────────
+   Only values that repeat across the app with a shared role. A one-off or a
+   value that belongs to a single component stays local. Spacing is tokenised
+   at the layout level only (decision D2): page gutter, card padding, section
+   and grid gaps, control padding. Inner spacing stays in the component. */
+
+:root {
+  /* Radius */
+  --wf-radius-xs: 6px;
+  --wf-radius-sm: 8px; /* buttons, inputs */
+  --wf-radius-md: 10px; /* callouts, lists, overlays */
+  --wf-radius-lg: 12px;
+  --wf-radius-xl: 14px; /* .wf-surface cards */
+  --wf-radius-pill: 999px;
+
+  /* Font size */
+  --wf-font-size-2xs: 10px;
+  --wf-font-size-xs: 11px; /* mono labels, table heads */
+  --wf-font-size-sm: 12px;
+  --wf-font-size-md: 13px; /* body and control text */
+  --wf-font-size-lg: 14px;
+  --wf-font-size-xl: 18px;
+
+  /* Font weight */
+  --wf-weight-regular: 400;
+  --wf-weight-medium: 500;
+  --wf-weight-semibold: 600;
+  --wf-weight-bold: 700;
+
+  /* Motion */
+  --wf-duration-fast: 0.15s; /* hover and focus colour changes */
+  --wf-duration-medium: 0.25s;
+  --wf-duration-slow: 0.3s;
+  --wf-ease: ease;
+  --wf-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Layout spacing (D2) */
+  --wf-space-page: 24px; /* page gutter */
+  --wf-space-page-compact: 16px; /* page gutter, narrow screens */
+  --wf-space-card: 20px;
+  --wf-space-card-compact: 16px; /* KPI cards; cards on narrow screens */
+  --wf-gap-section: 14px; /* between the sections of a page */
+  --wf-gap-grid: 12px; /* between the cards of a grid */
+  --wf-space-input: 10px 12px; /* text inputs */
+  --wf-space-button: 8px 14px;
+}

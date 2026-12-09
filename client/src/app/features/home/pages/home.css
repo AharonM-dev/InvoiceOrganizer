@@ -36,14 +36,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--wf-font-size-sm);
+  font-weight: var(--wf-weight-bold);
   font-family: var(--wf-mono);
 }
 
 .home-brand-text {
   font-size: 15px;
-  font-weight: 600;
+  font-weight: var(--wf-weight-semibold);
   color: var(--wf-text);
 }
 
@@ -55,10 +55,10 @@
 }
 
 .home-nav-link {
-  font-size: 13px;
+  font-size: var(--wf-font-size-md);
   color: var(--wf-text-muted);
   text-decoration: none;
-  transition: color 0.15s ease;
+  transition: color var(--wf-duration-fast) var(--wf-ease);
 }
 
 .home-nav-link:hover {
@@ -86,7 +86,7 @@
 .home-hero-title {
   font-size: 48px;
   line-height: 1.05;
-  font-weight: 700;
+  font-weight: var(--wf-weight-bold);
   margin: 0;
   letter-spacing: -0.02em;
   color: var(--wf-text);
@@ -130,7 +130,7 @@
 
 .home-features-title {
   font-size: 32px;
-  font-weight: 700;
+  font-weight: var(--wf-weight-bold);
   letter-spacing: -0.01em;
   color: var(--wf-text);
   margin: 0 0 12px;
@@ -157,26 +157,26 @@
 .home-feature-icon {
   width: 44px;
   height: 44px;
-  border-radius: 12px;
+  border-radius: var(--wf-radius-lg);
   background: var(--wf-surface-2);
   border: 1px solid var(--wf-border);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 18px;
+  font-size: var(--wf-font-size-xl);
   color: var(--wf-accent);
   margin-bottom: 14px;
 }
 
 .home-feature-h {
   font-size: 16px;
-  font-weight: 600;
+  font-weight: var(--wf-weight-semibold);
   color: var(--wf-text);
   margin: 0 0 6px;
 }
 
 .home-feature-p {
-  font-size: 13px;
+  font-size: var(--wf-font-size-md);
   color: var(--wf-text-muted);
   line-height: 1.6;
   margin: 0;
@@ -205,7 +205,7 @@
 
 .home-footer-tag {
   color: var(--wf-text-muted);
-  font-size: 13px;
+  font-size: var(--wf-font-size-md);
   line-height: 1.6;
   margin: 12px 0 0;
 }
@@ -218,9 +218,9 @@
 
 .home-footer-links a {
   color: var(--wf-text-secondary);
-  font-size: 13px;
+  font-size: var(--wf-font-size-md);
   text-decoration: none;
-  transition: color 0.15s ease;
+  transition: color var(--wf-duration-fast) var(--wf-ease);
 }
 
 .home-footer-links a:hover {
@@ -233,7 +233,7 @@
   padding-top: 20px;
   border-top: 1px solid var(--wf-border);
   text-align: center;
-  font-size: 12px;
+  font-size: var(--wf-font-size-sm);
   color: var(--wf-text-muted);
 }
 
@@ -283,7 +283,7 @@
     font-size: 30px;
   }
   .home-hero-sub {
-    font-size: 14px;
+    font-size: var(--wf-font-size-lg);
   }
   .home-hero-ctas .wf-btn {
     flex: 1 1 150px;

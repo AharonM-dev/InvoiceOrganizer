@@ -41,7 +41,7 @@
   min-width: 30px;
   height: 30px;
   padding: 0 6px;
-  border-radius: 8px;
+  border-radius: var(--wf-radius-sm);
   border: 1px solid var(--wf-border);
   background: transparent;
   color: var(--wf-text-secondary);
@@ -49,12 +49,12 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  font-size: 12px;
+  font-size: var(--wf-font-size-sm);
   text-decoration: none;
   box-sizing: border-box;
   transition:
-    background-color 0.15s ease,
-    color 0.15s ease;
+    background-color var(--wf-duration-fast) var(--wf-ease),
+    color var(--wf-duration-fast) var(--wf-ease);
 }
 .dv-tool:hover:not(:disabled) {
   background: var(--wf-surface-2);
@@ -65,12 +65,12 @@
   cursor: not-allowed;
 }
 .dv-tool .pi {
-  font-size: 12px;
+  font-size: var(--wf-font-size-sm);
 }
 .dv-zoom-value {
   min-width: 52px;
   font-family: var(--wf-mono);
-  font-size: 11px;
+  font-size: var(--wf-font-size-xs);
 }
 
 .dv-body {
@@ -88,7 +88,7 @@
   justify-content: center;
   gap: 10px;
   padding: 48px 24px;
-  font-size: 13px;
+  font-size: var(--wf-font-size-md);
   color: var(--wf-text-muted);
   text-align: center;
 }
@@ -146,7 +146,7 @@
   transform-origin: center;
   background: #fff;
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
-  transition: transform 0.15s ease;
+  transition: transform var(--wf-duration-fast) var(--wf-ease);
 }
 .dv-image-sideways {
   width: 100cqh;

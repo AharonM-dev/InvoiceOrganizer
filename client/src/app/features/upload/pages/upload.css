@@ -24,9 +24,9 @@
   padding: 10px 12px;
   border: 1px solid var(--wf-danger-dim);
   color: var(--wf-danger);
-  border-radius: 10px;
+  border-radius: var(--wf-radius-md);
   background: transparent;
-  font-size: 13px;
+  font-size: var(--wf-font-size-md);
 }
 
 .up-error-text {
@@ -42,7 +42,7 @@
   border: none;
   color: var(--wf-danger);
   cursor: pointer;
-  border-radius: 6px;
+  border-radius: var(--wf-radius-xs);
   opacity: 0.7;
 }
 .up-error-close:hover {
@@ -64,8 +64,8 @@
 
 .up-statuses-head h2 {
   margin: 0;
-  font-size: 13px;
-  font-weight: 600;
+  font-size: var(--wf-font-size-md);
+  font-weight: var(--wf-weight-semibold);
   color: var(--wf-text);
   line-height: 1.5;
 }
@@ -89,7 +89,7 @@
 .up-status-glyph {
   width: 36px;
   height: 36px;
-  border-radius: 8px;
+  border-radius: var(--wf-radius-sm);
   background: var(--wf-surface-2);
   border: 1px solid var(--wf-border);
   display: inline-flex;
@@ -97,7 +97,7 @@
   justify-content: center;
   flex-shrink: 0;
   color: var(--wf-text-muted);
-  font-size: 14px;
+  font-size: var(--wf-font-size-lg);
 }
 .up-status-glyph.is-pdf {
   color: var(--wf-danger);
@@ -123,8 +123,8 @@
 }
 
 .up-status-name {
-  font-size: 13px;
-  font-weight: 500;
+  font-size: var(--wf-font-size-md);
+  font-weight: var(--wf-weight-medium);
   color: var(--wf-text);
   white-space: nowrap;
   overflow: hidden;
@@ -132,7 +132,7 @@
 }
 
 .up-tag-icon {
-  font-size: 10px;
+  font-size: var(--wf-font-size-2xs);
 }
 
 .up-progress {
@@ -144,14 +144,14 @@
 .up-progress-bar {
   height: 4px;
   background: var(--wf-surface-2);
-  border-radius: 999px;
+  border-radius: var(--wf-radius-pill);
   overflow: hidden;
 }
 
 .up-progress-fill {
   height: 100%;
   background: var(--wf-accent);
-  transition: width 0.3s ease;
+  transition: width var(--wf-duration-slow) var(--wf-ease);
 }
 .up-progress-fill.is-success {
   background: var(--wf-success);
@@ -164,7 +164,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 11px;
+  font-size: var(--wf-font-size-xs);
   color: var(--wf-text-muted);
 }
 
@@ -199,7 +199,7 @@
   align-items: center;
   gap: 8px;
   padding: 18px;
-  font-size: 13px;
+  font-size: var(--wf-font-size-md);
   color: var(--wf-text-muted);
 }
 .up-pending-error {
@@ -210,17 +210,17 @@
 }
 
 .up-doc-date {
-  font-weight: 400;
+  font-weight: var(--wf-weight-regular);
   color: var(--wf-text-muted);
-  font-size: 12px;
+  font-size: var(--wf-font-size-sm);
 }
 .up-doc-error {
-  font-size: 12px;
+  font-size: var(--wf-font-size-sm);
 }
 
 .up-confirm-text {
   margin: 0;
-  font-size: 13px;
+  font-size: var(--wf-font-size-md);
   line-height: 1.6;
 }
 

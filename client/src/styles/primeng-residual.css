@@ -11,18 +11,18 @@
 /* Buttons */
 .p-button {
   font-family: var(--wf-sans);
-  font-size: 13px;
-  font-weight: 500;
-  padding: 8px 14px;
-  border-radius: 8px;
+  font-size: var(--wf-font-size-md);
+  font-weight: var(--wf-weight-medium);
+  padding: var(--wf-space-button);
+  border-radius: var(--wf-radius-sm);
   background: var(--wf-accent);
   border: 1px solid var(--wf-accent);
   color: var(--wf-accent-on);
   gap: 8px;
   transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease,
-    color 0.15s ease;
+    background-color var(--wf-duration-fast) var(--wf-ease),
+    border-color var(--wf-duration-fast) var(--wf-ease),
+    color var(--wf-duration-fast) var(--wf-ease);
   letter-spacing: -0.005em;
 }
 .p-button:not(:disabled):hover {
@@ -66,18 +66,18 @@
   color: inherit;
 }
 .p-button.p-button-rounded {
-  border-radius: 999px;
+  border-radius: var(--wf-radius-pill);
 }
 .p-button.p-button-sm {
   padding: 5px 10px;
-  font-size: 12px;
+  font-size: var(--wf-font-size-sm);
 }
 
 /* Select */
 .p-select {
   background: var(--wf-bg);
   border: 1px solid var(--wf-border);
-  border-radius: 8px;
+  border-radius: var(--wf-radius-sm);
   color: var(--wf-text);
   font-family: var(--wf-sans);
 }
@@ -92,7 +92,7 @@
 .p-select .p-select-label {
   color: var(--wf-text);
   padding: 9px 12px;
-  font-size: 13px;
+  font-size: var(--wf-font-size-md);
 }
 .p-select .p-select-label.p-placeholder {
   color: var(--wf-text-muted);
@@ -104,7 +104,7 @@
 .p-select-overlay {
   background: var(--wf-surface);
   border: 1px solid var(--wf-border);
-  border-radius: 10px;
+  border-radius: var(--wf-radius-md);
   color: var(--wf-text);
 }
 .p-select-overlay .p-select-list {
@@ -112,8 +112,8 @@
 }
 .p-select-overlay .p-select-option {
   padding: 8px 10px;
-  border-radius: 6px;
-  font-size: 13px;
+  border-radius: var(--wf-radius-xs);
+  font-size: var(--wf-font-size-md);
   color: var(--wf-text-secondary);
 }
 .p-select-overlay .p-select-option.p-focus,
@@ -124,10 +124,10 @@
 .p-select-filter {
   background: var(--wf-bg);
   border: 1px solid var(--wf-border);
-  border-radius: 8px;
+  border-radius: var(--wf-radius-sm);
   color: var(--wf-text);
   padding: 8px 10px;
-  font-size: 13px;
+  font-size: var(--wf-font-size-md);
 }
 
 /* Input text */
@@ -135,11 +135,11 @@
 input.p-inputtext {
   background: var(--wf-bg);
   border: 1px solid var(--wf-border);
-  border-radius: 8px;
+  border-radius: var(--wf-radius-sm);
   color: var(--wf-text);
   font-family: var(--wf-sans);
-  font-size: 13px;
-  padding: 10px 12px;
+  font-size: var(--wf-font-size-md);
+  padding: var(--wf-space-input);
   outline: none;
 }
 .p-inputtext:focus,
@@ -167,7 +167,7 @@ input.p-inputtext:focus {
   border-bottom: 1px solid var(--wf-border);
   padding: 16px 20px;
   font-size: 14px;
-  font-weight: 600;
+  font-weight: var(--wf-weight-semibold);
 }
 .p-dialog .p-dialog-content {
   background: transparent;
@@ -192,7 +192,7 @@ input.p-inputtext:focus {
 .p-toast .p-toast-message {
   background: var(--wf-surface);
   border: 1px solid var(--wf-border);
-  border-radius: 12px;
+  border-radius: var(--wf-radius-lg);
   color: var(--wf-text);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
 }
@@ -218,7 +218,7 @@ html:has(dialog.wf-dialog:modal) .p-toast:not(dialog .p-toast) {
 .p-datepicker {
   background: var(--wf-surface);
   border: 1px solid var(--wf-border);
-  border-radius: 12px;
+  border-radius: var(--wf-radius-lg);
   color: var(--wf-text);
 }
 .p-datepicker input {
