@@ -5,7 +5,17 @@ import { RouterLink } from '@angular/router';
 import { TableModule } from 'primeng/table';
 import { AvatarModule } from 'primeng/avatar';
 import { TopBarComponent } from '../../layout/top-bar/top-bar';
-import { cssVar, cssVarWithAlpha } from '../../core/theme/theme-tokens';
+import {
+  ChartThemeService,
+  LineChartData,
+  LineDataset,
+  budgetLineStyle,
+  categoryColor,
+  categoryDoughnutData,
+  categoryDoughnutOptions,
+  overviewTrendOptions,
+  spendAreaStyle,
+} from '../../core/theme/chart-theme';
 import { ExportService } from '../../shared/services/export.service';
 import { InvoiceAnalytics } from '../../shared/services/invoiceAnalytics.service';
 import {
@@ -14,8 +24,7 @@ import {
   parseDateOnlyLocal,
   toWholeShekels,
 } from '../../shared/utils/invoiceAnalyticsDate';
-import { TrendChartComponent } from '../../shared/components/trend-chart/trend-chart';
-import { CategoryChartComponent } from '../../shared/components/category-chart/category-chart';
+import { ChartComponent } from '../../shared/ui/chart/chart';
 import { ReportTrendBuilder } from '../reports/data-access/report-trend';
 import { CategorySummaryDto } from '../invoices/models/invoice.model';
 
@@ -51,15 +60,7 @@ export function calculateBudgetUsage(spent: number, monthlyBudget: number): Budg
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [
-    CommonModule,
-    RouterLink,
-    TableModule,
-    AvatarModule,
-    TopBarComponent,
-    TrendChartComponent,
-    CategoryChartComponent,
-  ],
+  imports: [CommonModule, RouterLink, TableModule, AvatarModule, TopBarComponent, ChartComponent],
   templateUrl: './dashboard.html',
   styleUrls: ['./dashboard.css'],
 })
@@ -80,20 +81,9 @@ export class DashboardComponent implements OnInit {
 
   /* ---- Chart config (theme tokens are read once, when the page opens) ---- */
 
-  private readonly palette = [
-    cssVar('--wf-accent', '#c8a76d'),
-    cssVar('--wf-text-secondary', '#b8b8bf'),
-    cssVar('--wf-success', '#6fa890'),
-    cssVar('--wf-warn', '#c89860'),
-    cssVar('--wf-danger', '#c47878'),
-    cssVar('--wf-text-muted', '#72727a'),
-  ];
-  readonly expenseTrendOptions = buildTrendOptions();
-  readonly categoryOptions = {
-    maintainAspectRatio: false,
-    cutout: '70%',
-    plugins: { legend: { display: false } },
-  };
+  private readonly chartColors = inject(ChartThemeService).colors();
+  readonly expenseTrendOptions = overviewTrendOptions(this.chartColors);
+  readonly categoryOptions = categoryDoughnutOptions();
 
   /* ---- Derived view state ---- */
 
@@ -104,11 +94,18 @@ export class DashboardComponent implements OnInit {
   );
   readonly monthInvoiceCount = computed(() => this.expenses().length);
   readonly monthSupplierCount = computed(
-    () => new Set(this.expenses().map((e) => (e.vendor || '').trim()).filter(Boolean)).size,
+    () =>
+      new Set(
+        this.expenses()
+          .map((e) => (e.vendor || '').trim())
+          .filter(Boolean),
+      ).size,
   );
   readonly monthHasActivity = computed(() => this.monthInvoiceCount() > 0);
 
-  readonly budgetUsage = computed(() => calculateBudgetUsage(this.monthTotal(), this.monthlyBudget()));
+  readonly budgetUsage = computed(() =>
+    calculateBudgetUsage(this.monthTotal(), this.monthlyBudget()),
+  );
 
   readonly recentExpenses = computed(() => this.expenses().slice(0, 5));
 
@@ -125,25 +122,13 @@ export class DashboardComponent implements OnInit {
     this.categorySummary().map((c, i) => ({
       name: c.categoryName ?? 'אחר',
       value: Number(c.total) || 0,
-      color: this.palette[i % this.palette.length],
+      color: categoryColor(this.chartColors, i),
     })),
   );
 
-  readonly categoryChart = computed(() => {
-    const legend = this.categoryLegend();
-    return {
-      labels: legend.map((c) => c.name),
-      datasets: [
-        {
-          data: legend.map((c) => c.value),
-          backgroundColor: legend.map((c) => c.color),
-          borderColor: cssVar('--wf-surface', '#131316'),
-          borderWidth: 2,
-          hoverOffset: 8,
-        },
-      ],
-    };
-  });
+  readonly categoryChart = computed(() =>
+    categoryDoughnutData(this.chartColors, this.categoryLegend()),
+  );
 
   /* "Not loaded yet" counts as active, so the no-activity note doesn't flash while loading. */
   readonly trendHasRecentActivity = computed(() => {
@@ -154,31 +139,19 @@ export class DashboardComponent implements OnInit {
   readonly expenseTrendChart = computed(() => {
     const { labels, data } = this.trend() ?? { labels: [], data: [] };
     const budget = this.monthlyBudget();
-    const datasets: any[] = [
-      {
-        label: 'הוצאות בפועל',
-        data,
-        fill: true,
-        borderColor: cssVar('--wf-accent', '#c8a76d'),
-        backgroundColor: cssVarWithAlpha('--wf-accent', 0.12, '#c8a76d'),
-        tension: 0.4,
-        pointRadius: 0,
-        borderWidth: 2,
-      },
+    const datasets: LineDataset[] = [
+      { label: 'הוצאות בפועל', data, ...spendAreaStyle(this.chartColors) },
     ];
     // A budget line at ₪0 would look like a real target, so draw it only when a budget is set.
     if (budget > 0) {
       datasets.push({
         label: 'תקציב חודשי',
         data: labels.map(() => budget),
-        fill: false,
-        borderColor: cssVar('--wf-text-muted', '#72727a'),
-        borderDash: [5, 5],
-        pointRadius: 0,
-        borderWidth: 1.2,
+        ...budgetLineStyle(this.chartColors),
       });
     }
-    return { labels, datasets };
+    const chart: LineChartData = { labels, datasets };
+    return chart;
   });
 
   ngOnInit() {
@@ -264,26 +237,6 @@ export class DashboardComponent implements OnInit {
       `Dashboard_Expenses_${new Date().getTime()}`,
     );
   }
-}
-
-function buildTrendOptions() {
-  const textMuted = cssVar('--wf-text-muted', '#72727a');
-  const textSec = cssVar('--wf-text-secondary', '#b8b8bf');
-  const gridColor = cssVarWithAlpha('--wf-border', 0.6, '#26262c');
-  return {
-    maintainAspectRatio: false,
-    plugins: {
-      legend: {
-        position: 'top',
-        align: 'end',
-        labels: { usePointStyle: true, color: textSec, font: { size: 11 } },
-      },
-    },
-    scales: {
-      x: { grid: { display: false }, ticks: { color: textMuted, font: { size: 11 } } },
-      y: { grid: { color: gridColor }, ticks: { color: textMuted, font: { size: 11 } } },
-    },
-  };
 }
 
 export interface Expense {

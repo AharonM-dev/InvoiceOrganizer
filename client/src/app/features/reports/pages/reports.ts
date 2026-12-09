@@ -7,7 +7,15 @@ import { DatePickerModule } from 'primeng/datepicker';
 
 import { ExportService } from '../../../shared/services/export.service';
 import { TopBarComponent } from '../../../layout/top-bar/top-bar';
-import { cssVar, cssVarWithAlpha } from '../../../core/theme/theme-tokens';
+import {
+  ChartThemeService,
+  LineChartData,
+  categoryColor,
+  categoryDoughnutData,
+  categoryDoughnutOptions,
+  detailedTrendOptions,
+  spendGradientStyle,
+} from '../../../core/theme/chart-theme';
 
 import { InvoiceListDto, CategorySummaryDto } from '../../invoices/models/invoice.model';
 import { InvoiceAnalytics } from '../../../shared/services/invoiceAnalytics.service';
@@ -19,8 +27,7 @@ import {
   ReportRange,
 } from '../../../shared/utils/invoiceAnalyticsDate';
 import { calculateReportKpis, DateRangeFilter } from '../data-access/report-kpis';
-import { TrendChartComponent } from '../../../shared/components/trend-chart/trend-chart';
-import { CategoryChartComponent } from '../../../shared/components/category-chart/category-chart';
+import { ChartComponent } from '../../../shared/ui/chart/chart';
 
 type LoadState = 'loading' | 'error' | 'empty' | 'ready';
 
@@ -37,8 +44,7 @@ type LoadState = 'loading' | 'error' | 'empty' | 'ready';
     RouterLink,
     DatePickerModule,
     TopBarComponent,
-    TrendChartComponent,
-    CategoryChartComponent,
+    ChartComponent,
   ],
   templateUrl: './reports.html',
   styleUrls: ['./reports.css'],
@@ -70,21 +76,10 @@ export class Reports implements OnInit {
 
   /* ---- Chart config (theme tokens are read once, when the page opens) ---- */
 
-  private readonly palette = [
-    cssVar('--wf-accent', '#c8a76d'),
-    cssVar('--wf-text-secondary', '#b8b8bf'),
-    cssVar('--wf-success', '#6fa890'),
-    cssVar('--wf-warn', '#c89860'),
-    cssVar('--wf-danger', '#c47878'),
-    cssVar('--wf-text-muted', '#72727a'),
-  ];
-  private readonly trendDatasetStyle = buildTrendDatasetStyle();
-  readonly monthlyTrendOptions = buildTrendOptions();
-  readonly categoryOptions = {
-    maintainAspectRatio: false,
-    cutout: '70%',
-    plugins: { legend: { display: false } },
-  };
+  private readonly chartColors = inject(ChartThemeService).colors();
+  private readonly trendDatasetStyle = spendGradientStyle(this.chartColors);
+  readonly monthlyTrendOptions = detailedTrendOptions(this.chartColors);
+  readonly categoryOptions = categoryDoughnutOptions();
 
   /* ---- Derived view state ---- */
 
@@ -122,31 +117,23 @@ export class Reports implements OnInit {
 
   readonly monthlyTrendData = computed(() => {
     const { labels, data } = this.trend();
-    return { labels, datasets: [{ ...this.trendDatasetStyle, data }] };
+    const chart: LineChartData = {
+      labels,
+      datasets: [{ label: 'הוצאות', ...this.trendDatasetStyle, data }],
+    };
+    return chart;
   });
 
-  readonly categoryData = computed(() => {
-    const categories = this.categories();
-    return {
-      labels: categories.map((c) => c.categoryName || 'אחר'),
-      datasets: [
-        {
-          data: categories.map((c) => Number(c.total) || 0),
-          backgroundColor: categories.map((_, i) => this.palette[i % this.palette.length]),
-          borderColor: cssVar('--wf-surface', '#131316'),
-          borderWidth: 2,
-          hoverOffset: 8,
-        },
-      ],
-    };
-  });
+  readonly categoryData = computed(() =>
+    categoryDoughnutData(this.chartColors, this.categoryLegend()),
+  );
 
   /** Donut legend rows; empty when nothing is categorized (no placeholder slice). */
   readonly categoryLegend = computed(() =>
     this.categories().map((c, i) => ({
       name: c.categoryName || 'אחר',
       value: Number(c.total) || 0,
-      color: this.palette[i % this.palette.length],
+      color: categoryColor(this.chartColors, i),
     })),
   );
 
@@ -313,71 +300,4 @@ export class Reports implements OnInit {
       `Reports_Summary_${new Date().getTime()}`,
     );
   }
-}
-
-/* Line style for the spend trend; colors come from the active theme's CSS variables. */
-function buildTrendDatasetStyle() {
-  const accent = cssVar('--wf-accent', '#c8a76d');
-  const accentDim = cssVarWithAlpha('--wf-accent', 0.18, '#c8a76d');
-  const accentClear = cssVarWithAlpha('--wf-accent', 0, '#c8a76d');
-  return {
-    label: 'הוצאות',
-    fill: true,
-    borderColor: accent,
-    tension: 0.4,
-    backgroundColor: (context: any) => {
-      const gradient = context.chart.ctx.createLinearGradient(0, 0, 0, 400);
-      gradient.addColorStop(0, accentDim);
-      gradient.addColorStop(1, accentClear);
-      return gradient;
-    },
-    borderWidth: 2,
-    pointBackgroundColor: accent,
-    pointBorderColor: cssVar('--wf-surface', '#131316'),
-    pointBorderWidth: 2,
-    pointRadius: 3,
-    pointHoverRadius: 6,
-  };
-}
-
-function buildTrendOptions() {
-  const text = cssVar('--wf-text', '#ececef');
-  const textMuted = cssVar('--wf-text-muted', '#72727a');
-  const textSec = cssVar('--wf-text-secondary', '#b8b8bf');
-  const border = cssVarWithAlpha('--wf-border', 0.6, '#26262c');
-  const borderSolid = cssVar('--wf-border', '#26262c');
-  const surface = cssVar('--wf-surface', '#131316');
-  return {
-    maintainAspectRatio: false,
-    aspectRatio: 0.6,
-    plugins: {
-      legend: { display: false },
-      tooltip: {
-        mode: 'index',
-        intersect: false,
-        backgroundColor: surface,
-        titleColor: text,
-        bodyColor: textSec,
-        borderColor: borderSolid,
-        borderWidth: 1,
-        padding: 10,
-        displayColors: false,
-      },
-    },
-    scales: {
-      x: {
-        ticks: { color: textMuted, font: { size: 11 } },
-        grid: { color: border, drawBorder: false, tickLength: 0 },
-      },
-      y: {
-        ticks: {
-          color: textMuted,
-          callback: (value: number | string) => '₪' + value,
-          font: { size: 11 },
-        },
-        grid: { color: border, drawBorder: false, borderDash: [5, 5] },
-      },
-    },
-    interaction: { mode: 'nearest', axis: 'x', intersect: false },
-  };
 }

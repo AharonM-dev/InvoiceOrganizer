@@ -8,77 +8,101 @@
 </app-top-bar>
 
 <div class="wf-page rp">
-
   <!-- Loading state -->
   @if (state() === 'loading') {
-  <div class="wf-surface rp-empty">
-    <i class="pi pi-spin pi-spinner"></i>
-    <h2>טוען דוחות</h2>
-    <p>טוען את נתוני הדוחות...</p>
-  </div>
+    <div class="wf-surface rp-empty">
+      <i class="pi pi-spin pi-spinner"></i>
+      <h2>טוען דוחות</h2>
+      <p>טוען את נתוני הדוחות...</p>
+    </div>
   }
 
   @if (state() === 'error') {
-  <div class="wf-surface rp-empty">
-    <i class="pi pi-exclamation-triangle"></i>
-    <h2>טעינת הדוחות נכשלה</h2>
-    <p>אירעה שגיאה בעת טעינת נתוני הדוחות. נסה שוב.</p>
-    <button type="button" class="wf-btn wf-btn-primary" (click)="fetchData()">
-      נסה שוב
-    </button>
-  </div>
+    <div class="wf-surface rp-empty">
+      <i class="pi pi-exclamation-triangle"></i>
+      <h2>טעינת הדוחות נכשלה</h2>
+      <p>אירעה שגיאה בעת טעינת נתוני הדוחות. נסה שוב.</p>
+      <button type="button" class="wf-btn wf-btn-primary" (click)="fetchData()">נסה שוב</button>
+    </div>
   }
 
   <!-- Empty state -->
   @if (state() === 'empty') {
-  <div class="wf-surface rp-empty">
-    <i class="pi pi-chart-pie"></i>
-    <h2>אין נתונים להצגה</h2>
-    <p>כדי שנוכל לנתח ולהציג פילוח מדויק של ההוצאות, יש להעלות חשבוניות למערכת.</p>
-    <a routerLink="/upload" class="wf-btn wf-btn-primary">
-      <i class="pi pi-cloud-upload"></i>
-      <span>מעבר להעלאת חשבוניות</span>
-    </a>
-  </div>
+    <div class="wf-surface rp-empty">
+      <i class="pi pi-chart-pie"></i>
+      <h2>אין נתונים להצגה</h2>
+      <p>כדי שנוכל לנתח ולהציג פילוח מדויק של ההוצאות, יש להעלות חשבוניות למערכת.</p>
+      <a routerLink="/upload" class="wf-btn wf-btn-primary">
+        <i class="pi pi-cloud-upload"></i>
+        <span>מעבר להעלאת חשבוניות</span>
+      </a>
+    </div>
   }
 
   @if (state() === 'ready') {
-
     <!-- Range + date filter -->
     <div class="rp-controls">
       <div class="rp-segment" role="tablist" aria-label="טווח דיווח">
-        <button type="button" [class.is-active]="range() === 'daily'" (click)="setRange('daily')">יומי</button>
-        <button type="button" [class.is-active]="range() === 'weekly'" (click)="setRange('weekly')">שבועי</button>
-        <button type="button" [class.is-active]="range() === 'monthly'" (click)="setRange('monthly')">חודשי</button>
-        <button type="button" [class.is-active]="range() === 'yearly'" (click)="setRange('yearly')">שנתי</button>
+        <button type="button" [class.is-active]="range() === 'daily'" (click)="setRange('daily')">
+          יומי
+        </button>
+        <button type="button" [class.is-active]="range() === 'weekly'" (click)="setRange('weekly')">
+          שבועי
+        </button>
+        <button
+          type="button"
+          [class.is-active]="range() === 'monthly'"
+          (click)="setRange('monthly')"
+        >
+          חודשי
+        </button>
+        <button type="button" [class.is-active]="range() === 'yearly'" (click)="setRange('yearly')">
+          שנתי
+        </button>
       </div>
 
       <div class="rp-date">
         <span class="wf-mono">טווח</span>
-        <p-datepicker [ngModel]="dateRange()" (ngModelChange)="onDateRangeChange($event)" selectionMode="range"
-          [readonlyInput]="true" appendTo="body" [showButtonBar]="true" placeholder="בחר טווח תאריכים" />
+        <p-datepicker
+          [ngModel]="dateRange()"
+          (ngModelChange)="onDateRangeChange($event)"
+          selectionMode="range"
+          [readonlyInput]="true"
+          appendTo="body"
+          [showButtonBar]="true"
+          placeholder="בחר טווח תאריכים"
+        />
         @if (dateRange()?.[0]) {
-        <button type="button" class="wf-btn wf-btn-ghost" (click)="clearDateRange()" title="נקה טווח">
-          <i class="pi pi-times"></i>
-        </button>
+          <button
+            type="button"
+            class="wf-btn wf-btn-ghost"
+            (click)="clearDateRange()"
+            title="נקה טווח"
+          >
+            <i class="pi pi-times"></i>
+          </button>
         }
       </div>
     </div>
 
     @if (appliedRange() && !hasInvoicesInView()) {
-    <p class="rp-note">אין חשבוניות בטווח שנבחר.</p>
+      <p class="rp-note">אין חשבוניות בטווח שנבחר.</p>
     }
 
     <!-- KPI strip -->
     <div class="rp-kpi-row">
       <div class="wf-surface rp-kpi">
         <span class="wf-mono">סה"כ הוצאות</span>
-        <div class="rp-kpi-value wf-num">{{ kpis().totalSpend | currency:'ILS':'symbol':'1.0-0' }}</div>
+        <div class="rp-kpi-value wf-num">
+          {{ kpis().totalSpend | currency: 'ILS' : 'symbol' : '1.0-0' }}
+        </div>
         <span class="wf-tag">{{ periodLabel() }}</span>
       </div>
       <div class="wf-surface rp-kpi">
         <span class="wf-mono">ממוצע חודשי</span>
-        <div class="rp-kpi-value wf-num">{{ kpis().monthlyAverage | currency:'ILS':'symbol':'1.0-0' }}</div>
+        <div class="rp-kpi-value wf-num">
+          {{ kpis().monthlyAverage | currency: 'ILS' : 'symbol' : '1.0-0' }}
+        </div>
         <span class="wf-tag">{{ averageCaption() }}</span>
       </div>
       <div class="wf-surface rp-kpi">
@@ -88,22 +112,26 @@
       </div>
       <div class="wf-surface rp-kpi">
         @if (kpis().budget; as budget) {
-        <span class="wf-mono">{{ budgetTitle() }}</span>
-        @if (budget.remaining >= 0) {
-        <div class="rp-kpi-value wf-num">{{ budget.remaining | currency:'ILS':'symbol':'1.0-0' }}</div>
-        <span class="wf-tag wf-tag-success">
-          נותרו מתוך {{ budget.budgetTotal | currency:'ILS':'symbol':'1.0-0' }}
-        </span>
+          <span class="wf-mono">{{ budgetTitle() }}</span>
+          @if (budget.remaining >= 0) {
+            <div class="rp-kpi-value wf-num">
+              {{ budget.remaining | currency: 'ILS' : 'symbol' : '1.0-0' }}
+            </div>
+            <span class="wf-tag wf-tag-success">
+              נותרו מתוך {{ budget.budgetTotal | currency: 'ILS' : 'symbol' : '1.0-0' }}
+            </span>
+          } @else {
+            <div class="rp-kpi-value wf-num rp-kpi-value-danger">
+              {{ -budget.remaining | currency: 'ILS' : 'symbol' : '1.0-0' }}
+            </div>
+            <span class="wf-tag wf-tag-danger">
+              חריגה מעל {{ budget.budgetTotal | currency: 'ILS' : 'symbol' : '1.0-0' }}
+            </span>
+          }
         } @else {
-        <div class="rp-kpi-value wf-num rp-kpi-value-danger">{{ -budget.remaining | currency:'ILS':'symbol':'1.0-0' }}</div>
-        <span class="wf-tag wf-tag-danger">
-          חריגה מעל {{ budget.budgetTotal | currency:'ILS':'symbol':'1.0-0' }}
-        </span>
-        }
-        } @else {
-        <span class="wf-mono">יתרת תקציב</span>
-        <div class="rp-kpi-value wf-num">—</div>
-        <a routerLink="/settings" class="wf-tag wf-tag-accent rp-kpi-link">הגדר תקציב</a>
+          <span class="wf-mono">יתרת תקציב</span>
+          <div class="rp-kpi-value wf-num">—</div>
+          <a routerLink="/settings" class="wf-tag wf-tag-accent rp-kpi-link">הגדר תקציב</a>
         }
       </div>
     </div>
@@ -120,8 +148,13 @@
         </div>
       </header>
       <div class="rp-chart-body">
-        <app-trend-chart [data]="monthlyTrendData()" [options]="monthlyTrendOptions" height="320px">
-        </app-trend-chart>
+        <app-chart
+          type="line"
+          [data]="monthlyTrendData()"
+          [options]="monthlyTrendOptions"
+          height="320px"
+        >
+        </app-chart>
       </div>
     </section>
 
@@ -134,17 +167,17 @@
         </header>
         <ul class="rp-vendors">
           @for (v of topVendorsList(); track v.name) {
-          <li>
-            <span class="rp-vendor-name">{{ v.name }}</span>
-            <span class="rp-vendor-bar">
-              <span class="rp-vendor-bar-fill" [style.width.%]="v.pct"></span>
-            </span>
-            <span class="rp-vendor-value wf-num">
-              {{ v.value | currency:'ILS':'symbol':'1.0-0' }}
-            </span>
-          </li>
+            <li>
+              <span class="rp-vendor-name">{{ v.name }}</span>
+              <span class="rp-vendor-bar">
+                <span class="rp-vendor-bar-fill" [style.width.%]="v.pct"></span>
+              </span>
+              <span class="rp-vendor-value wf-num">
+                {{ v.value | currency: 'ILS' : 'symbol' : '1.0-0' }}
+              </span>
+            </li>
           } @empty {
-          <li class="rp-vendors-empty">אין נתונים</li>
+            <li class="rp-vendors-empty">אין נתונים</li>
           }
         </ul>
       </section>
@@ -152,29 +185,37 @@
       <section class="wf-surface rp-donut-card">
         <header>
           <h3 class="rp-card-title">התפלגות קטגוריות</h3>
-          <p class="rp-card-sub">פילוח לפי פריטי החשבוניות — {{ periodLabel() }} (עשוי להיות שונה מסך החשבוניות)</p>
+          <p class="rp-card-sub">
+            פילוח לפי פריטי החשבוניות — {{ periodLabel() }} (עשוי להיות שונה מסך החשבוניות)
+          </p>
         </header>
         @if (categoryLegend().length) {
-        <div class="rp-donut-body">
-          <div class="rp-donut-chart">
-            <app-category-chart [data]="categoryData()" [options]="categoryOptions" height="180px">
-            </app-category-chart>
+          <div class="rp-donut-body">
+            <div class="rp-donut-chart">
+              <app-chart
+                type="doughnut"
+                [data]="categoryData()"
+                [options]="categoryOptions"
+                height="180px"
+              >
+              </app-chart>
+            </div>
+            <ul class="rp-donut-legend">
+              @for (c of categoryLegend(); track $index) {
+                <li>
+                  <span class="rp-donut-dot" [style.background]="c.color"></span>
+                  <span class="rp-donut-name">{{ c.name }}</span>
+                  <span class="rp-donut-value wf-num">{{
+                    c.value | currency: 'ILS' : 'symbol' : '1.0-0'
+                  }}</span>
+                </li>
+              }
+            </ul>
           </div>
-          <ul class="rp-donut-legend">
-            @for (c of categoryLegend(); track $index) {
-            <li>
-              <span class="rp-donut-dot" [style.background]="c.color"></span>
-              <span class="rp-donut-name">{{ c.name }}</span>
-              <span class="rp-donut-value wf-num">{{ c.value | currency:'ILS':'symbol':'1.0-0' }}</span>
-            </li>
-            }
-          </ul>
-        </div>
         } @else {
-        <p class="rp-donut-empty">אין פריטים מקוטלגים להצגה.</p>
+          <p class="rp-donut-empty">אין פריטים מקוטלגים להצגה.</p>
         }
       </section>
     </div>
-
   }
 </div>
