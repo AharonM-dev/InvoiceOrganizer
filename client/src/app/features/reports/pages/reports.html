@@ -152,6 +152,7 @@
           type="line"
           [data]="monthlyTrendData()"
           [options]="monthlyTrendOptions()"
+          [label]="trendTitle()"
           height="320px"
         >
         </app-chart>
@@ -196,6 +197,7 @@
                 type="doughnut"
                 [data]="categoryData()"
                 [options]="categoryOptions"
+                label="התפלגות ההוצאות לפי קטגוריה"
                 height="180px"
               >
               </app-chart>

@@ -192,12 +192,6 @@
           "th:nth-child(2)",
           "th:nth-child(3)"
         ]
-      },
-      {
-        "id": "role-img-alt",
-        "impact": "serious",
-        "help": "[role=\"img\"] and [role=\"image\"] elements must have alternative text",
-        "nodes": ["canvas[width=\"731\"]", "canvas[width=\"300\"]"]
       }
     ]
   },
@@ -230,12 +224,6 @@
           "th:nth-child(2)",
           "th:nth-child(3)"
         ]
-      },
-      {
-        "id": "role-img-alt",
-        "impact": "serious",
-        "help": "[role=\"img\"] and [role=\"image\"] elements must have alternative text",
-        "nodes": ["canvas[width=\"731\"]", "canvas[width=\"300\"]"]
       }
     ]
   },
@@ -628,12 +616,6 @@
           ".rp-vendors-card > header > p",
           ".rp-donut-card > header > p"
         ]
-      },
-      {
-        "id": "role-img-alt",
-        "impact": "serious",
-        "help": "[role=\"img\"] and [role=\"image\"] elements must have alternative text",
-        "nodes": ["canvas[width=\"1130\"]", "canvas[width=\"180\"]"]
       }
     ]
   },
@@ -672,12 +654,6 @@
           ".rp-vendors-card > header > p",
           ".rp-donut-card > header > p"
         ]
-      },
-      {
-        "id": "role-img-alt",
-        "impact": "serious",
-        "help": "[role=\"img\"] and [role=\"image\"] elements must have alternative text",
-        "nodes": ["canvas[width=\"1130\"]", "canvas[width=\"180\"]"]
       }
     ]
   },

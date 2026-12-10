@@ -49,11 +49,12 @@ Chart.register(
  * re-creates it. Styling comes from the caller (see core/theme/chart-theme.ts).
  *
  * The host is a positioned block, sized by `height` (or by CSS), that Chart.js fills.
+ * The canvas is an image to assistive technology, named by the required `label`.
  */
 @Component({
   selector: 'app-chart',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<canvas #canvas role="img"></canvas>`,
+  template: `<canvas #canvas role="img" [attr.aria-label]="label()"></canvas>`,
   styles: `
     :host {
       display: block;
@@ -66,6 +67,8 @@ export class ChartComponent<TType extends ChartType = ChartType> {
   readonly type = input.required<TType>();
   readonly data = input.required<ChartData<TType>>();
   readonly options = input.required<ChartOptions<TType>>();
+  /** Accessible name of the chart image: a short Hebrew description of what it shows. */
+  readonly label = input.required<string>();
   /** Any CSS length, e.g. '240px'. */
   readonly height = input<string>();
 

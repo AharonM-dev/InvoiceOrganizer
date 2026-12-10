@@ -16,7 +16,13 @@ import { ChartComponent } from './chart';
   imports: [ChartComponent],
   template: `
     @if (shown()) {
-      <app-chart [type]="type()" [data]="data()" [options]="options()" height="120px" />
+      <app-chart
+        [type]="type()"
+        [data]="data()"
+        [options]="options()"
+        [label]="label()"
+        height="120px"
+      />
     }
   `,
 })
@@ -28,6 +34,7 @@ class HostComponent {
     datasets: [{ data: [1, 2] }],
   });
   readonly options = signal<ChartOptions<'line' | 'doughnut'>>({ animation: false });
+  readonly label = signal('מגמת הוצאות');
 }
 
 describe('ChartComponent (app-chart)', () => {
@@ -57,6 +64,15 @@ describe('ChartComponent (app-chart)', () => {
     expect(getComputedStyle(el).display).toBe('block');
     expect(getComputedStyle(el).position).toBe('relative');
     expect(el.style.height).toBe('120px');
+  });
+
+  it('names the chart image with its label, and follows a label change', async () => {
+    expect(canvas()!.getAttribute('aria-label')).toBe('מגמת הוצאות');
+
+    host.label.set('התפלגות לפי קטגוריה');
+    await fixture.whenStable();
+
+    expect(canvas()!.getAttribute('aria-label')).toBe('התפלגות לפי קטגוריה');
   });
 
   it('updates the same chart in place when the data changes', async () => {
@@ -109,7 +125,7 @@ describe('ChartComponent (app-chart)', () => {
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ChartComponent],
-  template: `<app-chart type="line" [data]="data()" [options]="options()" height="120px" />`,
+  template: `<app-chart type="line" [data]="data()" [options]="options()" label="מגמה" />`,
 })
 class ThemedHostComponent {
   private readonly colors = inject(ChartThemeService).colors;
