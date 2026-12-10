@@ -45,7 +45,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-top: 6px;
+  margin-block-start: 6px;
   font-size: var(--wf-font-size-xs);
   color: var(--wf-warn);
 }
@@ -65,7 +65,7 @@
   display: flex;
   flex-direction: column;
   position: sticky;
-  top: 16px;
+  inset-block-start: 16px;
   height: calc(100vh - 140px);
   min-height: 480px;
 }
@@ -151,7 +151,7 @@
   gap: 4px;
   font-size: var(--wf-font-size-xs);
   color: var(--wf-danger);
-  margin-top: 2px;
+  margin-block-start: 2px;
 }
 
 .rv-section {
@@ -313,7 +313,7 @@
   align-items: flex-end;
   gap: 8px;
   flex-wrap: wrap;
-  margin-top: 4px;
+  margin-block-start: 4px;
 }
 .rv-amount {
   display: flex;
@@ -331,7 +331,7 @@
   width: 64px;
 }
 .rv-op {
-  padding-bottom: 7px;
+  padding-block-end: 7px;
   color: var(--wf-text-muted);
   font-size: var(--wf-font-size-sm);
 }
@@ -400,7 +400,7 @@
 .rv-field-warn .pi,
 .rv-field-error .pi {
   font-size: var(--wf-font-size-xs);
-  margin-top: 2px;
+  margin-block-start: 2px;
 }
 .rv-input-warn {
   border-color: var(--wf-warn);
@@ -429,7 +429,7 @@
 }
 .rv-callout-text .pi {
   color: var(--wf-accent);
-  margin-top: 2px;
+  margin-block-start: 2px;
 }
 .rv-callout .wf-btn {
   padding: 7px 12px;

@@ -13,7 +13,7 @@
 
 .dv-head {
   padding: 10px 16px;
-  border-bottom: 1px solid var(--wf-border);
+  border-block-end: 1px solid var(--wf-border);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -138,8 +138,10 @@
 
 .dv-image {
   position: absolute;
+  /* stylelint-disable csstools/use-logical -- centred by the template's physical translate(-50%, -50%) */
   top: 50%;
   left: 50%;
+  /* stylelint-enable csstools/use-logical */
   width: 100cqw;
   height: 100cqh;
   object-fit: contain;

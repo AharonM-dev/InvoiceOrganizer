@@ -1,6 +1,5 @@
-<div class="auth" dir="rtl">
+<div class="auth">
   <div class="auth-grid">
-
     <!-- Form pane -->
     <section class="auth-form">
       <div class="auth-brand">
@@ -17,24 +16,42 @@
       <form [formGroup]="loggingForm" (ngSubmit)="onSubmit()" class="auth-fields" novalidate>
         <div class="auth-field">
           <label for="login-email" class="wf-mono">אימייל</label>
-          <input data-testid="login-email" id="login-email" class="wf-input" type="email" formControlName="email"
-            placeholder="name@example.com" dir="ltr" autocomplete="email">
+          <input
+            data-testid="login-email"
+            id="login-email"
+            class="wf-input"
+            type="email"
+            formControlName="email"
+            placeholder="name@example.com"
+            dir="ltr"
+            autocomplete="email"
+          />
         </div>
 
         <div class="auth-field">
           <label for="login-password" class="wf-mono">סיסמה</label>
-          <input data-testid="login-password" id="login-password" class="wf-input" type="password"
-            formControlName="password" placeholder="••••••••" dir="ltr" autocomplete="current-password">
+          <input
+            data-testid="login-password"
+            id="login-password"
+            class="wf-input"
+            type="password"
+            formControlName="password"
+            placeholder="••••••••"
+            dir="ltr"
+            autocomplete="current-password"
+          />
         </div>
-        
-        @if(errorMessage()){
-        <div class="auth-error">
-          <i class="pi pi-exclamation-circle"></i>
-          <span>{{ errorMessage() }}</span>
-        </div>
+
+        @if (errorMessage()) {
+          <div class="auth-error">
+            <i class="pi pi-exclamation-circle"></i>
+            <span>{{ errorMessage() }}</span>
+          </div>
         }
 
-        <button data-testid="login-submit" type="submit" class="wf-btn wf-btn-primary auth-submit">כניסה</button>
+        <button data-testid="login-submit" type="submit" class="wf-btn wf-btn-primary auth-submit">
+          כניסה
+        </button>
       </form>
 
       <div class="auth-foot">
@@ -74,6 +91,5 @@
         </li>
       </ul>
     </aside>
-
   </div>
 </div>

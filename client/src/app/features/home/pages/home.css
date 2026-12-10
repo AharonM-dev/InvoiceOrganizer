@@ -16,7 +16,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 20px 48px;
-  border-bottom: 1px solid var(--wf-border);
+  border-block-end: 1px solid var(--wf-border);
   gap: 24px;
   flex-wrap: wrap;
 }
@@ -107,14 +107,14 @@
 .home-hero-ctas {
   display: flex;
   gap: 10px;
-  margin-top: 8px;
+  margin-block-start: 8px;
   flex-wrap: wrap;
 }
 
 /* Features */
 .home-features {
   padding: 80px 48px;
-  border-top: 1px solid var(--wf-border);
+  border-block-start: 1px solid var(--wf-border);
 }
 
 .home-features-inner {
@@ -125,7 +125,7 @@
 
 .home-features-eyebrow {
   display: block;
-  margin-bottom: 12px;
+  margin-block-end: 12px;
 }
 
 .home-features-title {
@@ -147,7 +147,7 @@
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 16px;
-  text-align: right;
+  text-align: start;
 }
 
 .home-feature-card {
@@ -165,7 +165,7 @@
   justify-content: center;
   font-size: var(--wf-font-size-xl);
   color: var(--wf-accent);
-  margin-bottom: 14px;
+  margin-block-end: 14px;
 }
 
 .home-feature-h {
@@ -184,9 +184,9 @@
 
 /* Footer */
 .home-footer {
-  margin-top: auto;
+  margin-block-start: auto;
   padding: 40px 48px 24px;
-  border-top: 1px solid var(--wf-border);
+  border-block-start: 1px solid var(--wf-border);
 }
 
 .home-footer-inner {
@@ -230,8 +230,8 @@
 .home-footer-bottom {
   max-width: 1080px;
   margin: 24px auto 0;
-  padding-top: 20px;
-  border-top: 1px solid var(--wf-border);
+  padding-block-start: 20px;
+  border-block-start: 1px solid var(--wf-border);
   text-align: center;
   font-size: var(--wf-font-size-sm);
   color: var(--wf-text-muted);

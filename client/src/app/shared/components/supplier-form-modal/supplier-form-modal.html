@@ -4,9 +4,8 @@
   width="min(480px, calc(100vw - 32px))"
   [busy]="isSaving()"
   (closeRequest)="cancel()"
-  dir="rtl"
 >
-  <form [formGroup]="form" (ngSubmit)="save()" class="wf-modal-form" dir="rtl">
+  <form [formGroup]="form" (ngSubmit)="save()" class="wf-modal-form">
     <!-- שם ספק -->
     <div class="wf-modal-field">
       <label class="wf-mono"> שם ספק <span class="wf-modal-required">*</span> </label>
@@ -99,7 +98,7 @@
     </p>
   </form>
 
-  <div wfDialogFooter class="wf-modal-actions" dir="rtl">
+  <div wfDialogFooter class="wf-modal-actions">
     <button type="button" class="wf-btn wf-btn-primary" [disabled]="isSaving()" (click)="save()">
       <i [class]="isSaving() ? 'pi pi-spinner pi-spin' : 'pi pi-check'" aria-hidden="true"></i>
       שמור ספק

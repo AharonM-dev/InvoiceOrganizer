@@ -7,12 +7,12 @@
   width: 220px;
   height: 100vh;
   background: var(--wf-surface);
-  border-left: 1px solid var(--wf-border);
+  border-inline-end: 1px solid var(--wf-border);
   padding: 20px 14px;
   display: flex;
   flex-direction: column;
   position: sticky;
-  top: 0;
+  inset-block-start: 0;
   z-index: 50;
   overflow-y: auto;
   overflow-x: hidden;
@@ -26,8 +26,7 @@
    ignores this class; the @media block at the bottom undoes it. */
 .wf-side.is-collapsed {
   width: 64px;
-  padding-left: 10px;
-  padding-right: 10px;
+  padding-inline: 10px;
 }
 
 .wf-side-toggle,
@@ -106,7 +105,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  margin-top: 4px;
+  margin-block-start: 4px;
 }
 
 .wf-side-item {
@@ -159,11 +158,11 @@
 }
 
 .wf-side-foot {
-  margin-top: auto;
+  margin-block-start: auto;
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding-top: 12px;
+  padding-block-start: 12px;
 }
 
 .wf-side-logout {
@@ -269,7 +268,7 @@
 }
 
 .wf-side.is-collapsed .wf-side-list {
-  margin-top: 4px;
+  margin-block-start: 4px;
 }
 
 .wf-side.is-collapsed .wf-side-item,
@@ -301,8 +300,7 @@
 @media (max-width: 1024px) {
   .wf-side.is-collapsed {
     width: auto;
-    padding-left: 14px;
-    padding-right: 14px;
+    padding-inline: 14px;
   }
   .wf-side.is-collapsed .wf-side-brand-text,
   .wf-side.is-collapsed .wf-side-section-label,
@@ -322,7 +320,7 @@
     display: none;
   }
   .wf-side.is-collapsed .wf-side-list {
-    margin-top: 4px;
+    margin-block-start: 4px;
   }
   .wf-side.is-collapsed .wf-side-item,
   .wf-side.is-collapsed .wf-side-logout {
@@ -339,8 +337,8 @@
     align-items: center;
     justify-content: center;
     position: fixed;
-    top: 12px;
-    right: 12px;
+    inset-block-start: 12px;
+    inset-inline-start: 12px;
     z-index: 60;
     width: 40px;
     height: 40px;
@@ -354,7 +352,8 @@
 
   .wf-side {
     position: fixed;
-    top: 0;
+    inset-block-start: 0;
+    /* stylelint-disable-next-line csstools/use-logical -- pairs with the physical translateX(100%) that slides the drawer off the right edge */
     right: 0;
     height: 100vh;
     transform: translateX(100%);
@@ -376,7 +375,7 @@
     color: var(--wf-text-muted);
     cursor: pointer;
     padding: 4px;
-    margin-bottom: 4px;
+    margin-block-end: 4px;
   }
 
   .wf-side-overlay {
