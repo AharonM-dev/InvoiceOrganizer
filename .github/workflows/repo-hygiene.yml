@@ -1,0 +1,60 @@
+# Repository hygiene: checks every pull request against a shared policy.
+# It checks the head branch name, each commit's message and author email, the
+# PR title and body, the paths the PR adds or changes, and secret values
+# added to appsettings files.
+#
+# Policy delivery. The policy is generated from a shared policy file and never
+# edited by hand:
+#   - secret   HYGIENE_POLICY         the policy, one line of canonical JSON;
+#   - variable HYGIENE_POLICY_SHA256  the lowercase sha256 hex of those bytes.
+# The job fails closed when either is missing or empty, when the hash does not
+# match, or when the policy is invalid. The script reads both only from env
+# and never prints the policy, in full or in part; failures name only the rule
+# and the item. The secret is also masked in the log.
+#
+# Known limitation (no special handling): PRs from forks get no secrets, so the
+# job fails there. Dependabot PRs get Dependabot secrets, not Actions secrets,
+# so the job fails for them unless HYGIENE_POLICY is also set as a Dependabot
+# secret.
+#
+# Trigger: pull_request only. Never pull_request_target or any other trigger
+# that runs PR code with access to secrets. Untrusted values (title, body,
+# branch name) reach the script only through env, never through an expression
+# inside run.
+name: Repository hygiene
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repo-hygiene-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hygiene:
+    name: Repository hygiene
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Full history, so the PR's commits and its diff from the merge base are available.
+          fetch-depth: 0
+
+      - name: Test the checker
+        run: python3 -m unittest discover -s .github/scripts -p "test_*.py"
+
+      - name: Check the pull request
+        env:
+          HYGIENE_POLICY: ${{ secrets.HYGIENE_POLICY }}
+          HYGIENE_POLICY_SHA256: ${{ vars.HYGIENE_POLICY_SHA256 }}
+          HEAD_REF: ${{ github.head_ref }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 .github/scripts/repo_hygiene.py --base "$BASE_SHA" --head "$HEAD_SHA"
