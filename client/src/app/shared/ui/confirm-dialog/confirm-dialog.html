@@ -4,14 +4,13 @@
   [width]="width()"
   [busy]="busy()"
   (closeRequest)="cancel()"
-  dir="rtl"
 >
   @if (message()) {
     <p class="confirm-message">{{ message() }}</p>
   }
   <ng-content />
 
-  <div wfDialogFooter class="wf-modal-actions" dir="rtl">
+  <div wfDialogFooter class="wf-modal-actions">
     <button
       type="button"
       class="wf-btn"

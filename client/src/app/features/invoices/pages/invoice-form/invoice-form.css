@@ -15,7 +15,7 @@
 
 .if-preview {
   position: sticky;
-  top: 16px;
+  inset-block-start: 16px;
   height: calc(100vh - 140px);
   min-height: 420px;
   overflow: hidden;
@@ -82,7 +82,7 @@
   margin: 0;
   padding: 14px 0 0;
   border: 0;
-  border-top: 1px solid var(--wf-border);
+  border-block-start: 1px solid var(--wf-border);
   min-width: 0;
 }
 .if-section legend {

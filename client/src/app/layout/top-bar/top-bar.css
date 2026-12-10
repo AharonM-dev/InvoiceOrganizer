@@ -9,9 +9,9 @@
   gap: 16px;
   padding: 14px var(--wf-space-page);
   background: var(--wf-bg);
-  border-bottom: 1px solid var(--wf-border);
+  border-block-end: 1px solid var(--wf-border);
   position: sticky;
-  top: 0;
+  inset-block-start: 0;
   z-index: 10;
 }
 
@@ -46,7 +46,8 @@
 
 @media (max-width: 1024px) {
   .wf-topbar {
-    padding: 12px 60px 12px 16px;
+    padding-block: 12px;
+    padding-inline: 60px 16px;
   }
 }
 

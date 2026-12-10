@@ -27,7 +27,7 @@
   color: var(--wf-text-secondary);
   font-size: var(--wf-font-size-sm);
   font-family: var(--wf-sans);
-  text-align: right;
+  text-align: start;
   cursor: pointer;
   transition:
     background-color var(--wf-duration-fast) var(--wf-ease),
@@ -57,7 +57,7 @@
 }
 
 .st-card-head {
-  margin-bottom: 16px;
+  margin-block-end: 16px;
 }
 .st-card-head-row {
   display: flex;
@@ -104,7 +104,7 @@
 }
 .st-field-hint {
   display: block;
-  margin-top: 2px;
+  margin-block-start: 2px;
   color: var(--wf-text-muted);
   font-size: var(--wf-font-size-2xs);
 }
@@ -125,7 +125,7 @@
 .st-empty .pi {
   font-size: 28px;
   display: block;
-  margin-bottom: 8px;
+  margin-block-end: 8px;
   color: var(--wf-text-muted);
 }
 
@@ -146,10 +146,10 @@
   align-items: center;
   gap: 12px;
   padding: 12px 14px;
-  border-bottom: 1px solid var(--wf-border);
+  border-block-end: 1px solid var(--wf-border);
 }
 .st-list-row:last-child {
-  border-bottom: none;
+  border-block-end: none;
 }
 
 .st-list-info {
@@ -274,7 +274,7 @@
   .st-subnav {
     flex-direction: row;
     overflow-x: auto;
-    padding-bottom: 4px;
+    padding-block-end: 4px;
     scrollbar-width: thin;
   }
   .st-subnav-item {

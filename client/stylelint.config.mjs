@@ -8,7 +8,6 @@ import standard from 'stylelint-config-standard';
 /** Rules with violations today. Rules not in stylelint-config-standard carry their options here. */
 const BASELINE_WARN = [
   // Plan rules.
-  'csstools/use-logical', // PR 2.4
   'scale-unlimited/declaration-strict-value', // PRs 2.3 and 5.2
   'declaration-property-value-disallowed-list', // raw colors, PR 2.3
   'selector-pseudo-element-disallowed-list', // ::ng-deep, PR 3.2 and stage 4
@@ -44,8 +43,17 @@ const planRules = {
   // Style PrimeNG through its Preset or pt, not by reaching into its DOM (plan principle 3).
   'selector-pseudo-element-disallowed-list': [['ng-deep']],
   'declaration-no-important': true,
-  // RTL app: use logical properties (plan PR 2.4).
-  'csstools/use-logical': ['always'],
+  // RTL app: use logical properties for margins, padding, insets, borders, corner radii,
+  // text-align and float (plan PR 2.4). `direction: 'rtl'` makes the messages and --fix map
+  // left to inline-end and right to inline-start, as they resolve under <html dir="rtl">.
+  // Exception: width/height and their min-/max- forms stay physical. The app only uses the
+  // horizontal writing mode, where they don't depend on direction, so inline-size/block-size
+  // would add churn without an RTL benefit. A declaration that must stay physical in RTL
+  // (centering with left: 50% + translate) carries its own stylelint-disable with a reason.
+  'csstools/use-logical': [
+    'always',
+    { direction: 'rtl', except: [/^(?:min-|max-)?(?:width|height)$/] },
+  ],
   // Font weights and transition timing are fully tokenised (PR 2.3), so a literal value is an
   // error. The `transition` regex rejects any value that contains a raw time (0.15s, 200ms) or a
   // raw easing keyword/function; `none` and property names pass.

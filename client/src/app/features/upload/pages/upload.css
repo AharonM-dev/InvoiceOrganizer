@@ -80,10 +80,10 @@
   align-items: center;
   gap: 14px;
   padding: 14px 18px;
-  border-bottom: 1px solid var(--wf-border);
+  border-block-end: 1px solid var(--wf-border);
 }
 .up-status-row.is-last {
-  border-bottom: none;
+  border-block-end: none;
 }
 
 .up-status-glyph {
