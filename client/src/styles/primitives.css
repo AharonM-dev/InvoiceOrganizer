@@ -220,3 +220,70 @@
 .wf-table > tbody > tr:last-child > td {
   border-block-end: none;
 }
+
+/* Segmented control primitive: a single-choice filter or setting built as a native radio group.
+   Markup: <fieldset class="wf-segmented"> + <legend> (visually hidden, names the group) + one
+   <label class="wf-segmented-option"> per option wrapping a visually hidden <input type="radio">
+   and its text. Keyboard (Tab once into the group, arrows move and select) and the radio
+   semantics come from the browser; the selected look follows :checked, the focus ring
+   :focus-visible. Default track: on the page background. `.wf-segmented-inset`: inside a
+   .wf-surface card, where the track and the selected option swap their surfaces. */
+.wf-segmented {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid var(--wf-border);
+  border-radius: var(--wf-radius-sm);
+  background: var(--wf-surface);
+}
+.wf-segmented > legend,
+.wf-segmented-option > input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.wf-segmented-option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 14px;
+  border: 1px solid transparent;
+  border-radius: var(--wf-radius-xs);
+  background: transparent;
+  color: var(--wf-text-muted);
+  font-family: var(--wf-sans);
+  font-size: var(--wf-font-size-sm);
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--wf-duration-fast) var(--wf-ease),
+    color var(--wf-duration-fast) var(--wf-ease),
+    border-color var(--wf-duration-fast) var(--wf-ease);
+}
+.wf-segmented-option:hover {
+  color: var(--wf-text);
+}
+.wf-segmented-option:has(> input:checked) {
+  background: var(--wf-surface-2);
+  color: var(--wf-text);
+  border-color: var(--wf-border);
+}
+.wf-segmented-option:has(> input:focus-visible) {
+  outline: 2px solid var(--wf-accent);
+  outline-offset: 2px;
+}
+.wf-segmented-inset {
+  background: var(--wf-surface-2);
+}
+.wf-segmented-inset > .wf-segmented-option:has(> input:checked) {
+  background: var(--wf-surface);
+}

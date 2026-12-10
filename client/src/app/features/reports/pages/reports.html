@@ -42,24 +42,21 @@
   @if (state() === 'ready') {
     <!-- Range + date filter -->
     <div class="rp-controls">
-      <div class="rp-segment" role="tablist" aria-label="טווח דיווח">
-        <button type="button" [class.is-active]="range() === 'daily'" (click)="setRange('daily')">
-          יומי
-        </button>
-        <button type="button" [class.is-active]="range() === 'weekly'" (click)="setRange('weekly')">
-          שבועי
-        </button>
-        <button
-          type="button"
-          [class.is-active]="range() === 'monthly'"
-          (click)="setRange('monthly')"
-        >
-          חודשי
-        </button>
-        <button type="button" [class.is-active]="range() === 'yearly'" (click)="setRange('yearly')">
-          שנתי
-        </button>
-      </div>
+      <fieldset class="wf-segmented rp-segment">
+        <legend>טווח דיווח</legend>
+        @for (option of rangeOptions; track option.value) {
+          <label class="wf-segmented-option">
+            <input
+              type="radio"
+              name="report-range"
+              [value]="option.value"
+              [checked]="range() === option.value"
+              (change)="setRange(option.value)"
+            />
+            {{ option.label }}
+          </label>
+        }
+      </fieldset>
 
       <div class="rp-date">
         <span class="wf-mono">טווח</span>
