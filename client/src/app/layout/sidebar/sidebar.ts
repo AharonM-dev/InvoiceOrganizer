@@ -5,13 +5,14 @@ import { AuthService } from '../../core/auth/auth.service';
 import { filter } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { SIDEBAR_LABELS } from '../../shared/constants/navigation.constants';
+import { Brand } from '../../shared/ui/brand/brand';
 
 const COLLAPSE_STORAGE_KEY = 'sidebar-collapsed';
 
 @Component({
   selector: 'app-sidebar',
   standalone: true,
-  imports: [CommonModule, RouterLink, RouterLinkActive],
+  imports: [CommonModule, RouterLink, RouterLinkActive, Brand],
   templateUrl: './sidebar.html',
   styleUrl: './sidebar.css',
 })

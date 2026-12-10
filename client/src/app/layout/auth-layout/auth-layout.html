@@ -1,0 +1,41 @@
+<div class="auth">
+  <div class="auth-grid">
+    <!-- Form pane: the page's content is projected after the brand. -->
+    <section class="auth-form">
+      <app-brand />
+      <ng-content />
+    </section>
+
+    <!-- Visual pane: what the app does (no sample numbers or testimonials). -->
+    <aside class="auth-visual">
+      <div class="auth-visual-head">
+        <span class="wf-mono">איך זה עובד</span>
+        <h2 class="auth-visual-title">כל חשבונית ספק, מאומתת ומסודרת.</h2>
+      </div>
+
+      <ul class="wf-surface auth-visual-card auth-points">
+        <li class="auth-point">
+          <span class="auth-point-icon"><i class="pi pi-cloud-upload" aria-hidden="true"></i></span>
+          <div>
+            <h3 class="auth-point-h">העלאה</h3>
+            <p class="auth-point-p">PDF או תמונה של החשבונית. הנתונים מחולצים ברקע.</p>
+          </div>
+        </li>
+        <li class="auth-point">
+          <span class="auth-point-icon"><i class="pi pi-check-square" aria-hidden="true"></i></span>
+          <div>
+            <h3 class="auth-point-h">אימות מול המקור</h3>
+            <p class="auth-point-p">המסמך מוצג ליד השדות, ומתקנים מה שצריך לפני השמירה.</p>
+          </div>
+        </li>
+        <li class="auth-point">
+          <span class="auth-point-icon"><i class="pi pi-chart-bar" aria-hidden="true"></i></span>
+          <div>
+            <h3 class="auth-point-h">מסודר לרואה החשבון</h3>
+            <p class="auth-point-p">דשבורד, דוחות לפי תקופה וייצוא ל-Excel.</p>
+          </div>
+        </li>
+      </ul>
+    </aside>
+  </div>
+</div>

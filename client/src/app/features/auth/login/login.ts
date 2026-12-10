@@ -4,11 +4,12 @@ import { Router, RouterLink } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { AuthService } from '../../../core/auth/auth.service';
 import { authErrorMessage } from '../auth-error-message';
+import { AuthLayout } from '../../../layout/auth-layout/auth-layout';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, AuthLayout],
   styleUrls: ['./login.css'],
   templateUrl: './login.html',
 })
