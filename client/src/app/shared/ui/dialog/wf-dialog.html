@@ -1,16 +1,21 @@
 <dialog
   #dialog
   class="wf-dialog"
+  [class.wf-dialog-sheet]="variant() === 'sheet'"
   closedby="none"
   [style.width]="width()"
   [attr.aria-labelledby]="titleId"
   [attr.aria-busy]="busy() || null"
   (keydown)="onKeydown($event)"
+  (pointerdown)="onPointerDown($event)"
+  (click)="onClick($event)"
   (cancel)="onCancel($event)"
   (close)="onNativeClose()"
 >
   <header class="wf-dialog-header">
-    <h2 class="wf-dialog-title" [id]="titleId">{{ header() }}</h2>
+    <h2 class="wf-dialog-title" [id]="titleId">
+      {{ header() }}<ng-content select="[wfDialogHeader]" />
+    </h2>
     @if (closable()) {
       <button
         type="button"

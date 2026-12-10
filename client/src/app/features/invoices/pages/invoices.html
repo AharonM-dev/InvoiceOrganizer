@@ -126,25 +126,22 @@
   }
 </app-confirm-dialog>
 
-<!-- Original file of an invoice, in a side drawer -->
-<p-drawer
-  [visible]="viewingInvoice() !== null"
-  (onHide)="closeFile()"
-  position="left"
-  [modal]="true"
-  [blockScroll]="true"
-  styleClass="inv-file-drawer"
-  [style]="{ width: 'min(720px, 100vw)' }"
+<!-- Original file of an invoice, in a side sheet -->
+<wf-dialog
+  class="inv-file-drawer"
+  variant="sheet"
+  width="min(720px, 100vw)"
+  [open]="viewingInvoice() !== null"
+  (closeRequest)="closeFile()"
 >
-  <ng-template #header>
-    @if (viewingInvoice(); as inv) {
-      <div class="inv-drawer-title">
-        <span class="inv-drawer-name">{{ inv.vendor || 'ספק לא ידוע' }}</span>
-        <span class="wf-mono">חשבונית #{{ inv.invoiceNumber }} · {{ inv.date }}</span>
-      </div>
-    }
-  </ng-template>
+  <!-- Two blocks: a block is projected into a named slot only when it has a single root element. -->
+  @if (viewingInvoice(); as inv) {
+    <span wfDialogHeader class="inv-drawer-title">
+      <span class="inv-drawer-name">{{ inv.vendor || 'ספק לא ידוע' }}</span>
+      <span class="wf-mono">חשבונית #{{ inv.invoiceNumber }} · {{ inv.date }}</span>
+    </span>
+  }
   @if (viewingInvoice(); as inv) {
     <app-document-viewer class="inv-drawer-viewer" [invoiceId]="inv.id" label="הקובץ המקורי" />
   }
-</p-drawer>
+</wf-dialog>

@@ -3,7 +3,8 @@ import { expect, test } from './support/test';
 import { loginAsSeedUser } from './support/seed-user';
 
 /**
- * Keyboard and busy behaviour of the wf-dialog dialogs (FRONTEND_DESIGN_PLAN.md 4.4):
+ * Keyboard and busy behaviour of the wf-dialog dialogs (FRONTEND_DESIGN_PLAN.md 4.4, and the
+ * invoice file sheet of 4.5):
  * - focus starts inside, and Tab / Shift+Tab never leave the dialog (the page is inert);
  * - Esc closes an idle dialog and focus returns to the button that opened it;
  * - while the action's request runs, Esc does nothing and the dialog stays open.
@@ -90,6 +91,49 @@ test('invoice delete: focus stays inside, Esc closes and returns focus, not whil
   release();
   await expect(dialog).toBeHidden();
   await expect(row).toHaveCount(0);
+});
+
+test('invoice file sheet: keyboard open, focus stays inside, Esc / close button / backdrop close and return focus', async ({
+  page,
+  seedApi,
+}) => {
+  const invoiceNumber = `E2E-SHEET-${Date.now()}`;
+  await seedApi.createInvoice(invoiceNumber);
+
+  await loginAsSeedUser(page);
+  await page.goto('/invoices');
+  await page.getByPlaceholder('חיפוש לפי ספק או מספר חשבונית').fill(invoiceNumber);
+  const trigger = page
+    .locator('tr.inv-row', { hasText: invoiceNumber })
+    .getByRole('button', { name: 'צפה בקובץ' });
+  // Named by its title: the vendor, then the invoice number and date.
+  const sheet = page.getByRole('dialog', { name: new RegExp(`#${invoiceNumber}`) });
+  const close = sheet.getByRole('button', { name: 'סגירה' });
+
+  await trigger.focus();
+  await page.keyboard.press('Enter');
+  await expect(sheet).toBeVisible();
+  await expect(sheet.locator('app-document-viewer img')).toBeVisible();
+  await expect(close).toBeFocused();
+  await expectFocusTrapped(page, sheet);
+
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+  await expect(trigger).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  await expect(close).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(sheet).toBeHidden();
+  await expect(trigger).toBeFocused();
+
+  // The backdrop: the page area beside the sheet, which sits at the inline-end (left) edge.
+  await page.keyboard.press('Enter');
+  await expect(sheet).toBeVisible();
+  await expect.poll(async () => (await sheet.boundingBox())?.x, 'slid in to the left edge').toBe(0);
+  await page.mouse.click((await sheet.boundingBox())!.width + 50, 50);
+  await expect(sheet).toBeHidden();
+  await expect(trigger).toBeFocused();
 });
 
 test.describe('delete account', () => {

@@ -271,12 +271,15 @@
   line-height: 1.6;
 }
 
-/* File drawer */
+/* File sheet (wf-dialog variant="sheet") */
+/* Projected into the dialog's title heading: reset its 20px/600 type (the spans set their own sizes). */
 .inv-drawer-title {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+  font-weight: var(--wf-weight-regular);
+  line-height: 1.5;
 }
 .inv-drawer-name {
   font-size: var(--wf-font-size-lg);
@@ -284,25 +287,10 @@
   color: var(--wf-text);
 }
 .inv-drawer-viewer {
-  height: 100%;
+  flex: 1;
+  min-height: 0;
   border: 1px solid var(--wf-border);
   border-radius: var(--wf-radius-md);
   overflow: hidden;
   background: var(--wf-surface);
-}
-::ng-deep .inv-file-drawer.p-drawer {
-  background: var(--wf-surface);
-  color: var(--wf-text);
-  border-color: var(--wf-border);
-}
-::ng-deep .inv-file-drawer .p-drawer-close-button {
-  color: var(--wf-text-secondary);
-}
-::ng-deep .inv-file-drawer .p-drawer-content {
-  display: flex;
-  flex-direction: column;
-}
-::ng-deep .inv-file-drawer .inv-drawer-viewer {
-  flex: 1;
-  min-height: 0;
 }

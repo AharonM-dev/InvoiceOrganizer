@@ -239,3 +239,134 @@ describe('WfDialog toast mirror', () => {
     fixture.nativeElement.remove();
   });
 });
+
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [WfDialog],
+  template: `
+    <div dir="rtl">
+      <wf-dialog
+        [open]="open()"
+        [busy]="busy()"
+        [variant]="variant()"
+        width="300px"
+        (closeRequest)="onCloseRequest()"
+      >
+        <span wfDialogHeader id="rich-title">Vendor <span>#42</span></span>
+        <button type="button" id="tool">Zoom</button>
+      </wf-dialog>
+    </div>
+  `,
+})
+class SheetHostComponent {
+  readonly open = signal(false);
+  readonly busy = signal(false);
+  readonly variant = signal<'modal' | 'sheet'>('sheet');
+  closeRequests = 0;
+  onCloseRequest(): void {
+    this.closeRequests++;
+    this.open.set(false);
+  }
+}
+
+describe('WfDialog variant="sheet"', () => {
+  let fixture: ComponentFixture<SheetHostComponent>;
+  let host: SheetHostComponent;
+  const el = () => fixture.nativeElement as HTMLElement;
+  const dialog = () => el().querySelector('dialog.wf-dialog') as HTMLDialogElement;
+
+  async function openSheet(): Promise<void> {
+    host.open.set(true);
+    await fixture.whenStable();
+    // Jump to the end of the slide-in, so the box is where it rests.
+    dialog()
+      .getAnimations({ subtree: true })
+      .forEach((a) => a.finish());
+  }
+
+  /** A pointer press and click at (x, y); on the backdrop the target is the dialog itself. */
+  function clickAt(down: { x: number; y: number }, up = down): void {
+    const at = (p: { x: number; y: number }) => ({
+      bubbles: true,
+      cancelable: true,
+      clientX: p.x,
+      clientY: p.y,
+    });
+    dialog().dispatchEvent(new PointerEvent('pointerdown', at(down)));
+    dialog().dispatchEvent(new MouseEvent('click', at(up)));
+  }
+  const backdropPoint = () => ({ x: dialog().getBoundingClientRect().right + 50, y: 100 });
+  const insidePoint = () => ({ x: dialog().getBoundingClientRect().left + 20, y: 100 });
+
+  beforeEach(async () => {
+    fixture = TestBed.createComponent(SheetHostComponent);
+    host = fixture.componentInstance;
+    document.body.appendChild(el());
+    await fixture.whenStable();
+  });
+
+  afterEach(() => {
+    if (dialog().open) dialog().close();
+    fixture.destroy();
+    el().remove();
+  });
+
+  it('opens as a modal, full height at the inline-end edge (the left in RTL)', async () => {
+    await openSheet();
+    expect(dialog().matches(':modal')).toBeTrue();
+    expect(dialog().classList).toContain('wf-dialog-sheet');
+
+    const box = dialog().getBoundingClientRect();
+    expect(box.left).toBe(0);
+    expect(box.top).toBe(0);
+    expect(box.width).toBe(300);
+    expect(box.height).toBe(window.innerHeight);
+    expect(getComputedStyle(dialog()).transform).toBe('none');
+  });
+
+  it('puts the wfDialogHeader content in the title and focuses the close button', async () => {
+    await openSheet();
+    const title = el().querySelector(`#${dialog().getAttribute('aria-labelledby')}`);
+    expect(title?.querySelector('#rich-title')).not.toBeNull();
+    expect(title?.textContent?.trim()).toBe('Vendor #42');
+    expect(document.activeElement?.classList).toContain('wf-dialog-close');
+  });
+
+  it('asks to close on a click on the backdrop, not on one inside', async () => {
+    await openSheet();
+    clickAt(insidePoint());
+    await fixture.whenStable();
+    expect(host.closeRequests).toBe(0);
+
+    clickAt(backdropPoint());
+    await fixture.whenStable();
+    expect(host.closeRequests).toBe(1);
+    expect(dialog().open).toBeFalse();
+  });
+
+  it('stays open when a press inside ends on the backdrop (a dragged selection)', async () => {
+    await openSheet();
+    clickAt(insidePoint(), backdropPoint());
+    await fixture.whenStable();
+    expect(host.closeRequests).toBe(0);
+  });
+
+  it('ignores a backdrop click while busy', async () => {
+    await openSheet();
+    host.busy.set(true);
+    await fixture.whenStable();
+    clickAt(backdropPoint());
+    await fixture.whenStable();
+    expect(host.closeRequests).toBe(0);
+    expect(dialog().open).toBeTrue();
+  });
+
+  it('keeps the modal variant open on a backdrop click (like p-dialog)', async () => {
+    host.variant.set('modal');
+    await openSheet();
+    clickAt({ x: 5, y: 5 });
+    await fixture.whenStable();
+    expect(host.closeRequests).toBe(0);
+    expect(dialog().open).toBeTrue();
+  });
+});

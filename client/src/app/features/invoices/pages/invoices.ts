@@ -3,8 +3,8 @@ import { Invoice } from '../models/invoice.model';
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
-import { DrawerModule } from 'primeng/drawer';
 import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
+import { WfDialog } from '../../../shared/ui/dialog/wf-dialog';
 import { InvoiceService } from '../data-access/invoice.service';
 import { TopBarComponent } from '../../../layout/top-bar/top-bar';
 import { DocumentViewer } from '../../../shared/components/document-viewer/document-viewer';
@@ -12,7 +12,7 @@ import { DocumentViewer } from '../../../shared/components/document-viewer/docum
 @Component({
   selector: 'app-invoices-list',
   standalone: true,
-  imports: [DecimalPipe, RouterLink, TopBarComponent, DrawerModule, ConfirmDialog, DocumentViewer],
+  imports: [DecimalPipe, RouterLink, TopBarComponent, ConfirmDialog, WfDialog, DocumentViewer],
   templateUrl: './invoices.html',
   styleUrl: './invoices.css',
 })
@@ -26,7 +26,7 @@ export class Invoices {
   pendingDelete = signal<Invoice | null>(null);
   isDeleting = signal(false);
 
-  // Invoice whose original file is open in the side drawer.
+  // Invoice whose original file is open in the side sheet.
   viewingInvoice = signal<Invoice | null>(null);
 
   private allInvoices = signal<Invoice[]>([]);
