@@ -15,6 +15,8 @@ import { Toast, ToastModule } from 'primeng/toast';
 
 let nextId = 0;
 
+export type WfDialogVariant = 'modal' | 'sheet';
+
 /**
  * Modal dialog on the native `<dialog>` element (`showModal()`): top layer, inert page, focus
  * return and `aria-modal` come from the browser.
@@ -24,7 +26,14 @@ let nextId = 0;
  * requests are ignored and the close button is disabled.
  *
  * Content: the default slot is the scrollable body; an element with `wfDialogFooter` goes to the
- * footer.
+ * footer, and one with `wfDialogHeader` (phrasing content, e.g. a `<span>`) goes into the title
+ * heading after `header`, for a richer title.
+ *
+ * Variants:
+ * - `modal` (default): centred box, closed by Esc or the close button only (like p-dialog).
+ * - `sheet`: full-height side sheet at the inline-end edge (the left in RTL) that slides in, for
+ *   content that needs the height (the document viewer). A click on the backdrop also asks to
+ *   close (like p-drawer). `width` is its inline size.
  *
  * Top layer: the open dialog sits above everything rendered outside it, including PrimeNG overlays
  * appended to `body` and the page's `p-toast`. So:
@@ -61,6 +70,7 @@ export class WfDialog {
   /** Key of the page toast to mirror while open; `undefined` = messages without a key. */
   readonly toastKey = input<string | undefined>(undefined);
   readonly toastPosition = input<Toast['position']>('bottom-center');
+  readonly variant = input<WfDialogVariant>('modal');
 
   readonly closeRequest = output<void>();
 
@@ -78,6 +88,8 @@ export class WfDialog {
 
   protected readonly titleId = `wf-dialog-title-${++nextId}`;
   private readonly dialogRef = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
+  /** Whether the current pointer press started on the backdrop (sheet light dismiss). */
+  private pressOnBackdrop = false;
 
   constructor() {
     effect(() => {
@@ -87,8 +99,9 @@ export class WfDialog {
       if (open && !dialog.open) {
         dialog.showModal();
         // showModal() focuses an [autofocus] element, else the first focusable one, which is the
-        // close button in the header. Keep p-dialog's order instead: the body, then the footer.
-        if (!dialog.querySelector('[autofocus]')) focusFirst(dialog);
+        // close button in the header. The modal keeps p-dialog's order instead: the body, then the
+        // footer. The sheet keeps the close button, like p-drawer (its body is a viewer's toolbar).
+        if (this.variant() === 'modal' && !dialog.querySelector('[autofocus]')) focusFirst(dialog);
       } else if (!open && dialog.open) {
         dialog.close();
       }
@@ -139,6 +152,33 @@ export class WfDialog {
       event.preventDefault();
       target.focus();
     }
+  }
+
+  /**
+   * Sheet only: a click on the backdrop asks to close. A click on the backdrop targets the dialog
+   * itself, outside its box. The press must start there too, so a text selection dragged out of
+   * the sheet does not close it.
+   */
+  protected onPointerDown(event: PointerEvent): void {
+    this.pressOnBackdrop = this.isBackdropEvent(event);
+  }
+
+  protected onClick(event: MouseEvent): void {
+    const fromBackdrop = this.pressOnBackdrop && this.isBackdropEvent(event);
+    this.pressOnBackdrop = false;
+    if (fromBackdrop && this.variant() === 'sheet') this.requestClose();
+  }
+
+  private isBackdropEvent(event: MouseEvent): boolean {
+    const dialog = this.dialogRef().nativeElement;
+    if (event.target !== dialog) return false;
+    const box = dialog.getBoundingClientRect();
+    return (
+      event.clientX < box.left ||
+      event.clientX > box.right ||
+      event.clientY < box.top ||
+      event.clientY > box.bottom
+    );
   }
 
   /** Browsers without `closedby` still fire `cancel` on Esc: keep the dialog open, the parent decides. */
