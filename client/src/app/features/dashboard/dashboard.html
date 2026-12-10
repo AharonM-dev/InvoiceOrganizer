@@ -121,7 +121,8 @@
             <app-chart
               type="line"
               [data]="expenseTrendChart()"
-              [options]="expenseTrendOptions"
+              [options]="expenseTrendOptions()"
+              label="מגמת הוצאות חודשית בששת החודשים האחרונים"
               height="240px"
             ></app-chart>
           </div>
@@ -144,6 +145,7 @@
                   type="doughnut"
                   [data]="categoryChart()"
                   [options]="categoryOptions"
+                  label="התפלגות ההוצאות לפי קטגוריה בחודש הנוכחי"
                   height="180px"
                 ></app-chart>
               </div>

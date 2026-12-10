@@ -11,8 +11,8 @@ mocked API. Report only; nothing fails on these yet.
 | login            | light | `color-contrast` serious (10), `link-in-text-block` serious (1)                                                     |
 | register         | dark  | `color-contrast` serious (11), `link-in-text-block` serious (1)                                                     |
 | register         | light | `color-contrast` serious (12), `link-in-text-block` serious (1)                                                     |
-| dashboard        | dark  | `color-contrast` serious (18), `role-img-alt` serious (2)                                                           |
-| dashboard        | light | `color-contrast` serious (19), `role-img-alt` serious (2)                                                           |
+| dashboard        | dark  | `color-contrast` serious (18)                                                                                       |
+| dashboard        | light | `color-contrast` serious (19)                                                                                       |
 | upload           | dark  | `color-contrast` serious (6)                                                                                        |
 | upload           | light | `color-contrast` serious (9)                                                                                        |
 | review           | dark  | `color-contrast` serious (23), `label-content-name-mismatch` serious (1), `scrollable-region-focusable` serious (1) |
@@ -23,8 +23,8 @@ mocked API. Report only; nothing fails on these yet.
 | invoice-new      | light | `color-contrast` serious (23)                                                                                       |
 | invoice-edit     | dark  | `color-contrast` serious (33), `label-content-name-mismatch` serious (1)                                            |
 | invoice-edit     | light | `color-contrast` serious (33), `label-content-name-mismatch` serious (1)                                            |
-| reports          | dark  | `aria-required-children` critical (1), `color-contrast` serious (18), `role-img-alt` serious (2)                    |
-| reports          | light | `aria-required-children` critical (1), `color-contrast` serious (19), `role-img-alt` serious (2)                    |
+| reports          | dark  | `aria-required-children` critical (1), `color-contrast` serious (18)                                                |
+| reports          | light | `aria-required-children` critical (1), `color-contrast` serious (19)                                                |
 | settings-profile | dark  | `color-contrast` serious (11)                                                                                       |
 | settings-profile | light | `color-contrast` serious (11)                                                                                       |
 
@@ -34,5 +34,4 @@ mocked API. Report only; nothing fails on these yet.
 - `color-contrast`: Elements must meet minimum color contrast ratio thresholds
 - `label-content-name-mismatch`: Elements must have their visible text as part of their accessible name
 - `link-in-text-block`: Links must be distinguishable without relying on color
-- `role-img-alt`: [role="img"] and [role="image"] elements must have alternative text
 - `scrollable-region-focusable`: Scrollable region must have keyboard access

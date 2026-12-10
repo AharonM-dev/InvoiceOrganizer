@@ -74,11 +74,11 @@ export class Reports implements OnInit {
   readonly monthlyBudget = signal(0);
   private readonly trend = signal<{ labels: string[]; data: number[] }>({ labels: [], data: [] });
 
-  /* ---- Chart config (theme tokens are read once, when the page opens) ---- */
+  /* ---- Chart config (follows the active theme; app-chart updates the chart in place) ---- */
 
-  private readonly chartColors = inject(ChartThemeService).colors();
-  private readonly trendDatasetStyle = spendGradientStyle(this.chartColors);
-  readonly monthlyTrendOptions = detailedTrendOptions(this.chartColors);
+  private readonly chartColors = inject(ChartThemeService).colors;
+  private readonly trendDatasetStyle = computed(() => spendGradientStyle(this.chartColors()));
+  readonly monthlyTrendOptions = computed(() => detailedTrendOptions(this.chartColors()));
   readonly categoryOptions = categoryDoughnutOptions();
 
   /* ---- Derived view state ---- */
@@ -119,13 +119,13 @@ export class Reports implements OnInit {
     const { labels, data } = this.trend();
     const chart: LineChartData = {
       labels,
-      datasets: [{ label: 'הוצאות', ...this.trendDatasetStyle, data }],
+      datasets: [{ label: 'הוצאות', ...this.trendDatasetStyle(), data }],
     };
     return chart;
   });
 
   readonly categoryData = computed(() =>
-    categoryDoughnutData(this.chartColors, this.categoryLegend()),
+    categoryDoughnutData(this.chartColors(), this.categoryLegend()),
   );
 
   /** Donut legend rows; empty when nothing is categorized (no placeholder slice). */
@@ -133,7 +133,7 @@ export class Reports implements OnInit {
     this.categories().map((c, i) => ({
       name: c.categoryName || 'אחר',
       value: Number(c.total) || 0,
-      color: categoryColor(this.chartColors, i),
+      color: categoryColor(this.chartColors(), i),
     })),
   );
 

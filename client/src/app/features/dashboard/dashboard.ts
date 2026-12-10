@@ -77,10 +77,10 @@ export class DashboardComponent implements OnInit {
   readonly monthlyBudget = signal(0);
   private readonly trend = signal<{ labels: string[]; data: number[] } | null>(null);
 
-  /* ---- Chart config (theme tokens are read once, when the page opens) ---- */
+  /* ---- Chart config (follows the active theme; app-chart updates the chart in place) ---- */
 
-  private readonly chartColors = inject(ChartThemeService).colors();
-  readonly expenseTrendOptions = overviewTrendOptions(this.chartColors);
+  private readonly chartColors = inject(ChartThemeService).colors;
+  readonly expenseTrendOptions = computed(() => overviewTrendOptions(this.chartColors()));
   readonly categoryOptions = categoryDoughnutOptions();
 
   /* ---- Derived view state ---- */
@@ -120,12 +120,12 @@ export class DashboardComponent implements OnInit {
     this.categorySummary().map((c, i) => ({
       name: c.categoryName ?? 'אחר',
       value: Number(c.total) || 0,
-      color: categoryColor(this.chartColors, i),
+      color: categoryColor(this.chartColors(), i),
     })),
   );
 
   readonly categoryChart = computed(() =>
-    categoryDoughnutData(this.chartColors, this.categoryLegend()),
+    categoryDoughnutData(this.chartColors(), this.categoryLegend()),
   );
 
   /* "Not loaded yet" counts as active, so the no-activity note doesn't flash while loading. */
@@ -137,15 +137,14 @@ export class DashboardComponent implements OnInit {
   readonly expenseTrendChart = computed(() => {
     const { labels, data } = this.trend() ?? { labels: [], data: [] };
     const budget = this.monthlyBudget();
-    const datasets: LineDataset[] = [
-      { label: 'הוצאות בפועל', data, ...spendAreaStyle(this.chartColors) },
-    ];
+    const colors = this.chartColors();
+    const datasets: LineDataset[] = [{ label: 'הוצאות בפועל', data, ...spendAreaStyle(colors) }];
     // A budget line at ₪0 would look like a real target, so draw it only when a budget is set.
     if (budget > 0) {
       datasets.push({
         label: 'תקציב חודשי',
         data: labels.map(() => budget),
-        ...budgetLineStyle(this.chartColors),
+        ...budgetLineStyle(colors),
       });
     }
     const chart: LineChartData = { labels, datasets };
