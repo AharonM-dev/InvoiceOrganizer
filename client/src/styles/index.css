@@ -1,11 +1,23 @@
 /* Global stylesheet entry (angular.json "styles").
-   The import order is the cascade order: every file is unlayered, like the
-   PrimeNG styles injected at runtime, so moving a file changes which rule wins.
-   Cascade layers (wf-reset < primeng < wf-base) arrive with PrimeNG's cssLayer
-   option in stage 3. */
 
-@import url('./reset.css');
-@import url('./tokens.css');
-@import url('./base.css');
-@import url('./primitives.css');
-@import url('./primeng-residual.css');
+   Cascade layers, lowest first. CSS_LAYER_ORDER in core/theme/app-preset.ts holds the same list,
+   and PrimeNG declares it too (its cssLayer option), so the order holds whichever of the two the
+   browser reads first. Unlayered styles (Angular component styles, primeicons.css) beat every
+   layer, as they beat these globals today.
+   - wf-reset: the Preflight rules. PrimeNG wins over them; it does today by loading later (all
+     reset selectors are no more specific than PrimeNG's).
+   - primeng: what PrimeNG injects at runtime, and primeng-residual.css. The overrides share the
+     layer on purpose: inside it, specificity and then order decide, and this stylesheet comes
+     before PrimeNG's runtime <style> tags, so an override wins over PrimeNG exactly when it wins
+     today. Stage 3.2 moves what the preset can express out of the overrides.
+   - wf-base: tokens, document base and the .wf-* primitives. PrimeNG does not style these
+     elements, so being above it changes nothing; it is the plan's order.
+   Inside a layer the import order is still the cascade order. */
+
+@layer wf-reset, primeng, wf-base;
+
+@import url('./reset.css') layer(wf-reset);
+@import url('./tokens.css') layer(wf-base);
+@import url('./base.css') layer(wf-base);
+@import url('./primitives.css') layer(wf-base);
+@import url('./primeng-residual.css') layer(primeng);
