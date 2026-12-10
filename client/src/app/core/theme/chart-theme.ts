@@ -199,8 +199,8 @@ export function detailedTrendOptions(c: ChartColors): ChartOptions<'line'> {
 /**
  * Chart colors for the active theme, recomputed when ThemeService switches themes.
  *
- * Pages read `colors()` once, when they open, so a chart on screen keeps the colors it was drawn
- * with until the page is opened again (the theme is only switchable from Settings today).
+ * Pages read `colors()` inside the computeds that build chart data and options, so a theme switch
+ * hands app-chart new data and options and the chart on screen recolors in place.
  */
 @Injectable({ providedIn: 'root' })
 export class ChartThemeService {
