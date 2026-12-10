@@ -97,28 +97,22 @@
               <h3 class="st-card-title">מראה</h3>
               <p class="st-card-sub">בחר ערכת צבעים. ברירת המחדל היא כהה.</p>
             </div>
-            <div class="st-theme-switch" role="group" aria-label="ערכת צבעים">
-              <button
-                type="button"
-                class="st-theme-option"
-                [class.is-active]="theme() === 'dark'"
-                (click)="setTheme('dark')"
-                [attr.aria-pressed]="theme() === 'dark'"
-              >
-                <i class="pi pi-moon"></i>
-                <span>כהה</span>
-              </button>
-              <button
-                type="button"
-                class="st-theme-option"
-                [class.is-active]="theme() === 'light'"
-                (click)="setTheme('light')"
-                [attr.aria-pressed]="theme() === 'light'"
-              >
-                <i class="pi pi-sun"></i>
-                <span>בהיר</span>
-              </button>
-            </div>
+            <fieldset class="wf-segmented wf-segmented-inset st-theme-switch">
+              <legend>ערכת צבעים</legend>
+              @for (option of themeOptions; track option.value) {
+                <label class="wf-segmented-option">
+                  <input
+                    type="radio"
+                    name="theme"
+                    [value]="option.value"
+                    [checked]="theme() === option.value"
+                    (change)="setTheme(option.value)"
+                  />
+                  <i class="pi {{ option.icon }}" aria-hidden="true"></i>
+                  <span>{{ option.label }}</span>
+                </label>
+              }
+            </fieldset>
           </div>
         </section>
 

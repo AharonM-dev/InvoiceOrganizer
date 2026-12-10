@@ -63,6 +63,13 @@ export class Reports implements OnInit {
 
   readonly state = signal<LoadState>('loading');
   readonly range = signal<ReportRange>('monthly');
+  /** The range picker's options, in display order. */
+  readonly rangeOptions: readonly { value: ReportRange; label: string }[] = [
+    { value: 'daily', label: 'יומי' },
+    { value: 'weekly', label: 'שבועי' },
+    { value: 'monthly', label: 'חודשי' },
+    { value: 'yearly', label: 'שנתי' },
+  ];
 
   /** Raw picker value; PrimeNG range mode emits [start, null] after the first click. */
   readonly dateRange = signal<Date[] | undefined>(undefined);

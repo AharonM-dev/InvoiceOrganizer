@@ -57,6 +57,11 @@ export class Settings implements OnInit {
 
   /** Current theme — read-only signal exposed by ThemeService. */
   readonly theme = this.themeService.theme;
+  /** The theme picker's options, in display order. */
+  readonly themeOptions: readonly { value: Theme; label: string; icon: string }[] = [
+    { value: 'dark', label: 'כהה', icon: 'pi-moon' },
+    { value: 'light', label: 'בהיר', icon: 'pi-sun' },
+  ];
   setTheme(t: Theme): void {
     this.themeService.setTheme(t);
   }

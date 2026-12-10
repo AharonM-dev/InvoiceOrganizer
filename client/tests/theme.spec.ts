@@ -9,22 +9,20 @@ test('the theme choice survives a reload and a new page', async ({ page }) => {
 
   await page.goto('/settings');
   const themes = page.getByRole('group', { name: 'ערכת צבעים' });
-  await themes.getByRole('button', { name: 'בהיר' }).click();
+  await themes.locator('label', { hasText: 'בהיר' }).click();
   await expect(html).toHaveAttribute('data-theme', 'light');
-  await expect(themes.getByRole('button', { name: 'בהיר' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(themes.getByRole('radio', { name: 'בהיר' })).toBeChecked();
 
   await page.reload();
   await expect(html).toHaveAttribute('data-theme', 'light');
+  await expect(themes.getByRole('radio', { name: 'בהיר' })).toBeChecked();
   expect(await page.evaluate(() => localStorage.getItem('theme'))).toBe('light');
 
   await page.goto('/dashboard');
   await expect(html).toHaveAttribute('data-theme', 'light');
 
   await page.goto('/settings');
-  await themes.getByRole('button', { name: 'כהה' }).click();
+  await themes.locator('label', { hasText: 'כהה' }).click();
   await page.reload();
   await expect(html).toHaveAttribute('data-theme', 'dark');
 });

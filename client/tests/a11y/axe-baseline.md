@@ -23,14 +23,13 @@ mocked API. Report only; nothing fails on these yet.
 | invoice-new      | light | `color-contrast` serious (23)                                                                                       |
 | invoice-edit     | dark  | `color-contrast` serious (33), `label-content-name-mismatch` serious (1)                                            |
 | invoice-edit     | light | `color-contrast` serious (33), `label-content-name-mismatch` serious (1)                                            |
-| reports          | dark  | `aria-required-children` critical (1), `color-contrast` serious (18)                                                |
-| reports          | light | `aria-required-children` critical (1), `color-contrast` serious (19)                                                |
+| reports          | dark  | `color-contrast` serious (18)                                                                                       |
+| reports          | light | `color-contrast` serious (19)                                                                                       |
 | settings-profile | dark  | `color-contrast` serious (11)                                                                                       |
 | settings-profile | light | `color-contrast` serious (11)                                                                                       |
 
 ## Rules
 
-- `aria-required-children`: Certain ARIA roles must contain particular children
 - `color-contrast`: Elements must meet minimum color contrast ratio thresholds
 - `label-content-name-mismatch`: Elements must have their visible text as part of their accessible name
 - `link-in-text-block`: Links must be distinguishable without relying on color

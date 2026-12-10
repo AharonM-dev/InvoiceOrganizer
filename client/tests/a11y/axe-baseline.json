@@ -239,7 +239,7 @@
           ".wf-side-section-label",
           ".wf-side-user-email",
           ".wf-mono",
-          "p",
+          ".fu-dropzone-sub",
           ".up-status-row:nth-child(1) > .up-status-body > .up-status-row-head > .up-status-name > .up-doc-date.wf-num",
           ".is-last > .up-status-body > .up-status-row-head > .up-status-name > .up-doc-date.wf-num"
         ]
@@ -258,7 +258,7 @@
           ".wf-side-section-label",
           ".wf-side-user-email",
           ".wf-mono",
-          "p",
+          ".fu-dropzone-sub",
           ".fu-link",
           ".up-status-row:nth-child(1) > .up-status-body > .up-status-row-head > .up-status-name > .up-doc-date.wf-num",
           ".up-status-row:nth-child(1) > .up-status-body > .up-status-row-head > .wf-tag.wf-tag-warn > span",
@@ -281,7 +281,7 @@
           ".wf-side-user-email",
           ".wf-mono[_ngcontent-ng-c2982565824=\"\"]",
           ".dv-label",
-          "p",
+          ".rv-fields-sub",
           "label[for=\"rv-number\"]",
           "label[for=\"rv-date\"]",
           ".rv-section:nth-child(4) > .wf-mono",
@@ -299,7 +299,7 @@
           ".rv-item:nth-child(1) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(1) > span",
           ".rv-item:nth-child(1) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(3) > span",
           ".rv-item:nth-child(1) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(5) > span",
-          "span[pc18=\"\"]"
+          "span[pc15=\"\"]"
         ]
       },
       {
@@ -330,7 +330,7 @@
           ".wf-mono[_ngcontent-ng-c2982565824=\"\"]",
           ".dv-label",
           ".wf-tag",
-          "p",
+          ".rv-fields-sub",
           "label[for=\"rv-number\"]",
           "label[for=\"rv-date\"]",
           ".rv-section:nth-child(4) > .wf-mono",
@@ -349,7 +349,7 @@
           ".rv-item:nth-child(1) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(1) > span",
           ".rv-item:nth-child(1) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(3) > span",
           ".rv-item:nth-child(1) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(5) > span",
-          "span[pc18=\"\"]"
+          "span[pc15=\"\"]"
         ]
       },
       {
@@ -587,12 +587,6 @@
     "theme": "dark",
     "violations": [
       {
-        "id": "aria-required-children",
-        "impact": "critical",
-        "help": "Certain ARIA roles must contain particular children",
-        "nodes": [".rp-segment"]
-      },
-      {
         "id": "color-contrast",
         "impact": "serious",
         "help": "Elements must meet minimum color contrast ratio thresholds",
@@ -600,9 +594,9 @@
           ".wf-side-section-label",
           ".wf-side-user-email",
           ".wf-mono[_ngcontent-ng-c2982565824=\"\"]",
-          ".rp-segment > button:nth-child(1)",
-          "button:nth-child(2)",
-          "button:nth-child(4)",
+          "label:nth-child(2)",
+          "label:nth-child(3)",
+          "label:nth-child(5)",
           ".rp-date > .wf-mono",
           ".rp-kpi.wf-surface:nth-child(1) > .wf-mono",
           ".rp-kpi.wf-surface:nth-child(1) > .wf-tag",
@@ -624,12 +618,6 @@
     "theme": "light",
     "violations": [
       {
-        "id": "aria-required-children",
-        "impact": "critical",
-        "help": "Certain ARIA roles must contain particular children",
-        "nodes": [".rp-segment"]
-      },
-      {
         "id": "color-contrast",
         "impact": "serious",
         "help": "Elements must meet minimum color contrast ratio thresholds",
@@ -637,9 +625,9 @@
           ".wf-side-section-label",
           ".wf-side-user-email",
           ".wf-mono[_ngcontent-ng-c2982565824=\"\"]",
-          ".rp-segment > button:nth-child(1)",
-          "button:nth-child(2)",
-          "button:nth-child(4)",
+          "label:nth-child(2)",
+          "label:nth-child(3)",
+          "label:nth-child(5)",
           ".rp-date > .wf-mono",
           ".rp-kpi.wf-surface:nth-child(1) > .wf-mono",
           ".rp-kpi.wf-surface:nth-child(1) > .wf-tag",
@@ -669,14 +657,14 @@
           ".wf-side-section-label",
           ".wf-side-user-email",
           ".wf-mono[_ngcontent-ng-c2982565824=\"\"]",
-          ".st-card-head > p",
+          ".st-card-head > .st-card-sub",
           "label[for=\"set-username\"]",
           "label[for=\"set-budget\"]",
           "label[for=\"set-email\"]",
           ".st-field-hint",
-          ".st-appearance-row > div:nth-child(1) > p",
-          ".st-theme-option[type=\"button\"]:nth-child(2) > span",
-          ".st-danger-row > div > p"
+          ".st-appearance-row > div > .st-card-sub",
+          ".wf-segmented-option:nth-child(3) > span",
+          ".st-danger-row > div > .st-card-sub"
         ]
       }
     ]
@@ -693,14 +681,14 @@
           ".wf-side-section-label",
           ".wf-side-user-email",
           ".wf-mono[_ngcontent-ng-c2982565824=\"\"]",
-          ".st-card-head > p",
+          ".st-card-head > .st-card-sub",
           "label[for=\"set-username\"]",
           "label[for=\"set-budget\"]",
           "label[for=\"set-email\"]",
           ".st-field-hint",
-          ".st-appearance-row > div:nth-child(1) > p",
-          ".st-theme-option[type=\"button\"]:nth-child(1) > span",
-          ".st-danger-row > div > p"
+          ".st-appearance-row > div > .st-card-sub",
+          ".wf-segmented-option:nth-child(2) > span",
+          ".st-danger-row > div > .st-card-sub"
         ]
       }
     ]
