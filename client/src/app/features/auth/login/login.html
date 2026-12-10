@@ -1,95 +1,53 @@
-<div class="auth">
-  <div class="auth-grid">
-    <!-- Form pane -->
-    <section class="auth-form">
-      <div class="auth-brand">
-        <div class="auth-brand-logo">IO</div>
-        <span class="auth-brand-text">Invoice Organizer</span>
-      </div>
-
-      <div class="auth-heading">
-        <span class="wf-mono">כניסה לחשבון</span>
-        <h2>ברוך שובך.</h2>
-        <p>המשך מהמקום שעצרת.</p>
-      </div>
-
-      <form [formGroup]="loggingForm" (ngSubmit)="onSubmit()" class="auth-fields" novalidate>
-        <div class="auth-field">
-          <label for="login-email" class="wf-mono">אימייל</label>
-          <input
-            data-testid="login-email"
-            id="login-email"
-            class="wf-input"
-            type="email"
-            formControlName="email"
-            placeholder="name@example.com"
-            dir="ltr"
-            autocomplete="email"
-          />
-        </div>
-
-        <div class="auth-field">
-          <label for="login-password" class="wf-mono">סיסמה</label>
-          <input
-            data-testid="login-password"
-            id="login-password"
-            class="wf-input"
-            type="password"
-            formControlName="password"
-            placeholder="••••••••"
-            dir="ltr"
-            autocomplete="current-password"
-          />
-        </div>
-
-        @if (errorMessage()) {
-          <div class="auth-error">
-            <i class="pi pi-exclamation-circle"></i>
-            <span>{{ errorMessage() }}</span>
-          </div>
-        }
-
-        <button data-testid="login-submit" type="submit" class="wf-btn wf-btn-primary auth-submit">
-          כניסה
-        </button>
-      </form>
-
-      <div class="auth-foot">
-        אין לך חשבון?
-        <a routerLink="/register" class="auth-foot-link">הרשמה</a>
-      </div>
-    </section>
-
-    <!-- Visual pane: what the app does (no sample numbers or testimonials). -->
-    <aside class="auth-visual">
-      <div class="auth-visual-head">
-        <span class="wf-mono">איך זה עובד</span>
-        <h2 class="auth-visual-title">כל חשבונית ספק, מאומתת ומסודרת.</h2>
-      </div>
-
-      <ul class="wf-surface auth-visual-card auth-points">
-        <li class="auth-point">
-          <span class="auth-point-icon"><i class="pi pi-cloud-upload" aria-hidden="true"></i></span>
-          <div>
-            <h3 class="auth-point-h">העלאה</h3>
-            <p class="auth-point-p">PDF או תמונה של החשבונית. הנתונים מחולצים ברקע.</p>
-          </div>
-        </li>
-        <li class="auth-point">
-          <span class="auth-point-icon"><i class="pi pi-check-square" aria-hidden="true"></i></span>
-          <div>
-            <h3 class="auth-point-h">אימות מול המקור</h3>
-            <p class="auth-point-p">המסמך מוצג ליד השדות, ומתקנים מה שצריך לפני השמירה.</p>
-          </div>
-        </li>
-        <li class="auth-point">
-          <span class="auth-point-icon"><i class="pi pi-chart-bar" aria-hidden="true"></i></span>
-          <div>
-            <h3 class="auth-point-h">מסודר לרואה החשבון</h3>
-            <p class="auth-point-p">דשבורד, דוחות לפי תקופה וייצוא ל-Excel.</p>
-          </div>
-        </li>
-      </ul>
-    </aside>
+<app-auth-layout>
+  <div class="auth-heading">
+    <span class="wf-mono">כניסה לחשבון</span>
+    <h2>ברוך שובך.</h2>
+    <p>המשך מהמקום שעצרת.</p>
   </div>
-</div>
+
+  <form [formGroup]="loggingForm" (ngSubmit)="onSubmit()" class="auth-fields" novalidate>
+    <div class="auth-field">
+      <label for="login-email" class="wf-mono">אימייל</label>
+      <input
+        data-testid="login-email"
+        id="login-email"
+        class="wf-input"
+        type="email"
+        formControlName="email"
+        placeholder="name@example.com"
+        dir="ltr"
+        autocomplete="email"
+      />
+    </div>
+
+    <div class="auth-field">
+      <label for="login-password" class="wf-mono">סיסמה</label>
+      <input
+        data-testid="login-password"
+        id="login-password"
+        class="wf-input"
+        type="password"
+        formControlName="password"
+        placeholder="••••••••"
+        dir="ltr"
+        autocomplete="current-password"
+      />
+    </div>
+
+    @if (errorMessage()) {
+      <div class="auth-error">
+        <i class="pi pi-exclamation-circle"></i>
+        <span>{{ errorMessage() }}</span>
+      </div>
+    }
+
+    <button data-testid="login-submit" type="submit" class="wf-btn wf-btn-primary auth-submit">
+      כניסה
+    </button>
+  </form>
+
+  <div class="auth-foot">
+    אין לך חשבון?
+    <a routerLink="/register" class="auth-foot-link">הרשמה</a>
+  </div>
+</app-auth-layout>

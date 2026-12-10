@@ -1,0 +1,56 @@
+/* Sizes keep the values each placement had before app-brand (zero visual diff). */
+
+:host {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-logo {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--wf-text);
+  color: var(--wf-bg);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--wf-font-size-sm);
+  font-weight: var(--wf-weight-bold);
+  font-family: var(--wf-mono);
+}
+
+.brand-name {
+  display: var(--app-brand-name-display, block);
+  font-size: var(--wf-font-size-lg);
+  font-weight: var(--wf-weight-semibold);
+  color: var(--wf-text);
+}
+
+/* sm: the sidebar row. The name stays on one line; ellipsis only as a safety net. */
+:host([data-size='sm']) {
+  gap: 8px;
+  min-width: 0;
+}
+
+:host([data-size='sm']) .brand-logo {
+  letter-spacing: 0.02em;
+}
+
+:host([data-size='sm']) .brand-name {
+  font-size: var(--wf-font-size-md);
+  white-space: nowrap;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* lg: the home page header and footer. */
+:host([data-size='lg']) .brand-logo {
+  width: 28px;
+  height: 28px;
+}
+
+:host([data-size='lg']) .brand-name {
+  font-size: 15px;
+}

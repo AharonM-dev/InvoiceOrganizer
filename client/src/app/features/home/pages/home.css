@@ -21,32 +21,6 @@
   flex-wrap: wrap;
 }
 
-.home-brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.home-brand-logo {
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-  background: var(--wf-text);
-  color: var(--wf-bg);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: var(--wf-font-size-sm);
-  font-weight: var(--wf-weight-bold);
-  font-family: var(--wf-mono);
-}
-
-.home-brand-text {
-  font-size: 15px;
-  font-weight: var(--wf-weight-semibold);
-  color: var(--wf-text);
-}
-
 .home-nav-links {
   display: flex;
   align-items: center;

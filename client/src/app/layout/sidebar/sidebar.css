@@ -66,32 +66,6 @@
   color: var(--wf-text);
 }
 
-.wf-side-logo {
-  width: 26px;
-  height: 26px;
-  border-radius: 7px;
-  background: var(--wf-text);
-  color: var(--wf-bg);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: var(--wf-font-size-sm);
-  font-weight: var(--wf-weight-bold);
-  font-family: var(--wf-mono);
-  letter-spacing: 0.02em;
-}
-
-/* "Invoice Organizer" stays on one line; ellipsis only as a safety net. */
-.wf-side-brand-text {
-  font-size: var(--wf-font-size-md);
-  font-weight: var(--wf-weight-semibold);
-  color: var(--wf-text);
-  white-space: nowrap;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .wf-side-section-label {
   font-family: var(--wf-mono);
   font-size: var(--wf-font-size-xs);
@@ -247,12 +221,16 @@
    toggle visible so the rail stays operable. The native `title`
    attribute (set in the template) acts as the tooltip. */
 
-.wf-side.is-collapsed .wf-side-brand-text,
 .wf-side.is-collapsed .wf-side-section-label,
 .wf-side.is-collapsed .wf-side-item-label,
 .wf-side.is-collapsed .wf-side-logout-label,
 .wf-side.is-collapsed .wf-side-user-info {
   display: none;
+}
+
+/* The brand keeps its logo only. */
+.wf-side.is-collapsed .wf-side-brand-mark {
+  --app-brand-name-display: none;
 }
 
 .wf-side.is-collapsed .wf-side-brand {
@@ -302,7 +280,6 @@
     width: auto;
     padding-inline: 14px;
   }
-  .wf-side.is-collapsed .wf-side-brand-text,
   .wf-side.is-collapsed .wf-side-section-label,
   .wf-side.is-collapsed .wf-side-item-label,
   .wf-side.is-collapsed .wf-side-logout-label,
@@ -312,6 +289,13 @@
   .wf-side.is-collapsed .wf-side-brand {
     justify-content: flex-start;
     padding: 4px 8px 18px;
+    gap: 10px;
+  }
+  /* The name shows again, stacked under the logo as the brand row is still a column here. */
+  .wf-side.is-collapsed .wf-side-brand-mark {
+    --app-brand-name-display: block;
+
+    flex-direction: column;
     gap: 10px;
   }
   /* Hide the collapse toggle entirely on mobile — rail mode is a
