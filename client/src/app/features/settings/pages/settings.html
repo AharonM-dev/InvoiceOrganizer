@@ -147,10 +147,14 @@
             </button>
           </header>
 
-          <div *ngIf="categories().length === 0" class="st-empty">
-            <i class="pi pi-tags"></i>
-            <p>לא הוגדרו קטגוריות עדיין</p>
-          </div>
+          <app-page-state
+            *ngIf="categories().length === 0"
+            class="st-empty"
+            state="empty"
+            layout="stack"
+            icon="pi-tags"
+            message="לא הוגדרו קטגוריות עדיין"
+          />
 
           <ul *ngIf="categories().length > 0" class="st-list">
             <li *ngFor="let cat of categories()" class="st-list-row">
@@ -188,10 +192,14 @@
             </button>
           </header>
 
-          <div *ngIf="suppliers().length === 0" class="st-empty">
-            <i class="pi pi-building"></i>
-            <p>לא הוגדרו ספקים עדיין</p>
-          </div>
+          <app-page-state
+            *ngIf="suppliers().length === 0"
+            class="st-empty"
+            state="empty"
+            layout="stack"
+            icon="pi-building"
+            message="לא הוגדרו ספקים עדיין"
+          />
 
           <ul *ngIf="suppliers().length > 0" class="st-list">
             <li *ngFor="let s of suppliers()" class="st-list-row">

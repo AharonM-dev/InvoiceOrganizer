@@ -10,17 +10,7 @@
 }
 
 .rv-state {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 64px 24px;
-  color: var(--wf-text-muted);
-  font-size: var(--wf-font-size-lg);
-}
-.rv-state .pi {
-  color: var(--wf-accent);
-  font-size: var(--wf-font-size-xl);
+  --app-page-state-icon-size: var(--wf-font-size-xl);
 }
 
 /* Load, save and success messages (app-alert) */

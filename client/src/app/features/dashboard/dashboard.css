@@ -9,44 +9,8 @@
   gap: 8px;
 }
 
-.dash-state {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  padding: 64px 24px;
-  color: var(--wf-text-muted);
-  font-size: var(--wf-font-size-lg);
-}
-.dash-state .pi {
-  font-size: 22px;
-  color: var(--wf-accent);
-}
-
 .dash-empty {
-  text-align: center;
-  padding: 64px 32px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-}
-.dash-empty > .pi {
-  font-size: 36px;
-  color: var(--wf-accent);
-  margin-block-end: 4px;
-}
-.dash-empty h2 {
-  margin: 0;
-  font-size: var(--wf-font-size-xl);
-  font-weight: var(--wf-weight-semibold);
-  color: var(--wf-text);
-}
-.dash-empty p {
-  margin: 0 0 8px;
-  color: var(--wf-text-muted);
-  font-size: var(--wf-font-size-md);
-  max-width: 420px;
+  --app-page-state-message-max-width: 420px;
 }
 
 /* KPI strip */

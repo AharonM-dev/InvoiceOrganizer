@@ -150,21 +150,18 @@
 
     <div class="wf-surface up-status-list">
       @if (pendingLoading()) {
-        <div class="up-pending-empty">
-          <i class="pi pi-spin pi-spinner"></i>
-          <span>טוען…</span>
-        </div>
+        <app-page-state state="loading" layout="row" message="טוען…" />
       } @else if (pendingError(); as message) {
-        <div class="up-pending-empty up-pending-error">
-          <i class="pi pi-exclamation-circle"></i>
-          <span>{{ message }}</span>
+        <app-page-state class="up-pending-error" state="error" layout="row" [message]="message">
           <button type="button" class="wf-btn wf-btn-ghost" (click)="loadPending()">נסה שוב</button>
-        </div>
+        </app-page-state>
       } @else if (panelDocs().length === 0) {
-        <div class="up-pending-empty">
-          <i class="pi pi-check-circle"></i>
-          <span>אין מסמכים שממתינים לאישור.</span>
-        </div>
+        <app-page-state
+          state="empty"
+          layout="row"
+          icon="pi-check-circle"
+          message="אין מסמכים שממתינים לאישור."
+        />
       } @else {
         @for (doc of panelDocs(); track doc.id; let last = $last) {
           <div class="up-status-row" [class.is-last]="last">

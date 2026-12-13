@@ -1,0 +1,10 @@
+@if (iconClass(); as cls) {
+  <i [class]="'pi page-state-icon ' + cls" aria-hidden="true"></i>
+}
+@if (heading(); as text) {
+  <h2 class="page-state-heading">{{ text }}</h2>
+}
+@if (message(); as text) {
+  <p class="page-state-message">{{ text }}</p>
+}
+<ng-content />

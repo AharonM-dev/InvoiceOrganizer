@@ -13,6 +13,7 @@ import { DomSanitizer, SafeResourceUrl, SafeUrl } from '@angular/platform-browse
 import { Subscription } from 'rxjs';
 import { DocumentService } from '../../data-access/documents/document.service';
 import { DocumentSource } from '../../data-access/documents/document.model';
+import { PageState } from '../../ui/page-state/page-state';
 
 type ViewerState = 'idle' | 'loading' | 'ready' | 'not-found' | 'error';
 type FileKind = 'image' | 'pdf' | 'unsupported';
@@ -37,6 +38,7 @@ const EXTENSIONS: Record<string, string> = {
 @Component({
   selector: 'app-document-viewer',
   standalone: true,
+  imports: [PageState],
   templateUrl: './document-viewer.html',
   styleUrl: './document-viewer.css',
 })

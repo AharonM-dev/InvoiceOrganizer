@@ -23,10 +23,7 @@
 
 <div class="wf-page rv">
   @if (loading()) {
-    <div class="rv-state">
-      <i class="pi pi-spin pi-spinner"></i>
-      <span>טוען נתונים…</span>
-    </div>
+    <app-page-state class="rv-state" state="loading" layout="centered-row" message="טוען נתונים…" />
   } @else if (!draft()) {
     <app-alert class="rv-alert">{{ errorMessage() }}</app-alert>
   } @else {

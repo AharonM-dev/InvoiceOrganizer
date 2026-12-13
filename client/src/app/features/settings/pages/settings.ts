@@ -25,6 +25,7 @@ import { CategoryService } from '../../../shared/data-access/categories/category
 import { Category } from '../../../shared/data-access/categories/category.model';
 import { CategoryFormModal } from '../../../shared/components/category-form-modal/category-form-modal';
 import { TopBarComponent } from '../../../layout/top-bar/top-bar';
+import { PageState } from '../../../shared/ui/page-state/page-state';
 
 type SettingsTab = 'profile' | 'categories' | 'suppliers';
 
@@ -41,6 +42,7 @@ type SettingsTab = 'profile' | 'categories' | 'suppliers';
     SupplierFormModal,
     CategoryFormModal,
     TopBarComponent,
+    PageState,
   ],
   providers: [MessageService],
   templateUrl: './settings.html',

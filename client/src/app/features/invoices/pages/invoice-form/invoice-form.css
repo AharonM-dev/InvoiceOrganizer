@@ -173,7 +173,11 @@
   outline: 1px solid var(--wf-warn);
 }
 
-.if-state,
+.if-state {
+  --app-page-state-padding: 12px 14px;
+}
+
+/* .if-error is an app-alert: it takes this padding and font size, and wraps. */
 .if-error {
   display: flex;
   align-items: center;
@@ -181,12 +185,6 @@
   padding: 12px 14px;
   border-radius: var(--wf-radius-sm);
   font-size: var(--wf-font-size-md);
-}
-.if-state {
-  color: var(--wf-text-muted);
-}
-/* .if-error is an app-alert: it takes the padding and font size above, and wraps. */
-.if-error {
   flex-wrap: wrap;
 }
 

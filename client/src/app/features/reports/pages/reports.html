@@ -10,33 +10,40 @@
 <div class="wf-page rp">
   <!-- Loading state -->
   @if (state() === 'loading') {
-    <div class="wf-surface rp-empty">
-      <i class="pi pi-spin pi-spinner"></i>
-      <h2>טוען דוחות</h2>
-      <p>טוען את נתוני הדוחות...</p>
-    </div>
+    <app-page-state
+      class="wf-surface"
+      state="loading"
+      heading="טוען דוחות"
+      message="טוען את נתוני הדוחות..."
+    />
   }
 
   @if (state() === 'error') {
-    <div class="wf-surface rp-empty">
-      <i class="pi pi-exclamation-triangle"></i>
-      <h2>טעינת הדוחות נכשלה</h2>
-      <p>אירעה שגיאה בעת טעינת נתוני הדוחות. נסה שוב.</p>
+    <app-page-state
+      class="wf-surface"
+      state="error"
+      icon="pi-exclamation-triangle"
+      heading="טעינת הדוחות נכשלה"
+      message="אירעה שגיאה בעת טעינת נתוני הדוחות. נסה שוב."
+    >
       <button type="button" class="wf-btn wf-btn-primary" (click)="fetchData()">נסה שוב</button>
-    </div>
+    </app-page-state>
   }
 
   <!-- Empty state -->
   @if (state() === 'empty') {
-    <div class="wf-surface rp-empty">
-      <i class="pi pi-chart-pie"></i>
-      <h2>אין נתונים להצגה</h2>
-      <p>כדי שנוכל לנתח ולהציג פילוח מדויק של ההוצאות, יש להעלות חשבוניות למערכת.</p>
+    <app-page-state
+      class="wf-surface"
+      state="empty"
+      icon="pi-chart-pie"
+      heading="אין נתונים להצגה"
+      message="כדי שנוכל לנתח ולהציג פילוח מדויק של ההוצאות, יש להעלות חשבוניות למערכת."
+    >
       <a routerLink="/upload" class="wf-btn wf-btn-primary">
         <i class="pi pi-cloud-upload"></i>
         <span>מעבר להעלאת חשבוניות</span>
       </a>
-    </div>
+    </app-page-state>
   }
 
   @if (state() === 'ready') {

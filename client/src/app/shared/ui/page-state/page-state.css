@@ -1,0 +1,82 @@
+:host {
+  display: flex;
+}
+
+/* ---- hero: full-page card (the placement adds .wf-surface) ---- */
+:host([data-layout='hero']) {
+  flex-direction: column;
+  align-items: center;
+  gap: var(--app-page-state-gap, 12px);
+  padding: var(--app-page-state-padding, 64px 32px);
+  text-align: center;
+}
+:host([data-layout='hero']) .page-state-icon {
+  font-size: var(--app-page-state-icon-size, 36px);
+  color: var(--wf-accent);
+  margin-block-end: 4px;
+}
+.page-state-heading {
+  margin: 0;
+  font-size: var(--wf-font-size-xl);
+  font-weight: var(--wf-weight-semibold);
+  color: var(--wf-text);
+}
+:host([data-layout='hero']) .page-state-message {
+  margin: 0 0 8px;
+  color: var(--wf-text-muted);
+  font-size: var(--wf-font-size-md);
+  max-width: var(--app-page-state-message-max-width, 440px);
+}
+
+/* ---- centered-row: page-level loading line ---- */
+:host([data-layout='centered-row']) {
+  align-items: center;
+  justify-content: center;
+  gap: var(--app-page-state-gap, 12px);
+  padding: var(--app-page-state-padding, 64px 24px);
+  color: var(--wf-text-muted);
+  font-size: var(--wf-font-size-lg);
+}
+:host([data-layout='centered-row']) .page-state-icon {
+  font-size: var(--app-page-state-icon-size, 22px);
+  color: var(--wf-accent);
+}
+
+/* ---- stack: centred column inside a section or pane ---- */
+:host([data-layout='stack']) {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--app-page-state-gap, 10px);
+  padding: var(--app-page-state-padding, 48px 24px);
+  font-size: var(--wf-font-size-md);
+  color: var(--wf-text-muted);
+  text-align: center;
+}
+:host([data-layout='stack']) .page-state-icon {
+  font-size: var(--app-page-state-icon-size, 22px);
+}
+:host([data-layout='stack'][data-state='loading']) .page-state-icon {
+  color: var(--wf-accent);
+}
+
+/* ---- row: start-aligned line inside a list or form ----
+   The icon keeps the size .pi gets on the page (PrimeNG's --p-icon-size once its styles load). */
+:host([data-layout='row']) {
+  align-items: center;
+  gap: var(--app-page-state-gap, 8px);
+  padding: var(--app-page-state-padding, 18px);
+  font-size: var(--wf-font-size-md);
+  color: var(--wf-text-muted);
+}
+
+/* Compact layouts tint the whole error; the hero keeps its accent icon. */
+:host([data-layout='stack'][data-state='error']),
+:host([data-layout='row'][data-state='error']) {
+  color: var(--wf-danger);
+}
+
+/* stack and row: the message takes the host's type (the hero sets its own above). */
+.page-state-message {
+  margin: 0;
+}

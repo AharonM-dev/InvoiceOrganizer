@@ -29,6 +29,7 @@ import {
 import { calculateReportKpis, DateRangeFilter } from '../data-access/report-kpis';
 import { ChartComponent } from '../../../shared/ui/chart/chart';
 import { KpiCard } from '../../../shared/ui/kpi-card/kpi-card';
+import { PageState } from '../../../shared/ui/page-state/page-state';
 
 type LoadState = 'loading' | 'error' | 'empty' | 'ready';
 
@@ -47,6 +48,7 @@ type LoadState = 'loading' | 'error' | 'empty' | 'ready';
     TopBarComponent,
     ChartComponent,
     KpiCard,
+    PageState,
   ],
   templateUrl: './reports.html',
   styleUrls: ['./reports.css'],

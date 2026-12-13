@@ -5,24 +5,52 @@
     @if (state() === 'ready') {
       <div class="dv-tools">
         @if (kind() === 'image') {
-          <button type="button" class="dv-tool" (click)="zoomOut()" [disabled]="zoom() <= 25"
-                  aria-label="הקטנה" title="הקטנה">
+          <button
+            type="button"
+            class="dv-tool"
+            (click)="zoomOut()"
+            [disabled]="zoom() <= 25"
+            aria-label="הקטנה"
+            title="הקטנה"
+          >
             <i class="pi pi-minus"></i>
           </button>
-          <button type="button" class="dv-tool dv-zoom-value wf-num" (click)="resetZoom()"
-                  aria-label="איפוס זום" title="איפוס זום">
+          <button
+            type="button"
+            class="dv-tool dv-zoom-value wf-num"
+            (click)="resetZoom()"
+            aria-label="איפוס זום"
+            title="איפוס זום"
+          >
             {{ zoom() }}%
           </button>
-          <button type="button" class="dv-tool" (click)="zoomIn()" [disabled]="zoom() >= 300"
-                  aria-label="הגדלה" title="הגדלה">
+          <button
+            type="button"
+            class="dv-tool"
+            (click)="zoomIn()"
+            [disabled]="zoom() >= 300"
+            aria-label="הגדלה"
+            title="הגדלה"
+          >
             <i class="pi pi-plus"></i>
           </button>
-          <button type="button" class="dv-tool" (click)="rotate()" aria-label="סיבוב 90°" title="סיבוב 90°">
+          <button
+            type="button"
+            class="dv-tool"
+            (click)="rotate()"
+            aria-label="סיבוב 90°"
+            title="סיבוב 90°"
+          >
             <i class="pi pi-refresh"></i>
           </button>
         }
-        <a class="dv-tool" [href]="downloadUrl()" [attr.download]="downloadName()"
-           aria-label="הורדת הקובץ" title="הורדת הקובץ">
+        <a
+          class="dv-tool"
+          [href]="downloadUrl()"
+          [attr.download]="downloadName()"
+          aria-label="הורדת הקובץ"
+          title="הורדת הקובץ"
+        >
           <i class="pi pi-download"></i>
         </a>
       </div>
@@ -32,26 +60,29 @@
   <div class="dv-body" [class.dv-body-pdf]="state() === 'ready' && kind() === 'pdf'">
     @switch (state()) {
       @case ('loading') {
-        <div class="dv-state" role="status">
-          <i class="pi pi-spin pi-spinner"></i>
-          <span>טוען את המסמך…</span>
-        </div>
+        <app-page-state class="dv-state" state="loading" layout="stack" message="טוען את המסמך…" />
       }
       @case ('not-found') {
-        <div class="dv-state">
-          <i class="pi pi-file-excel"></i>
-          <span>הקובץ המקורי לא נמצא.</span>
-        </div>
+        <app-page-state
+          class="dv-state"
+          state="empty"
+          layout="stack"
+          icon="pi-file-excel"
+          message="הקובץ המקורי לא נמצא."
+        />
       }
       @case ('error') {
-        <div class="dv-state dv-state-error" role="alert">
-          <i class="pi pi-exclamation-circle"></i>
-          <span>לא ניתן לטעון את המסמך.</span>
+        <app-page-state
+          class="dv-state"
+          state="error"
+          layout="stack"
+          message="לא ניתן לטעון את המסמך."
+        >
           <button type="button" class="wf-btn wf-btn-ghost" (click)="reload()">
             <i class="pi pi-refresh"></i>
             <span>נסה שוב</span>
           </button>
-        </div>
+        </app-page-state>
       }
       @case ('ready') {
         @switch (kind()) {
@@ -60,28 +91,40 @@
           }
           @case ('image') {
             <div class="dv-image-scroll">
-              <div class="dv-image-box"
-                   [style.width.%]="zoom()"
-                   [style.aspect-ratio]="isSideways() ? 1 / imageAspect() : imageAspect()">
-                <img class="dv-image"
-                     [class.dv-image-sideways]="isSideways()"
-                     [src]="downloadUrl()"
-                     [style.transform]="'translate(-50%, -50%) ' + imageTransform()"
-                     [alt]="label() || 'מסמך'"
-                     (load)="onImageLoad($event)"
-                     (error)="onImageError()" />
+              <div
+                class="dv-image-box"
+                [style.width.%]="zoom()"
+                [style.aspect-ratio]="isSideways() ? 1 / imageAspect() : imageAspect()"
+              >
+                <img
+                  class="dv-image"
+                  [class.dv-image-sideways]="isSideways()"
+                  [src]="downloadUrl()"
+                  [style.transform]="'translate(-50%, -50%) ' + imageTransform()"
+                  [alt]="label() || 'מסמך'"
+                  (load)="onImageLoad($event)"
+                  (error)="onImageError()"
+                />
               </div>
             </div>
           }
           @default {
-            <div class="dv-state">
-              <i class="pi pi-eye-slash"></i>
-              <span>תצוגה מקדימה לא זמינה לסוג הקובץ הזה.</span>
-              <a class="wf-btn wf-btn-ghost" [href]="downloadUrl()" [attr.download]="downloadName()">
+            <app-page-state
+              class="dv-state"
+              state="empty"
+              layout="stack"
+              icon="pi-eye-slash"
+              message="תצוגה מקדימה לא זמינה לסוג הקובץ הזה."
+            >
+              <a
+                class="wf-btn wf-btn-ghost"
+                [href]="downloadUrl()"
+                [attr.download]="downloadName()"
+              >
                 <i class="pi pi-download"></i>
                 <span>הורדת הקובץ</span>
               </a>
-            </div>
+            </app-page-state>
           }
         }
       }

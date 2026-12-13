@@ -20,6 +20,7 @@ import { DocumentViewer } from '../../../shared/components/document-viewer/docum
 import { InvoiceHeaderFields } from '../../invoices/components/invoice-header-fields/invoice-header-fields';
 import { TopBarComponent } from '../../../layout/top-bar/top-bar';
 import { Alert } from '../../../shared/ui/alert/alert';
+import { PageState } from '../../../shared/ui/page-state/page-state';
 
 /** Amount differences up to this are treated as rounding (agorot). */
 const AMOUNT_TOLERANCE = 0.05;
@@ -52,6 +53,7 @@ type DraftMeta = Omit<ExtractedData, 'items'>;
     InvoiceHeaderFields,
     TopBarComponent,
     Alert,
+    PageState,
   ],
   templateUrl: './review.html',
   styleUrl: './review.css',
