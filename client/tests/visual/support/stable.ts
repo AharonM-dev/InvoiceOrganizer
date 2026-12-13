@@ -26,20 +26,31 @@ export async function settle(page: Page): Promise<void> {
   await nextFrames(page);
 }
 
-/** Chart.js animates on first draw and on resize; wait until every canvas is unchanged for 150ms. */
+/**
+ * Chart.js animates on first draw and on resize; wait until every canvas is unchanged for 150ms
+ * and as wide as its container. The width check matters on a busy machine: Chart.js resizes on
+ * a ResizeObserver plus an animation frame, and when frames are late a canvas can look unchanged
+ * for 150ms while it still has the size of an earlier layout (seen after the sidebar collapses).
+ */
 async function waitForCanvases(page: Page): Promise<void> {
   let previous = '';
   await expect
     .poll(
       async () => {
         const current = await page.evaluate(() =>
-          [...document.querySelectorAll('canvas')].map((c) => c.toDataURL()).join('|'),
+          [...document.querySelectorAll('canvas')]
+            .map((c) => {
+              const box = c.parentElement;
+              const fits = !box || Math.abs(c.getBoundingClientRect().width - box.clientWidth) <= 1;
+              return fits ? c.toDataURL() : 'resizing';
+            })
+            .join('|'),
         );
-        const stable = current === previous;
+        const stable = current === previous && !current.includes('resizing');
         previous = current;
         return stable;
       },
-      { intervals: [150], timeout: 10_000, message: 'a canvas kept changing' },
+      { intervals: [150], timeout: 10_000, message: 'a canvas kept changing or resizing' },
     )
     .toBe(true);
 }

@@ -18,6 +18,31 @@ const port = new URL(baseURL).port || '4200';
 // Set by npm for `npm run test:visual:capture` (an env var would not be cross-shell).
 const capture = process.env['npm_lifecycle_event'] === 'test:visual:capture';
 const inCI = !!process.env['CI'];
+// Set by tests/visual/docker.mjs: serve one development build statically instead of `ng serve`.
+// Same bundles, quicker to start and to load (see tests/visual/serve-static.mjs).
+const staticBuild = process.env['VISUAL_STATIC_BUILD'];
+
+const devServer = {
+  command: `npm start -- --host 127.0.0.1 --port ${port}`,
+  url: baseURL,
+  reuseExistingServer: true,
+  timeout: 180 * 1000,
+};
+const staticServer = {
+  ...devServer,
+  command:
+    `npx ng build --configuration development --output-path ${staticBuild}` +
+    ` && node tests/visual/serve-static.mjs ${staticBuild}/browser ${port}`,
+  reuseExistingServer: false,
+};
+
+const toHaveScreenshot = {
+  // Exact match: the baselines and the runs come from the same Docker image.
+  maxDiffPixels: 0,
+  animations: 'disabled',
+  caret: 'hide',
+  scale: 'css',
+} as const;
 
 export default defineConfig({
   testDir: './tests',
@@ -29,28 +54,13 @@ export default defineConfig({
     trace: 'on-first-retry',
   },
 
-  expect: {
-    toHaveScreenshot: {
-      // Exact match: the baselines and the runs come from the same Docker image.
-      maxDiffPixels: 0,
-      animations: 'disabled',
-      caret: 'hide',
-      scale: 'css',
-    },
-  },
+  expect: { toHaveScreenshot },
 
   // Baselines are Linux-only by design, so the path has no platform suffix.
   // (Not "__screenshots__": client/.gitignore ignores that name.)
   snapshotPathTemplate: '{testDir}/baselines/{testFileName}/{arg}{ext}',
 
-  webServer: capture
-    ? undefined
-    : {
-        command: `npm start -- --host 127.0.0.1 --port ${port}`,
-        url: baseURL,
-        reuseExistingServer: true,
-        timeout: 180 * 1000,
-      },
+  webServer: capture ? undefined : staticBuild ? staticServer : devServer,
 
   projects: [
     {
@@ -63,6 +73,13 @@ export default defineConfig({
       testDir: './tests/visual',
       testIgnore: ['capture/**'],
       retries: 0,
+      // All the shots are in one file; without this they would all run on a single worker.
+      // Each test has its own page and mocks, so the order does not matter.
+      fullyParallel: true,
+      // Parallel workers on a Docker shared with other runs can take longer than the default 5s
+      // for a page to render. Only the waits get longer; the comparison stays exact. (A project's
+      // `expect` replaces the top-level one, so toHaveScreenshot is repeated here.)
+      expect: { timeout: 15_000, toHaveScreenshot },
       use: {
         ...devices['Desktop Chrome'],
         locale: 'he-IL',

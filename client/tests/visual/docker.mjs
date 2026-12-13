@@ -6,7 +6,8 @@
 //   npm run test:visual:docker -- -g review  extra arguments go to `playwright test`
 //
 // The image tag is the @playwright/test version in package-lock.json. node_modules for Linux live
-// in a Docker volume (one per checkout), never in the host's client/node_modules.
+// in a Docker volume named after the lockfile and the image, so every checkout and worktree with
+// the same lockfile shares one install. Never in the host's client/node_modules.
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -23,29 +24,38 @@ if (!version) {
   process.exit(1);
 }
 const image = `mcr.microsoft.com/playwright:v${version}-noble`;
-const volume = `invoice-organizer-visual-${createHash('sha256').update(repoDir).digest('hex').slice(0, 10)}`;
+// Hash the parsed lockfile, so CRLF and LF checkouts of the same lockfile share the volume.
+const depsHash = createHash('sha256')
+  .update(`${image}\n${JSON.stringify(lock)}`)
+  .digest('hex')
+  .slice(0, 12);
+const volume = `invoice-organizer-visual-deps-${depsHash}`;
 
 const args = process.argv
   .slice(2)
   .map((a) => `'${a.replace(/'/g, `'\\''`)}'`)
   .join(' ');
 
-// Step 1, only when the lockfile changed since the volume was last filled: `npm ci` (npm 11, which
-// wrote package-lock.json, as in the CI client job) into app/ inside the volume. Not straight into
-// a node_modules mount point: npm ci cannot remove a mount point.
+// Step 1, only the first time this volume is used: `npm ci` (npm 11, which wrote
+// package-lock.json, as in the CI client job) into app/ inside the volume. Not straight into a
+// node_modules mount point: npm ci cannot remove a mount point. A filled volume is never refilled
+// (another lockfile means another volume). flock makes a second checkout that starts at the same
+// time wait for the first one's install instead of running its own over it.
 const install = [
   'set -e',
-  'stamp=/deps/app/.lock-sha',
-  'sha=$(sha256sum /src/package-lock.json | cut -d" " -f1)',
-  'if [ "$(cat $stamp 2>/dev/null)" = "$sha" ]; then exit 0; fi',
+  'exec 9>/deps/.install-lock',
+  'flock 9',
+  'if [ -f /deps/app/.complete ]; then exit 0; fi',
   'rm -rf /deps/app && mkdir -p /deps/app && cp /src/package.json /src/package-lock.json /deps/app/',
   'cd /deps/app',
   'npm install --global --silent npm@11.17.0',
   'npm ci --no-audit --no-fund',
-  'echo "$sha" > $stamp',
+  'touch /deps/app/.complete',
 ].join('\n');
 
-// Step 2: the tests, with that node_modules mounted over the host's client/node_modules.
+// Step 2: the tests, with that node_modules mounted over the host's client/node_modules. The app
+// is built once into the container's /tmp and served as static files (VISUAL_STATIC_BUILD, see
+// playwright.config.ts): the same development bundles as `ng serve`, quicker to start and to load.
 const docker = [
   'run',
   '--rm',
@@ -63,6 +73,8 @@ const docker = [
   'NG_CLI_ANALYTICS=false',
   '-e',
   'E2E_BASE_URL=http://localhost:4224',
+  '-e',
+  'VISUAL_STATIC_BUILD=/tmp/visual-build',
   image,
   'bash',
   '-c',

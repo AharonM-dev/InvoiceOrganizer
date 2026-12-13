@@ -172,6 +172,9 @@ export const SCENARIOS: Scenario[] = [
       await dashboardReady(page);
       await page.getByRole('button', { name: 'כווץ תפריט' }).click();
       await expect(page.getByRole('button', { name: 'הרחב תפריט' })).toBeVisible();
+      // The rail's width transition resizes the charts. Wait for its end, so settle() does not
+      // see a busy machine's mid-transition canvas as stable.
+      await expect(page.locator('.wf-side')).toHaveCSS('width', '64px');
     },
     only: (combo) => combo.viewport === 'desktop',
   },
