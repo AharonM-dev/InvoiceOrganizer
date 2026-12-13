@@ -4,8 +4,8 @@ import { forkJoin } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../../core/auth/auth.service';
-import { InvoiceListDto, CategorySummaryDto } from '../../features/invoices/models/invoice.model';
-import { ReportRange } from '../utils/invoiceAnalyticsDate';
+import { InvoiceListDto, CategorySummaryDto } from '../data-access/invoices/invoice.model';
+import { ReportRange } from './invoiceAnalyticsDate';
 
 @Injectable({ providedIn: 'root' })
 export class InvoiceAnalytics {

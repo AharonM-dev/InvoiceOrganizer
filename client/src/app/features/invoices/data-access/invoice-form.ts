@@ -1,25 +1,8 @@
-import { DocumentType, InvoiceDetailDto, SaveInvoiceRequest } from '../models/invoice.model';
-
-/**
- * The invoice fields beyond number, date, supplier and lines. Shared by the review screen (an
- * extracted draft) and the invoice form (manual entry and edit), so both read and write the same
- * names the server uses.
- */
-export interface InvoiceHeaderValue {
-  documentType?: DocumentType | null;
-  /** Default category for lines without one. */
-  categoryId?: number | null;
-  /** Amounts as printed on the document. */
-  subtotal?: number | null;
-  vatAmount?: number | null;
-  total?: number | null;
-  /** ISO 4217, e.g. "ILS". */
-  currency?: string | null;
-  allocationNumber?: string | null;
-  /** ISO date, YYYY-MM-DD. */
-  dueDate?: string | null;
-  isPaid?: boolean;
-}
+import {
+  InvoiceDetailDto,
+  InvoiceHeaderValue,
+  SaveInvoiceRequest,
+} from '../../../shared/data-access/invoices/invoice.model';
 
 /** An editable line. `key` keeps the row identity stable while lines are added and removed. */
 export interface InvoiceFormLine {

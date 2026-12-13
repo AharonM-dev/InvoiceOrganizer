@@ -2,7 +2,7 @@ import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angula
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { TopBarComponent } from '../../layout/top-bar/top-bar';
+import { TopBarComponent } from '../../../layout/top-bar/top-bar';
 import {
   ChartThemeService,
   LineChartData,
@@ -13,20 +13,20 @@ import {
   categoryDoughnutOptions,
   overviewTrendOptions,
   spendAreaStyle,
-} from '../../core/theme/chart-theme';
-import { ExportService } from '../../shared/services/export.service';
-import { InvoiceAnalytics } from '../../shared/services/invoiceAnalytics.service';
+} from '../../../core/theme/chart-theme';
+import { ExportService } from '../../../shared/services/export.service';
+import { InvoiceAnalytics } from '../../../shared/analytics/invoiceAnalytics.service';
 import {
   formatDateLocal,
   formatMonthLabel,
   parseDateOnlyLocal,
   toWholeShekels,
-} from '../../shared/utils/invoiceAnalyticsDate';
-import { ChartComponent } from '../../shared/ui/chart/chart';
-import { KpiCard } from '../../shared/ui/kpi-card/kpi-card';
-import { PageState } from '../../shared/ui/page-state/page-state';
-import { ReportTrendBuilder } from '../reports/data-access/report-trend';
-import { CategorySummaryDto } from '../invoices/models/invoice.model';
+} from '../../../shared/analytics/invoiceAnalyticsDate';
+import { ChartComponent } from '../../../shared/ui/chart/chart';
+import { KpiCard } from '../../../shared/ui/kpi-card/kpi-card';
+import { PageState } from '../../../shared/ui/page-state/page-state';
+import { ReportTrendBuilder } from '../../../shared/analytics/report-trend';
+import { CategorySummaryDto } from '../../../shared/data-access/invoices/invoice.model';
 
 type LoadState = 'loading' | 'error' | 'empty' | 'ready';
 

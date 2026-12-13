@@ -1,4 +1,7 @@
-import { CategorySummaryDto, InvoiceListDto } from '../../invoices/models/invoice.model';
+import {
+  CategorySummaryDto,
+  InvoiceListDto,
+} from '../../../shared/data-access/invoices/invoice.model';
 import { calculateReportKpis } from './report-kpis';
 
 // Only the fields the KPIs read; the file field (filePath / hasFile) is irrelevant here.

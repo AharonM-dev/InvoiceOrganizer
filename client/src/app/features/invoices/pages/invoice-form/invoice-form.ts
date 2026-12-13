@@ -8,7 +8,6 @@ import { InvoiceService } from '../../data-access/invoice.service';
 import {
   InvoiceForm,
   InvoiceFormLine,
-  InvoiceHeaderValue,
   emptyInvoiceForm,
   emptyLine,
   invoiceFormFromDetail,
@@ -17,9 +16,12 @@ import {
   toSaveInvoiceRequest,
   validateInvoiceForm,
 } from '../../data-access/invoice-form';
-import { InvoiceDetailDto } from '../../models/invoice.model';
-import { InvoiceHeaderFields } from '../../components/invoice-header-fields/invoice-header-fields';
-import { parseHttpError } from '../../../review/data-access/problem-details';
+import {
+  InvoiceDetailDto,
+  InvoiceHeaderValue,
+} from '../../../../shared/data-access/invoices/invoice.model';
+import { InvoiceHeaderFields } from '../../../../shared/components/invoice-header-fields/invoice-header-fields';
+import { parseHttpError } from '../../../../core/http/problem-details';
 import { SupplierService } from '../../../../shared/data-access/suppliers/supplier.service';
 import { Supplier } from '../../../../shared/data-access/suppliers/supplier.model';
 import { CategoryService } from '../../../../shared/data-access/categories/category.service';

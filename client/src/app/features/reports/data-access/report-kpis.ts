@@ -1,10 +1,13 @@
-import { CategorySummaryDto, InvoiceListDto } from '../../invoices/models/invoice.model';
+import {
+  CategorySummaryDto,
+  InvoiceListDto,
+} from '../../../shared/data-access/invoices/invoice.model';
 import {
   isSameMonth,
   monthsBetweenInclusive,
   parseDateOnlyLocal,
   toWholeShekels,
-} from '../../../shared/utils/invoiceAnalyticsDate';
+} from '../../../shared/analytics/invoiceAnalyticsDate';
 
 /** An applied date filter; both ends are inclusive. */
 export interface DateRangeFilter {

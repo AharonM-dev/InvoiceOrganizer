@@ -1,5 +1,5 @@
 import { Component, computed, signal } from '@angular/core';
-import { Invoice } from '../models/invoice.model';
+import { Invoice } from '../../../shared/data-access/invoices/invoice.model';
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { RouterLink } from '@angular/router';

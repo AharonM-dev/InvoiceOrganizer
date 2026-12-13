@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { ExtractedData, SaveDraftResult } from '../../invoices/models/invoice.model';
+import { ExtractedData, SaveDraftResult } from '../../../shared/data-access/invoices/invoice.model';
 import { environment } from '../../../../environments/environment';
 
 @Injectable({

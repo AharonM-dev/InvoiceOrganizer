@@ -55,9 +55,7 @@ export function authErrorMessage(error: unknown, action: AuthAction): string {
 }
 
 function genericMessage(action: AuthAction): string {
-  return action === 'login'
-    ? 'אירעה שגיאה בהתחברות. נסה שנית'
-    : 'אירעה שגיאה ברישום. נסה שנית';
+  return action === 'login' ? 'אירעה שגיאה בהתחברות. נסה שנית' : 'אירעה שגיאה ברישום. נסה שנית';
 }
 
 function candidateTexts(body: unknown): string[] {

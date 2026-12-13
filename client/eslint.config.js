@@ -41,9 +41,14 @@ const primengRestriction = (allowed) => [
 ];
 
 // ---------------------------------------------------------------------------------------------
-// Import boundaries (plan section 7) for today's folders. The patterns match the import text,
-// so they cover the relative paths this codebase uses. They use the typescript-eslint copy of
-// the rule so their severity is independent of the PrimeNG allow-list above.
+// Import boundaries (plan section 7). All are errors: PR 4.11 moved the shared pieces out of the
+// features, so there are no violations left. The patterns match the import text, so they cover
+// the relative paths this codebase uses. They use the typescript-eslint copy of the rule so their
+// severity is independent of the PrimeNG allow-list above.
+//
+// In flat config a later block that sets the same rule replaces the options of an earlier one for
+// the files both match. So each file gets exactly one boundary block, and a rule that applies to
+// every folder (DEV_PATTERN) is a pattern inside each block, not a block of its own.
 // ---------------------------------------------------------------------------------------------
 
 const FEATURES_DIR = path.join(__dirname, 'src/app/features');
@@ -52,43 +57,66 @@ const FEATURES = fs
   .filter((entry) => entry.isDirectory())
   .map((entry) => entry.name);
 
-const boundary = (severity, regex, message) => [severity, { patterns: [{ regex, message }] }];
+/** dev/ (the /dev/ui gallery) is reachable only through app.routes.ts, which prod swaps out. */
+const DEV_PATTERN = {
+  regex: String.raw`^(?:\.\.?/)(?:\.\./)*dev(?:/|$)`,
+  message:
+    'The app must not import dev/; only app.routes.ts loads it, through dev.routes.ts ' +
+    '(replaced in production by fileReplacements).',
+};
+
+const boundary = (regex, message) => ['error', { patterns: [{ regex, message }, DEV_PATTERN] }];
 
 const boundaryBlocks = [
   {
-    // core: 0 violations today, so error.
     files: ['src/app/core/**/*.ts'],
     rules: {
       '@typescript-eslint/no-restricted-imports': boundary(
-        'error',
         String.raw`^(?:\.\.?/)(?:\.\./)*(?:features|shared|layout)(?:/|$)`,
         'core must not import from features, shared or layout (FRONTEND_DESIGN_PLAN.md section 7).',
       ),
     },
   },
   {
-    // shared -> features: has violations today, so warn until PR 4.11 moves the files.
     files: ['src/app/shared/**/*.ts'],
+    ignores: ['src/app/shared/ui/**'],
     rules: {
       '@typescript-eslint/no-restricted-imports': boundary(
-        'warn',
         String.raw`^(?:\.\.?/)(?:\.\./)*features(?:/|$)`,
         'shared must not import from features (FRONTEND_DESIGN_PLAN.md section 7).',
       ),
     },
   },
-  // features/A -> features/B: has violations today, so warn until PR 4.11 moves the files.
+  {
+    // shared/ui is display only: it sits below shared/components and knows no data or feature.
+    files: ['src/app/shared/ui/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': boundary(
+        String.raw`^(?:\.\./)+(?:(?:shared/)?(?:components|data-access|analytics)|features|layout)(?:/|$)`,
+        'shared/ui must not import shared/components, shared/data-access, shared/analytics, ' +
+          'features or layout (FRONTEND_DESIGN_PLAN.md section 7).',
+      ),
+    },
+  },
+  // features/A -> features/B.
   ...FEATURES.map((feature) => ({
     files: [`src/app/features/${feature}/**/*.ts`],
     rules: {
       '@typescript-eslint/no-restricted-imports': boundary(
-        'warn',
         String.raw`^(?:\.\./)+(?:features/)?(?:${FEATURES.filter((f) => f !== feature).join('|')})(?:/|$)`,
         `features/${feature} must not import another feature; move the shared piece to shared/ ` +
           '(FRONTEND_DESIGN_PLAN.md section 7).',
       ),
     },
   })),
+  {
+    // The rest of the app (layout and the root files) only gets the dev/ rule.
+    files: ['src/app/layout/**/*.ts', 'src/app/*.ts'],
+    ignores: ['src/app/app.routes.ts'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': ['error', { patterns: [DEV_PATTERN] }],
+    },
+  },
 ];
 
 // ---------------------------------------------------------------------------------------------

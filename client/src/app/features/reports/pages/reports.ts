@@ -17,15 +17,18 @@ import {
   spendGradientStyle,
 } from '../../../core/theme/chart-theme';
 
-import { InvoiceListDto, CategorySummaryDto } from '../../invoices/models/invoice.model';
-import { InvoiceAnalytics } from '../../../shared/services/invoiceAnalytics.service';
-import { ReportTrendBuilder } from '../data-access/report-trend';
+import {
+  InvoiceListDto,
+  CategorySummaryDto,
+} from '../../../shared/data-access/invoices/invoice.model';
+import { InvoiceAnalytics } from '../../../shared/analytics/invoiceAnalytics.service';
+import { ReportTrendBuilder } from '../../../shared/analytics/report-trend';
 import {
   formatDateLocal,
   formatMonthLabel,
   getTrendWindow,
   ReportRange,
-} from '../../../shared/utils/invoiceAnalyticsDate';
+} from '../../../shared/analytics/invoiceAnalyticsDate';
 import { calculateReportKpis, DateRangeFilter } from '../data-access/report-kpis';
 import { ChartComponent } from '../../../shared/ui/chart/chart';
 import { KpiCard } from '../../../shared/ui/kpi-card/kpi-card';

@@ -48,13 +48,15 @@ describe('authErrorMessage', () => {
 
   describe('known server messages', () => {
     it('translates a plain-string body, ignoring case and a trailing period', () => {
-      expect(authErrorMessage(httpError(400, 'Invalid credentials.'), 'login')).toBe(BAD_CREDENTIALS);
+      expect(authErrorMessage(httpError(400, 'Invalid credentials.'), 'login')).toBe(
+        BAD_CREDENTIALS,
+      );
     });
 
     it('translates a { message } body', () => {
-      expect(authErrorMessage(httpError(409, { message: 'Email is already in use' }), 'register')).toBe(
-        'כתובת האימייל כבר קיימת במערכת',
-      );
+      expect(
+        authErrorMessage(httpError(409, { message: 'Email is already in use' }), 'register'),
+      ).toBe('כתובת האימייל כבר קיימת במערכת');
     });
 
     it('translates a ProblemDetails detail or title', () => {
@@ -67,9 +69,9 @@ describe('authErrorMessage', () => {
     });
 
     it('skips non-string fields and unknown texts', () => {
-      expect(authErrorMessage(httpError(500, { message: 42, title: 'Server error' }), 'login')).toBe(
-        LOGIN_GENERIC,
-      );
+      expect(
+        authErrorMessage(httpError(500, { message: 42, title: 'Server error' }), 'login'),
+      ).toBe(LOGIN_GENERIC);
     });
   });
 
@@ -88,7 +90,9 @@ describe('authErrorMessage', () => {
     });
 
     it('429 means too many attempts', () => {
-      expect(authErrorMessage(httpError(429, null), 'login')).toBe('יותר מדי ניסיונות. המתן מעט ונסה שנית.');
+      expect(authErrorMessage(httpError(429, null), 'login')).toBe(
+        'יותר מדי ניסיונות. המתן מעט ונסה שנית.',
+      );
     });
 
     it('any other status is generic', () => {

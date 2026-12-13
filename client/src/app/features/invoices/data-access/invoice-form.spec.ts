@@ -1,4 +1,4 @@
-import { InvoiceDetailDto } from '../models/invoice.model';
+import { InvoiceDetailDto } from '../../../shared/data-access/invoices/invoice.model';
 import {
   InvoiceForm,
   emptyInvoiceForm,

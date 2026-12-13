@@ -11,7 +11,7 @@ import { TopBarComponent } from '../../../layout/top-bar/top-bar';
 import { PageState } from '../../../shared/ui/page-state/page-state';
 import { DocumentService } from '../../../shared/data-access/documents/document.service';
 import { DocumentListItem } from '../../../shared/data-access/documents/document.model';
-import { parseHttpError } from '../../review/data-access/problem-details';
+import { parseHttpError } from '../../../core/http/problem-details';
 import { Alert } from '../../../shared/ui/alert/alert';
 
 type RowStatus = 'pending' | 'uploading' | 'processing' | 'PendingValidation' | 'error';

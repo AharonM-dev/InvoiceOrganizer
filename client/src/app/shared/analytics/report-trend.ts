@@ -1,4 +1,4 @@
-import { formatDateLocal } from '../../../shared/utils/invoiceAnalyticsDate';
+import { formatDateLocal } from './invoiceAnalyticsDate';
 
 export class ReportTrendBuilder {
   build(rows: any[], range: string, window: { from: Date; to: Date }) {

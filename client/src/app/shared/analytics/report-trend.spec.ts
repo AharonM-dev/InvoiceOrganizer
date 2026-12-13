@@ -3,8 +3,7 @@ import { ReportTrendBuilder } from './report-trend';
 // Labels are locale-formatted by the builder; build the expected ones the same way
 // so the tests check which buckets exist, not the browser's ICU punctuation.
 const dayLabel = (d: Date) => d.toLocaleDateString('he-IL', { day: '2-digit', month: '2-digit' });
-const monthLabel = (d: Date) =>
-  d.toLocaleDateString('he-IL', { month: 'long', year: 'numeric' });
+const monthLabel = (d: Date) => d.toLocaleDateString('he-IL', { month: 'long', year: 'numeric' });
 
 describe('ReportTrendBuilder', () => {
   const builder = new ReportTrendBuilder();
