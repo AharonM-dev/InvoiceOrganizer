@@ -32,14 +32,14 @@
 
   <!-- Table -->
   <div class="wf-surface inv-table-wrap">
-    <table class="inv-table">
+    <table class="wf-table inv-table">
       <thead>
         <tr>
-          <th class="inv-th">מס׳</th>
-          <th class="inv-th">ספק</th>
-          <th class="inv-th">תאריך</th>
-          <th class="inv-th inv-th-amount">סכום</th>
-          <th class="inv-th" aria-hidden="true"></th>
+          <th scope="col">מס׳</th>
+          <th scope="col">ספק</th>
+          <th scope="col">תאריך</th>
+          <th scope="col" class="inv-th-amount">סכום</th>
+          <th scope="col" aria-label="פעולות"></th>
         </tr>
       </thead>
       <tbody>
@@ -87,7 +87,7 @@
           </tr>
         }
         @if (filteredInvoices().length === 0) {
-          <tr>
+          <tr class="inv-row-empty">
             <td class="inv-empty" colspan="5">אין חשבוניות תואמות לחיפוש.</td>
           </tr>
         }
