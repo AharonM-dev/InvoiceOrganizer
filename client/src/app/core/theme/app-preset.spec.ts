@@ -1,11 +1,14 @@
 import { Component, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { MessageService } from 'primeng/api';
 import { providePrimeNG } from 'primeng/config';
 import { Select } from 'primeng/select';
+import { Toast } from 'primeng/toast';
 import { AppPreset, CSS_LAYER_ORDER } from './app-preset';
 
-// Any PrimeNG component makes PrimeNG inject its theme styles into <head>.
-@Component({ imports: [Select], template: '<p-select />' })
+// Each PrimeNG component makes PrimeNG inject its theme styles (and its component tokens) into
+// <head>. p-select and p-toast carry the component tokens checked below.
+@Component({ imports: [Select, Toast], template: '<p-select /><p-toast />' })
 class PrimeNgHost {}
 
 describe('AppPreset', () => {
@@ -17,6 +20,7 @@ describe('AppPreset', () => {
     TestBed.configureTestingModule({
       providers: [
         provideZonelessChangeDetection(),
+        MessageService,
         providePrimeNG({
           theme: {
             preset: AppPreset,
@@ -59,6 +63,17 @@ describe('AppPreset', () => {
       html.setAttribute('data-theme', theme);
 
       expect(paintedColor('--p-form-field-background')).toBe(paintedColor('--wf-bg'));
+    });
+
+    it(`maps the select option and toast component tokens to --wf-* in the ${theme} theme`, () => {
+      html.setAttribute('data-theme', theme);
+
+      expect(paintedColor('--p-select-option-color')).toBe(paintedColor('--wf-text-secondary'));
+      expect(paintedColor('--p-select-option-selected-background')).toBe(
+        paintedColor('--wf-surface-2'),
+      );
+      expect(paintedColor('--p-toast-success-background')).toBe(paintedColor('--wf-surface'));
+      expect(paintedColor('--p-toast-error-border-color')).toBe(paintedColor('--wf-danger-dim'));
     });
   }
 
