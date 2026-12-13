@@ -13,8 +13,19 @@ them with zero diffs.
 | `npm run test:visual:docker -- -g reports` | Any `playwright test` argument, e.g. one scenario                        |
 | `npm run test:visual:capture`              | Re-capture the API fixtures from a running dev API (rarely needed)       |
 
-Docker must be running. The first run fills a Docker volume with Linux `node_modules`, so it takes
-a few minutes longer. CI runs the same command (`.github/workflows/ci.yml`, job `visual`).
+Docker must be running. CI runs the same command (`.github/workflows/ci.yml`, job `visual`).
+
+## How a run works (and stays quick)
+
+- **Dependencies**: Linux `node_modules` live in a Docker volume named after the lockfile and the
+  image (`invoice-organizer-visual-deps-<hash>`), shared by every checkout and worktree. Only the
+  first run with a new lockfile fills it (`npm ci`, about 2 minutes); later runs skip it. Old
+  volumes are not removed automatically: `docker volume ls -q -f name=invoice-organizer-visual-`.
+- **App**: inside the container the app is built once (`ng build --configuration development`,
+  the same bundles `ng serve` would give) and served as static files by `serve-static.mjs`.
+- **Workers**: the shots run in parallel (`fullyParallel` on the `visual` project), on Playwright's
+  default number of workers (half the CPUs Docker has). When Docker is busy with other runs, fewer
+  workers can be quicker: `npm run test:visual:docker -- --workers=2`.
 
 Running `npm run test:visual` directly on Windows or macOS will not match: the baselines are
 rendered by Linux Chromium in `mcr.microsoft.com/playwright:v<@playwright/test version>-noble`.
