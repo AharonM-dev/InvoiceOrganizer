@@ -43,7 +43,7 @@ import subprocess
 import sys
 from dataclasses import dataclass, field
 
-SUPPORTED_VERSIONS = {1}
+SUPPORTED_VERSIONS = {2}
 
 # Every rule this checker enforces, with the fields it needs and their types.
 # A policy that lacks one of these rules, or carries a rule this checker does
@@ -51,12 +51,19 @@ SUPPORTED_VERSIONS = {1}
 RULE_FIELDS: dict[str, dict[str, type]] = {
     "branch-name": {"forbidden_substrings": list},
     "ai-attribution": {"patterns": list, "flags": str},
-    "forbidden-paths": {"patterns": list},
-    "settings-secrets": {"file_glob": str, "added_line_pattern": str},
-    "author-email": {"required_suffix": str},
+    "forbidden-paths": {"patterns": list, "exceptions": list},
+    "settings-secrets": {"file_glob": str, "added_line_pattern": str, "flags": str},
+    "author-email": {"required_suffix": str, "case_insensitive": bool},
 }
 # Fields that may be absent; the value here is the default.
-OPTIONAL_FIELDS: dict[tuple[str, str], object] = {("ai-attribution", "flags"): ""}
+OPTIONAL_FIELDS: dict[tuple[str, str], object] = {
+    ("ai-attribution", "flags"): "",
+    ("forbidden-paths", "exceptions"): [],
+    ("settings-secrets", "flags"): "",
+    ("author-email", "case_insensitive"): False,
+}
+# Fields that may hold an empty value.
+MAY_BE_EMPTY = {"flags", "exceptions"}
 REGEX_FLAGS = {"i": re.IGNORECASE}
 
 GIT_TIMEOUT_SECONDS = 60
@@ -66,15 +73,25 @@ class PolicyError(Exception):
     """The policy is missing or invalid. The message never quotes policy content."""
 
 
+@dataclass(frozen=True)
+class PathException:
+    """Paths with one of these basenames are exempt from these patterns only."""
+
+    basenames: frozenset[str]
+    exempt_from: frozenset[str]
+
+
 @dataclass
 class Policy:
     version: int
     forbidden_substrings: list[str]
     attribution_res: list[re.Pattern[str]]
     forbidden_path_globs: list[str]
+    path_exceptions: list[PathException]
     settings_glob: str
     settings_line_re: re.Pattern[str]
     required_email_suffix: str
+    email_case_insensitive: bool
 
 
 @dataclass
@@ -169,33 +186,73 @@ def parse_policy(doc: object) -> Policy:
             value = rule.get(name, OPTIONAL_FIELDS.get((rule_id, name)))
             if not isinstance(value, kind):
                 raise PolicyError(f"rule {rule_id}: field {name} is missing or has the wrong type")
+            if name in MAY_BE_EMPTY:
+                continue
             if kind is list and (not value or not all(isinstance(v, str) and v for v in value)):
                 raise PolicyError(f"rule {rule_id}: field {name} must be a non-empty list of non-empty strings")
-            if kind is str and name != "flags" and not value:
+            if kind is str and not value:
                 raise PolicyError(f"rule {rule_id}: field {name} is empty")
 
     attribution = by_id["ai-attribution"]
-    flags = 0
-    for letter in attribution.get("flags", ""):
-        if letter not in REGEX_FLAGS:
-            raise PolicyError("rule ai-attribution: unknown regex flag")
-        flags |= REGEX_FLAGS[letter]
+    attribution_flags = _regex_flags("ai-attribution", attribution.get("flags", ""))
     attribution_res = [
-        _compile("ai-attribution", f"pattern #{i + 1}", p, flags)
+        _compile("ai-attribution", f"pattern #{i + 1}", p, attribution_flags)
         for i, p in enumerate(attribution["patterns"])
     ]
     settings = by_id["settings-secrets"]
-    settings_line_re = _compile("settings-secrets", "added_line_pattern", settings["added_line_pattern"], 0)
+    settings_line_re = _compile(
+        "settings-secrets",
+        "added_line_pattern",
+        settings["added_line_pattern"],
+        _regex_flags("settings-secrets", settings.get("flags", "")),
+    )
+    paths = by_id["forbidden-paths"]
+    globs = [p.lower() for p in paths["patterns"]]
+    email = by_id["author-email"]
+    case_insensitive = email.get("case_insensitive", False)
+    suffix = email["required_suffix"]
 
     return Policy(
         version=version,
         forbidden_substrings=[s.lower() for s in by_id["branch-name"]["forbidden_substrings"]],
         attribution_res=attribution_res,
-        forbidden_path_globs=[p.lower() for p in by_id["forbidden-paths"]["patterns"]],
+        forbidden_path_globs=globs,
+        path_exceptions=_path_exceptions(paths.get("exceptions", []), set(globs)),
         settings_glob=settings["file_glob"].lower(),
         settings_line_re=settings_line_re,
-        required_email_suffix=by_id["author-email"]["required_suffix"].lower(),
+        required_email_suffix=suffix.lower() if case_insensitive else suffix,
+        email_case_insensitive=case_insensitive,
     )
+
+
+def _regex_flags(rule_id: str, letters: str) -> int:
+    flags = 0
+    for letter in letters:
+        if letter not in REGEX_FLAGS:
+            raise PolicyError(f"rule {rule_id}: unknown regex flag")
+        flags |= REGEX_FLAGS[letter]
+    return flags
+
+
+def _path_exceptions(items: list, globs: set[str]) -> list[PathException]:
+    """Validate forbidden-paths exceptions. Each names basenames and the patterns they are exempt from."""
+    result = []
+    for index, item in enumerate(items):
+        where = f"rule forbidden-paths: exception #{index + 1}"
+        if not isinstance(item, dict):
+            raise PolicyError(f"{where} is not an object")
+        parts = {}
+        for name in ("basenames", "exempt_from"):
+            value = item.get(name)
+            if not isinstance(value, list) or not value or not all(isinstance(v, str) and v for v in value):
+                raise PolicyError(f"{where}: field {name} must be a non-empty list of non-empty strings")
+            parts[name] = frozenset(v.lower() for v in value)
+        if any("/" in b or "\\" in b for b in parts["basenames"]):
+            raise PolicyError(f"{where}: a basename holds a path separator")
+        if not parts["exempt_from"] <= globs:
+            raise PolicyError(f"{where}: exempt_from names a pattern that is not in patterns")
+        result.append(PathException(parts["basenames"], parts["exempt_from"]))
+    return result
 
 
 def load_policy(text: str | None, expected_sha256: str | None = None, require_hash: bool = False) -> Policy:
@@ -222,8 +279,14 @@ def attribution_denied(policy: Policy, text: str) -> bool:
 
 
 def path_denied(policy: Policy, path: str) -> bool:
+    """Denied when any pattern matches, unless an exception lists that pattern and the basename."""
     lowered = path.replace("\\", "/").lower()
-    return any(fnmatch.fnmatchcase(lowered, g) for g in policy.forbidden_path_globs)
+    basename = lowered.rsplit("/", 1)[-1]
+    exempt = set()
+    for exception in policy.path_exceptions:
+        if basename in exception.basenames:
+            exempt |= exception.exempt_from
+    return any(fnmatch.fnmatchcase(lowered, g) for g in policy.forbidden_path_globs if g not in exempt)
 
 
 def is_settings_file(policy: Policy, path: str) -> bool:
@@ -236,7 +299,10 @@ def settings_line_denied(policy: Policy, diff_line: str) -> bool:
 
 
 def email_denied(policy: Policy, email: str) -> bool:
-    return not email.strip().lower().endswith(policy.required_email_suffix)
+    email = email.strip()
+    if policy.email_case_insensitive:
+        email = email.lower()
+    return not email.endswith(policy.required_email_suffix)
 
 
 _ATOMS = {

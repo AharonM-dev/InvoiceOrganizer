@@ -32,7 +32,7 @@ import repo_hygiene as rh  # noqa: E402
 
 # A made-up policy with the same shape as the real one.
 FIXTURE = {
-    "version": 1,
+    "version": 2,
     "source_sha256": "0" * 64,
     "rules": [
         {"id": "branch-name", "forbidden_substrings": ["robot"]},
@@ -41,13 +41,24 @@ FIXTURE = {
             "patterns": ["made-by:\\s*robot", "built with \\[?robot"],
             "flags": "i",
         },
-        {"id": "forbidden-paths", "patterns": ["*.db", "notes.txt", "private/*", ".env"]},
+        {
+            "id": "forbidden-paths",
+            "patterns": [
+                "*.db",
+                "notes.txt", "*/notes.txt",
+                "private/*", "*/private/*",
+                ".env", "*/.env",
+                ".env.*", "*/.env.*",
+            ],
+            "exceptions": [{"basenames": [".env.sample"], "exempt_from": [".env.*", "*/.env.*"]}],
+        },
         {
             "id": "settings-secrets",
             "file_glob": "*appsettings*.json",
             "added_line_pattern": '^\\+.*"(Password)"\\s*:\\s*"[^"\\s]+',
+            "flags": "i",
         },
-        {"id": "author-email", "required_suffix": "@users.example.test"},
+        {"id": "author-email", "required_suffix": "@users.example.test", "case_insensitive": True},
     ],
 }
 GOOD_EMAIL = "dev@users.example.test"
@@ -107,7 +118,7 @@ class PolicyFailsClosedTest(unittest.TestCase):
 
     def test_valid_fixture_loads(self) -> None:
         policy = rh.load_policy(fixture_text())
-        self.assertEqual(policy.version, 1)
+        self.assertEqual(policy.version, 2)
 
     def test_missing_or_empty(self) -> None:
         self.assert_policy_error(None, "missing or empty")
@@ -128,8 +139,9 @@ class PolicyFailsClosedTest(unittest.TestCase):
 
     def test_version(self) -> None:
         self.assert_policy_error(self.broken(lambda d: d.pop("version")), "version")
-        self.assert_policy_error(self.broken(lambda d: d.update(version=2)), "version")
-        self.assert_policy_error(self.broken(lambda d: d.update(version="1")), "version")
+        self.assert_policy_error(self.broken(lambda d: d.update(version=1)), "version")  # v1 fails closed
+        self.assert_policy_error(self.broken(lambda d: d.update(version=3)), "version")
+        self.assert_policy_error(self.broken(lambda d: d.update(version="2")), "version")
         self.assert_policy_error(self.broken(lambda d: d.update(version=True)), "version")
 
     def test_bad_source_hash(self) -> None:
@@ -200,7 +212,7 @@ class PolicyFailsClosedTest(unittest.TestCase):
         for r in doc["rules"]:
             r["layers"] = ["hook", "ci"]
         doc["rules"].append({"id": "hook-only", "layers": ["hook"]})
-        self.assertEqual(rh.parse_policy(doc).version, 1)
+        self.assertEqual(rh.parse_policy(doc).version, 2)
 
 
 class PolicyHashTest(unittest.TestCase):
@@ -208,7 +220,7 @@ class PolicyHashTest(unittest.TestCase):
         self.text = fixture_text()
 
     def test_matching_hash(self) -> None:
-        self.assertEqual(rh.load_policy(self.text, sha(self.text), require_hash=True).version, 1)
+        self.assertEqual(rh.load_policy(self.text, sha(self.text), require_hash=True).version, 2)
 
     def test_newline_added_when_stored_is_tolerated(self) -> None:
         rh.load_policy(self.text + "\n", sha(self.text) + "\n", require_hash=True)
@@ -239,7 +251,7 @@ class PolicyHashTest(unittest.TestCase):
             rh.load_policy("{oops", sha(self.text), require_hash=True)
 
     def test_hash_optional_without_require(self) -> None:
-        self.assertEqual(rh.load_policy(self.text).version, 1)
+        self.assertEqual(rh.load_policy(self.text).version, 2)
 
     def test_unexpected_error_prints_only_its_class(self) -> None:
         def boom(_doc):
@@ -253,6 +265,123 @@ class PolicyHashTest(unittest.TestCase):
         self.assertEqual(code, 2)
         self.assertIn("ValueError", out.getvalue())
         self.assertNotIn("robot", out.getvalue())
+
+
+class Version2SemanticsTest(unittest.TestCase):
+    """Positive and negative cases for each change in policy version 2."""
+
+    def policy(self, change=None) -> rh.Policy:
+        doc = copy.deepcopy(FIXTURE)
+        if change:
+            change(doc)
+        return rh.parse_policy(doc)
+
+    def classify(self, policy: rh.Policy, cases: list[tuple[str, str, str]]) -> None:
+        for rule_id, value, expected in cases:
+            with self.subTest(rule=rule_id, value=value):
+                self.assertEqual(rh.check_atom(rule_id, value, policy), expected)
+
+    # forbidden-paths: patterns at any depth, .env and .env.* ---------------
+
+    def test_nested_patterns(self) -> None:
+        self.classify(self.policy(), [
+            ("forbidden-paths", ".env", "deny"),
+            ("forbidden-paths", "client/.env", "deny"),
+            ("forbidden-paths", "a/b/c/.ENV", "deny"),
+            ("forbidden-paths", ".env.local", "deny"),
+            ("forbidden-paths", "server/API/.Env.Production", "deny"),
+            ("forbidden-paths", "a/b/private/c.txt", "deny"),
+            ("forbidden-paths", "client/environment.ts", "allow"),
+            ("forbidden-paths", "docs/env.md", "allow"),
+            ("forbidden-paths", "client/x.env", "allow"),
+            ("forbidden-paths", "client/.envrc", "allow"),
+        ])
+
+    def test_without_nested_patterns_only_the_root_is_denied(self) -> None:
+        # Negative control: the root form alone does not reach deeper paths.
+        policy = self.policy(lambda d: rule(d, "forbidden-paths").update(patterns=[".env"], exceptions=[]))
+        self.classify(policy, [
+            ("forbidden-paths", ".env", "deny"),
+            ("forbidden-paths", "client/.env", "allow"),
+        ])
+
+    # forbidden-paths: exceptions ---------------------------------------------
+
+    def test_exception_exempts_its_basename_from_its_patterns(self) -> None:
+        self.classify(self.policy(), [
+            ("forbidden-paths", ".env.sample", "allow"),
+            ("forbidden-paths", "client/.ENV.Sample", "allow"),
+            ("forbidden-paths", ".env.sample.local", "deny"),  # other basename
+            ("forbidden-paths", "client/.env.sample.bak", "deny"),
+            ("forbidden-paths", "private/.env.sample", "deny"),  # private/* is not exempted
+            ("forbidden-paths", "a/private/.env.sample", "deny"),
+        ])
+
+    def test_without_the_exception_the_sample_is_denied(self) -> None:
+        policy = self.policy(lambda d: rule(d, "forbidden-paths").pop("exceptions"))
+        self.classify(policy, [("forbidden-paths", ".env.sample", "deny")])
+
+    def test_exception_must_name_known_patterns(self) -> None:
+        bad = [
+            ({"basenames": [".env.sample"], "exempt_from": ["*.nope"]}, "not in patterns"),
+            ({"basenames": [], "exempt_from": [".env.*"]}, "basenames"),
+            ({"basenames": [".env.sample"]}, "exempt_from"),
+            ({"basenames": ["a/.env.sample"], "exempt_from": [".env.*"]}, "path separator"),
+            ("text", "not an object"),
+        ]
+        for item, message in bad:
+            with self.subTest(message=message):
+                with self.assertRaises(rh.PolicyError) as caught:
+                    self.policy(lambda d: rule(d, "forbidden-paths").update(exceptions=[item]))
+                self.assertIn(message, str(caught.exception))
+        with self.assertRaisesRegex(rh.PolicyError, "wrong type"):
+            self.policy(lambda d: rule(d, "forbidden-paths").update(exceptions={"basenames": []}))
+
+    # settings-secrets: flags --------------------------------------------------
+
+    def test_settings_flag_i_matches_any_case(self) -> None:
+        self.classify(self.policy(), [
+            ("settings-secrets", '+  "password": "x"', "deny"),
+            ("settings-secrets", '+  "PASSWORD": "x"', "deny"),
+            ("settings-secrets", '+  "password": ""', "allow"),
+            ("settings-secrets", '-  "password": "x"', "allow"),
+        ])
+
+    def test_settings_without_flags_is_case_sensitive(self) -> None:
+        policy = self.policy(lambda d: rule(d, "settings-secrets").pop("flags"))
+        self.classify(policy, [
+            ("settings-secrets", '+  "Password": "x"', "deny"),
+            ("settings-secrets", '+  "password": "x"', "allow"),
+        ])
+
+    def test_settings_unknown_flag_fails_closed(self) -> None:
+        with self.assertRaisesRegex(rh.PolicyError, "rule settings-secrets: unknown regex flag"):
+            self.policy(lambda d: rule(d, "settings-secrets").update(flags="im"))
+        with self.assertRaisesRegex(rh.PolicyError, "wrong type"):
+            self.policy(lambda d: rule(d, "settings-secrets").update(flags=["i"]))
+
+    # author-email: case_insensitive -----------------------------------------
+
+    def test_email_case_insensitive(self) -> None:
+        self.classify(self.policy(), [
+            ("author-email", "Dev@USERS.Example.TEST", "allow"),
+            ("author-email", "Dev@Gmail.com", "deny"),
+        ])
+
+    def test_email_case_sensitive_when_false_or_absent(self) -> None:
+        for change in (lambda d: rule(d, "author-email").update(case_insensitive=False),
+                       lambda d: rule(d, "author-email").pop("case_insensitive")):
+            policy = self.policy(change)
+            self.classify(policy, [
+                ("author-email", "dev@users.example.test", "allow"),
+                ("author-email", "dev@USERS.example.test", "deny"),
+            ])
+
+    def test_email_case_insensitive_must_be_a_boolean(self) -> None:
+        for value in ("true", 1, None):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(rh.PolicyError, "case_insensitive"):
+                    self.policy(lambda d: rule(d, "author-email").update(case_insensitive=value))
 
 
 class CheckAtomTest(unittest.TestCase):
@@ -270,9 +399,11 @@ class CheckAtomTest(unittest.TestCase):
             ("ai-attribution", "Add the robot-free check", "allow"),
             ("forbidden-paths", "server/API/app.DB", "deny"),
             ("forbidden-paths", "NOTES.txt", "deny"),
-            ("forbidden-paths", "docs/notes.txt", "allow"),
+            ("forbidden-paths", "docs/notes.txt", "deny"),
+            ("forbidden-paths", "docs/my-notes.txt", "allow"),
             ("forbidden-paths", "private/a/b.txt", "deny"),
-            ("forbidden-paths", "server\\private\\x", "allow"),
+            ("forbidden-paths", "server\\private\\x", "deny"),
+            ("forbidden-paths", "server/privately.txt", "allow"),
             ("settings-secrets", '+  "Password": "x"', "deny"),
             ("settings-secrets", '+  "Password": ""', "allow"),
             ("settings-secrets", '-  "Password": "old"', "allow"),
