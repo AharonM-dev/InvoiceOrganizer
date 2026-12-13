@@ -5,11 +5,12 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { authErrorMessage } from '../auth-error-message';
 import { AuthLayout } from '../../../layout/auth-layout/auth-layout';
+import { Alert } from '../../../shared/ui/alert/alert';
 
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink, AuthLayout],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, AuthLayout, Alert],
   templateUrl: './register.html',
   styleUrls: ['./register.css'],
 })

@@ -28,10 +28,7 @@
       <span>טוען נתונים…</span>
     </div>
   } @else if (!draft()) {
-    <div class="rv-error">
-      <i class="pi pi-exclamation-circle"></i>
-      <span>{{ errorMessage() }}</span>
-    </div>
+    <app-alert class="rv-alert">{{ errorMessage() }}</app-alert>
   } @else {
     @let d = draft()!;
     @let w = warnings();
@@ -377,16 +374,10 @@
 
         <!-- Messages -->
         @if (errorMessage()) {
-          <div class="rv-error" role="alert">
-            <i class="pi pi-exclamation-circle"></i>
-            <span>{{ errorMessage() }}</span>
-          </div>
+          <app-alert class="rv-alert">{{ errorMessage() }}</app-alert>
         }
         @if (successMessage()) {
-          <div class="rv-success" role="status">
-            <i class="pi pi-check-circle"></i>
-            <span>{{ successMessage() }}</span>
-          </div>
+          <app-alert class="rv-alert" severity="success">{{ successMessage() }}</app-alert>
         }
       </section>
     </div>

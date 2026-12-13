@@ -11,6 +11,7 @@ import { TopBarComponent } from '../../../layout/top-bar/top-bar';
 import { DocumentService } from '../../../shared/data-access/documents/document.service';
 import { DocumentListItem } from '../../../shared/data-access/documents/document.model';
 import { parseHttpError } from '../../review/data-access/problem-details';
+import { Alert } from '../../../shared/ui/alert/alert';
 
 type RowStatus = 'pending' | 'uploading' | 'processing' | 'PendingValidation' | 'error';
 
@@ -36,7 +37,7 @@ const PANEL_STATUSES = ['PendingValidation', 'Failed'] as const;
 @Component({
   selector: 'app-upload',
   standalone: true,
-  imports: [CommonModule, DatePipe, FileUpload, TopBarComponent, ConfirmDialog],
+  imports: [CommonModule, DatePipe, FileUpload, TopBarComponent, ConfirmDialog, Alert],
   templateUrl: './upload.html',
   styleUrl: './upload.css',
 })

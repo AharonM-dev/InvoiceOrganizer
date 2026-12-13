@@ -185,9 +185,8 @@
 .if-state {
   color: var(--wf-text-muted);
 }
+/* .if-error is an app-alert: it takes the padding and font size above, and wraps. */
 .if-error {
-  border: 1px solid var(--wf-danger-dim);
-  color: var(--wf-danger);
   flex-wrap: wrap;
 }
 

@@ -23,22 +23,9 @@
   font-size: var(--wf-font-size-xl);
 }
 
-.rv-error,
-.rv-success {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
+/* Load, save and success messages (app-alert) */
+.rv-alert {
   border-radius: var(--wf-radius-md);
-  font-size: var(--wf-font-size-sm);
-}
-.rv-error {
-  border: 1px solid var(--wf-danger-dim);
-  color: var(--wf-danger);
-}
-.rv-success {
-  border: 1px solid var(--wf-success-dim);
-  color: var(--wf-success);
 }
 
 .rv-warning {

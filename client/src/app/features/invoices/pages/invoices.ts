@@ -8,11 +8,20 @@ import { WfDialog } from '../../../shared/ui/dialog/wf-dialog';
 import { InvoiceService } from '../data-access/invoice.service';
 import { TopBarComponent } from '../../../layout/top-bar/top-bar';
 import { DocumentViewer } from '../../../shared/components/document-viewer/document-viewer';
+import { Alert } from '../../../shared/ui/alert/alert';
 
 @Component({
   selector: 'app-invoices-list',
   standalone: true,
-  imports: [DecimalPipe, RouterLink, TopBarComponent, ConfirmDialog, WfDialog, DocumentViewer],
+  imports: [
+    DecimalPipe,
+    RouterLink,
+    TopBarComponent,
+    ConfirmDialog,
+    WfDialog,
+    DocumentViewer,
+    Alert,
+  ],
   templateUrl: './invoices.html',
   styleUrl: './invoices.css',
 })

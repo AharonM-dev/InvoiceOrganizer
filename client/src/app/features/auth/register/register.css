@@ -61,26 +61,6 @@
   margin-block-start: 4px;
 }
 
-.auth-error,
-.auth-success {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: var(--wf-radius-sm);
-  font-size: var(--wf-font-size-sm);
-}
-
-.auth-error {
-  border: 1px solid var(--wf-danger-dim);
-  color: var(--wf-danger);
-}
-
-.auth-success {
-  border: 1px solid var(--wf-success-dim);
-  color: var(--wf-success);
-}
-
 .auth-foot {
   font-size: var(--wf-font-size-sm);
   color: var(--wf-text-muted);

@@ -44,18 +44,6 @@
   font-size: var(--wf-font-size-lg);
 }
 
-.auth-error {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  border: 1px solid var(--wf-danger-dim);
-  border-radius: var(--wf-radius-sm);
-  background: transparent;
-  color: var(--wf-danger);
-  font-size: var(--wf-font-size-sm);
-}
-
 .auth-foot {
   font-size: var(--wf-font-size-sm);
   color: var(--wf-text-muted);

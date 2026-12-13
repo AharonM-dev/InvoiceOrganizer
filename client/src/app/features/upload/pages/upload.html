@@ -11,18 +11,9 @@
   @if (validationErrors().length > 0) {
     <div class="up-errors">
       @for (err of validationErrors(); track $index) {
-        <div class="up-error">
-          <i class="pi pi-exclamation-circle"></i>
-          <span class="up-error-text">{{ err }}</span>
-          <button
-            type="button"
-            class="up-error-close"
-            (click)="dismissError($index)"
-            aria-label="סגור"
-          >
-            <i class="pi pi-times"></i>
-          </button>
-        </div>
+        <app-alert class="up-alert" dismissible (closed)="dismissError($index)">{{
+          err
+        }}</app-alert>
       }
     </div>
   }
@@ -50,18 +41,9 @@
   </div>
 
   @if (actionError(); as message) {
-    <div class="up-error" role="alert">
-      <i class="pi pi-exclamation-circle"></i>
-      <span class="up-error-text">{{ message }}</span>
-      <button
-        type="button"
-        class="up-error-close"
-        (click)="actionError.set(null)"
-        aria-label="סגור"
-      >
-        <i class="pi pi-times"></i>
-      </button>
-    </div>
+    <app-alert class="up-alert" dismissible (closed)="actionError.set(null)">{{
+      message
+    }}</app-alert>
   }
 
   <!-- Files of this visit -->
