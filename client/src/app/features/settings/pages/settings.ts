@@ -10,7 +10,6 @@ import {
 } from '@angular/forms';
 
 // PrimeNG Imports
-import { InputTextModule } from 'primeng/inputtext';
 import { ToastModule } from 'primeng/toast';
 import { MessageService } from 'primeng/api';
 import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
@@ -36,7 +35,6 @@ type SettingsTab = 'profile' | 'categories' | 'suppliers';
     CommonModule,
     ReactiveFormsModule,
     FormsModule,
-    InputTextModule,
     ConfirmDialog,
     ToastModule,
     SupplierFormModal,

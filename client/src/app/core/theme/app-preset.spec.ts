@@ -1,11 +1,11 @@
 import { Component, provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { providePrimeNG } from 'primeng/config';
-import { InputText } from 'primeng/inputtext';
+import { Select } from 'primeng/select';
 import { AppPreset, CSS_LAYER_ORDER } from './app-preset';
 
 // Any PrimeNG component makes PrimeNG inject its theme styles into <head>.
-@Component({ imports: [InputText], template: '<input pInputText />' })
+@Component({ imports: [Select], template: '<p-select />' })
 class PrimeNgHost {}
 
 describe('AppPreset', () => {

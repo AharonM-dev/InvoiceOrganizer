@@ -10,7 +10,6 @@ import {
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { InputTextModule } from 'primeng/inputtext';
 import {
   CreateSupplierDto,
   DEALER_TYPE_LABELS,
@@ -24,7 +23,7 @@ import { SupplierService } from '../../../shared/data-access/suppliers/supplier.
 @Component({
   selector: 'app-supplier-form-modal',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, InputTextModule, WfDialog],
+  imports: [CommonModule, ReactiveFormsModule, WfDialog],
   templateUrl: './supplier-form-modal.html',
 })
 export class SupplierFormModal implements OnChanges {

@@ -130,7 +130,8 @@
   font-size: var(--wf-font-size-md);
 }
 
-/* Input text */
+/* Inputs that PrimeNG renders itself: the p-datepicker field and the p-select filter.
+   App inputs use .wf-input (primitives.css). */
 .p-inputtext,
 input.p-inputtext {
   background: var(--wf-bg);

@@ -23,9 +23,7 @@ const PRIMENG_PERMANENT = ['select', 'datepicker', 'toast', 'api', 'config'];
  * Every migration PR deletes its entry from this list in the same PR, so the lint stops a
  * migrated module from coming back.
  */
-const PRIMENG_TEMPORARY = [
-  'inputtext', // PR 4.7 (.wf-input)
-];
+const PRIMENG_TEMPORARY = [];
 
 // `@primeuix/themes` and `@primeng/themes` are separate packages and stay allowed (not matched here).
 const primengRestriction = (allowed) => [

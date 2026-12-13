@@ -9,7 +9,6 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { InputTextModule } from 'primeng/inputtext';
 import { WfDialog } from '../../ui/dialog/wf-dialog';
 import { Category, CreateCategoryDto } from '../../data-access/categories/category.model';
 import { CategoryService } from '../../data-access/categories/category.service';
@@ -17,7 +16,7 @@ import { CategoryService } from '../../data-access/categories/category.service';
 @Component({
   selector: 'app-category-form-modal',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, InputTextModule, WfDialog],
+  imports: [CommonModule, ReactiveFormsModule, WfDialog],
   templateUrl: './category-form-modal.html',
 })
 export class CategoryFormModal implements OnChanges {
