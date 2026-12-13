@@ -13,7 +13,7 @@ test('reports date range filter', async ({ page }) => {
 
   await loginAsSeedUser(page);
   await page.goto('/reports');
-  const totalKpi = page.locator('.rp-kpi').first();
+  const totalKpi = page.locator('.rp-kpi-row app-kpi-card').first();
   await expect(totalKpi).toContainText('כל התקופה');
 
   // Range mode: first click = start, second click = end. Days of this month only.
@@ -37,7 +37,7 @@ test('reports date range filter', async ({ page }) => {
     page.getByRole('heading', { name: `מגמת הוצאות — ${dmy(from)} עד ${dmy(today)}` }),
   ).toBeVisible();
   await expect(totalKpi).toContainText('בטווח שנבחר');
-  await expect(totalKpi.locator('.rp-kpi-value')).toHaveText(
+  await expect(totalKpi.locator('.kpi-card-value')).toHaveText(
     `₪${expectedTotal.toLocaleString('en-US')}`,
   );
 

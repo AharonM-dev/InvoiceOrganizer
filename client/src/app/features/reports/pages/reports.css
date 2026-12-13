@@ -66,55 +66,6 @@
   gap: var(--wf-gap-grid);
 }
 
-.rp-kpi {
-  padding: var(--wf-space-card-compact);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-.rp-kpi-value {
-  font-size: 22px;
-  font-weight: var(--wf-weight-semibold);
-  color: var(--wf-text);
-}
-.rp-kpi-value-text {
-  font-size: var(--wf-font-size-xl);
-}
-.rp-kpi-value,
-.rp-kpi-value-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.rp-kpi .wf-tag {
-  align-self: flex-start;
-  margin-block-start: 6px;
-}
-
-/* Card head shared */
-.rp-card-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-block-end: 12px;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.rp-card-title {
-  margin: 0;
-  font-size: var(--wf-font-size-lg);
-  font-weight: var(--wf-weight-semibold);
-  color: var(--wf-text);
-}
-
-.rp-card-sub {
-  margin: 2px 0 0;
-  font-size: var(--wf-font-size-xs);
-  color: var(--wf-text-muted);
-}
-
 .rp-legend {
   display: flex;
   gap: 14px;
@@ -210,9 +161,6 @@
   color: var(--wf-text-muted);
 }
 
-.rp-kpi-value-danger {
-  color: var(--wf-danger);
-}
 .rp-kpi-link {
   text-decoration: none;
 }

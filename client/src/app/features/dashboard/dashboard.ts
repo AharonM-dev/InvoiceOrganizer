@@ -23,6 +23,7 @@ import {
   toWholeShekels,
 } from '../../shared/utils/invoiceAnalyticsDate';
 import { ChartComponent } from '../../shared/ui/chart/chart';
+import { KpiCard } from '../../shared/ui/kpi-card/kpi-card';
 import { ReportTrendBuilder } from '../reports/data-access/report-trend';
 import { CategorySummaryDto } from '../invoices/models/invoice.model';
 
@@ -58,7 +59,7 @@ export function calculateBudgetUsage(spent: number, monthlyBudget: number): Budg
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, RouterLink, TopBarComponent, ChartComponent],
+  imports: [CommonModule, RouterLink, TopBarComponent, ChartComponent, KpiCard],
   templateUrl: './dashboard.html',
   styleUrls: ['./dashboard.css'],
 })

@@ -58,11 +58,11 @@
         </p>
       }
       <div class="dash-kpi-row">
-        <div class="wf-surface dash-kpi">
-          <span class="wf-mono">סה"כ הוצאות החודש</span>
-          <div class="dash-kpi-value wf-num">
-            {{ monthTotal() | currency: 'ILS' : 'symbol' : '1.0-0' }}
-          </div>
+        <app-kpi-card
+          label='סה"כ הוצאות החודש'
+          [value]="monthTotal() | currency: 'ILS' : 'symbol' : '1.0-0'"
+          [sub]="currentMonthLabel"
+        >
           <!-- Budget alert: neutral < 80%, warn 80–100%, danger > 100% -->
           @if (budgetUsage(); as usage) {
             <div class="dash-budget">
@@ -82,21 +82,14 @@
           } @else {
             <a routerLink="/settings" class="wf-tag wf-tag-accent dash-budget-link">הגדר תקציב</a>
           }
-          <span class="dash-kpi-sub">{{ currentMonthLabel }}</span>
-        </div>
-        <div class="wf-surface dash-kpi">
-          <span class="wf-mono">חשבוניות החודש</span>
-          <div class="dash-kpi-value wf-num">{{ monthInvoiceCount() }}</div>
+        </app-kpi-card>
+        <app-kpi-card label="חשבוניות החודש" [value]="monthInvoiceCount()">
           <span class="wf-tag">התקבלו החודש</span>
-        </div>
-        <div class="wf-surface dash-kpi">
-          <span class="wf-mono">ספקים פעילים החודש</span>
-          <div class="dash-kpi-value wf-num">{{ monthSupplierCount() }}</div>
+        </app-kpi-card>
+        <app-kpi-card label="ספקים פעילים החודש" [value]="monthSupplierCount()">
           <span class="wf-tag">פעילים החודש</span>
-        </div>
-        <div class="wf-surface dash-kpi">
-          <span class="wf-mono">קטגוריה מובילה החודש</span>
-          <div class="dash-kpi-value dash-kpi-value-text">{{ topCategory()?.name || '—' }}</div>
+        </app-kpi-card>
+        <app-kpi-card label="קטגוריה מובילה החודש" kind="text" [value]="topCategory()?.name || '—'">
           @if (topCategory(); as top) {
             <span class="wf-tag wf-tag-accent">
               {{ top.total | currency: 'ILS' : 'symbol' : '1.0-0' }}
@@ -104,18 +97,18 @@
           } @else {
             <span class="wf-tag">אין נתונים החודש</span>
           }
-        </div>
+        </app-kpi-card>
       </div>
 
       <!-- Main grid: trend + donut -->
       <div class="dash-grid">
         <section class="wf-surface dash-chart-card">
-          <header class="dash-card-head">
+          <header class="wf-card-head dash-card-head">
             <div>
-              <h3 class="dash-card-title">מגמת הוצאות</h3>
-              <p class="dash-card-sub">מבט מהיר — שישה חודשים אחרונים</p>
+              <h3 class="wf-card-title">מגמת הוצאות</h3>
+              <p class="wf-card-sub">מבט מהיר — שישה חודשים אחרונים</p>
             </div>
-            <a routerLink="/reports" class="dash-card-link">לדוחות מפורטים ←</a>
+            <a routerLink="/reports" class="wf-card-link">לדוחות מפורטים ←</a>
           </header>
           <div class="dash-chart-body">
             <app-chart
@@ -135,8 +128,8 @@
 
         <section class="wf-surface dash-donut-card">
           <header>
-            <h3 class="dash-card-title">התפלגות קטגוריות</h3>
-            <p class="dash-card-sub">לפי פריטי חשבונית — החודש הנוכחי</p>
+            <h3 class="wf-card-title">התפלגות קטגוריות</h3>
+            <p class="wf-card-sub">לפי פריטי חשבונית — החודש הנוכחי</p>
           </header>
           @if (!categoryEmpty()) {
             <ng-container>
@@ -176,9 +169,9 @@
 
       <!-- Recent invoices — only fields the list endpoint returns -->
       <section class="wf-surface dash-table-card">
-        <header class="dash-card-head dash-table-head">
-          <h3 class="dash-card-title">חשבוניות אחרונות</h3>
-          <a routerLink="/invoices" class="dash-table-link">צפייה בכל החשבוניות ←</a>
+        <header class="wf-card-head dash-card-head dash-table-head">
+          <h3 class="wf-card-title">חשבוניות אחרונות</h3>
+          <a routerLink="/invoices" class="wf-card-link">צפייה בכל החשבוניות ←</a>
         </header>
         <div class="dash-table-scroll">
           <table class="wf-table dash-table">
