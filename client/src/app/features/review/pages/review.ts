@@ -6,18 +6,21 @@ import { forkJoin } from 'rxjs';
 import { SelectModule } from 'primeng/select';
 import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
 import { OCRService } from '../data-access/ocr.service';
-import { parseHttpError } from '../data-access/problem-details';
+import { parseHttpError } from '../../../core/http/problem-details';
 import { classifyWarnings } from '../data-access/review-warnings';
 import { SupplierService } from '../../../shared/data-access/suppliers/supplier.service';
 import { CreateSupplierDto, Supplier } from '../../../shared/data-access/suppliers/supplier.model';
 import { CategoryService } from '../../../shared/data-access/categories/category.service';
 import { Category } from '../../../shared/data-access/categories/category.model';
 import { DocumentService } from '../../../shared/data-access/documents/document.service';
-import { ExtractedData, ExtractedItemDto } from '../../invoices/models/invoice.model';
+import {
+  ExtractedData,
+  ExtractedItemDto,
+} from '../../../shared/data-access/invoices/invoice.model';
 import { SupplierFormModal } from '../../../shared/components/supplier-form-modal/supplier-form-modal';
 import { CategoryFormModal } from '../../../shared/components/category-form-modal/category-form-modal';
 import { DocumentViewer } from '../../../shared/components/document-viewer/document-viewer';
-import { InvoiceHeaderFields } from '../../invoices/components/invoice-header-fields/invoice-header-fields';
+import { InvoiceHeaderFields } from '../../../shared/components/invoice-header-fields/invoice-header-fields';
 import { TopBarComponent } from '../../../layout/top-bar/top-bar';
 import { Alert } from '../../../shared/ui/alert/alert';
 import { PageState } from '../../../shared/ui/page-state/page-state';

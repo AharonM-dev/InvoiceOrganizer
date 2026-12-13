@@ -1,8 +1,11 @@
 import { Component, computed, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Category } from '../../../../shared/data-access/categories/category.model';
-import { DOCUMENT_TYPE_LABELS, DocumentType } from '../../models/invoice.model';
-import { InvoiceHeaderValue } from '../../data-access/invoice-form';
+import { Category } from '../../data-access/categories/category.model';
+import {
+  DOCUMENT_TYPE_LABELS,
+  DocumentType,
+  InvoiceHeaderValue,
+} from '../../data-access/invoices/invoice.model';
 
 const COMMON_CURRENCIES = ['ILS', 'USD', 'EUR', 'GBP'];
 

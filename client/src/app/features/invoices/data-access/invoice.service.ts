@@ -1,7 +1,11 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { map, Observable } from 'rxjs';
-import { Invoice, InvoiceDetailDto, SaveInvoiceRequest } from '../models/invoice.model';
+import {
+  Invoice,
+  InvoiceDetailDto,
+  SaveInvoiceRequest,
+} from '../../../shared/data-access/invoices/invoice.model';
 import { environment } from '../../../../environments/environment';
 
 @Injectable({

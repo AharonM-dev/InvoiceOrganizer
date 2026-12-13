@@ -2,10 +2,10 @@ import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { AuthService } from '../../../core/auth/auth.service';
-import { authErrorMessage } from '../auth-error-message';
-import { AuthLayout } from '../../../layout/auth-layout/auth-layout';
-import { Alert } from '../../../shared/ui/alert/alert';
+import { AuthService } from '../../../../core/auth/auth.service';
+import { authErrorMessage } from '../../data-access/auth-error-message';
+import { AuthLayout } from '../../../../layout/auth-layout/auth-layout';
+import { Alert } from '../../../../shared/ui/alert/alert';
 
 @Component({
   selector: 'app-register',

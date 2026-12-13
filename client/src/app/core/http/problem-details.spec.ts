@@ -74,7 +74,10 @@ describe('parseHttpError', () => {
     });
 
     it('keeps a key that has no field name before a path separator', () => {
-      const result = parseHttpError(httpError(400, { errors: { '[0]': ['שגיאה בשורה'] } }), FALLBACK);
+      const result = parseHttpError(
+        httpError(400, { errors: { '[0]': ['שגיאה בשורה'] } }),
+        FALLBACK,
+      );
 
       expect(result.fieldErrors).toEqual({ '[0]': 'שגיאה בשורה' });
     });
@@ -93,13 +96,18 @@ describe('parseHttpError', () => {
     });
 
     it('uses detail when there are no field errors', () => {
-      const result = parseHttpError(httpError(404, { title: 'Not Found', detail: 'המסמך לא נמצא' }), FALLBACK);
+      const result = parseHttpError(
+        httpError(404, { title: 'Not Found', detail: 'המסמך לא נמצא' }),
+        FALLBACK,
+      );
 
       expect(result).toEqual({ status: 404, message: 'המסמך לא נמצא', fieldErrors: {} });
     });
 
     it('uses title when there is no detail', () => {
-      expect(parseHttpError(httpError(403, { title: 'Forbidden' }), FALLBACK).message).toBe('Forbidden');
+      expect(parseHttpError(httpError(403, { title: 'Forbidden' }), FALLBACK).message).toBe(
+        'Forbidden',
+      );
     });
 
     it('uses the fallback when there is neither detail nor title', () => {
