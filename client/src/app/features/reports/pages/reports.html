@@ -88,57 +88,55 @@
 
     <!-- KPI strip -->
     <div class="rp-kpi-row">
-      <div class="wf-surface rp-kpi">
-        <span class="wf-mono">סה"כ הוצאות</span>
-        <div class="rp-kpi-value wf-num">
-          {{ kpis().totalSpend | currency: 'ILS' : 'symbol' : '1.0-0' }}
-        </div>
+      <app-kpi-card
+        label='סה"כ הוצאות'
+        [value]="kpis().totalSpend | currency: 'ILS' : 'symbol' : '1.0-0'"
+      >
         <span class="wf-tag">{{ periodLabel() }}</span>
-      </div>
-      <div class="wf-surface rp-kpi">
-        <span class="wf-mono">ממוצע חודשי</span>
-        <div class="rp-kpi-value wf-num">
-          {{ kpis().monthlyAverage | currency: 'ILS' : 'symbol' : '1.0-0' }}
-        </div>
+      </app-kpi-card>
+      <app-kpi-card
+        label="ממוצע חודשי"
+        [value]="kpis().monthlyAverage | currency: 'ILS' : 'symbol' : '1.0-0'"
+      >
         <span class="wf-tag">{{ averageCaption() }}</span>
-      </div>
-      <div class="wf-surface rp-kpi">
-        <span class="wf-mono">קטגוריה מובילה</span>
-        <div class="rp-kpi-value rp-kpi-value-text">{{ kpis().topCategory }}</div>
+      </app-kpi-card>
+      <app-kpi-card label="קטגוריה מובילה" kind="text" [value]="kpis().topCategory">
         <span class="wf-tag">{{ periodLabel() }}</span>
-      </div>
-      <div class="wf-surface rp-kpi">
-        @if (kpis().budget; as budget) {
-          <span class="wf-mono">{{ budgetTitle() }}</span>
-          @if (budget.remaining >= 0) {
-            <div class="rp-kpi-value wf-num">
-              {{ budget.remaining | currency: 'ILS' : 'symbol' : '1.0-0' }}
-            </div>
+      </app-kpi-card>
+      @if (kpis().budget; as budget) {
+        @if (budget.remaining >= 0) {
+          <app-kpi-card
+            [label]="budgetTitle()"
+            [value]="budget.remaining | currency: 'ILS' : 'symbol' : '1.0-0'"
+          >
             <span class="wf-tag wf-tag-success">
               נותרו מתוך {{ budget.budgetTotal | currency: 'ILS' : 'symbol' : '1.0-0' }}
             </span>
-          } @else {
-            <div class="rp-kpi-value wf-num rp-kpi-value-danger">
-              {{ -budget.remaining | currency: 'ILS' : 'symbol' : '1.0-0' }}
-            </div>
+          </app-kpi-card>
+        } @else {
+          <app-kpi-card
+            [label]="budgetTitle()"
+            [value]="-budget.remaining | currency: 'ILS' : 'symbol' : '1.0-0'"
+            tone="danger"
+          >
             <span class="wf-tag wf-tag-danger">
               חריגה מעל {{ budget.budgetTotal | currency: 'ILS' : 'symbol' : '1.0-0' }}
             </span>
-          }
-        } @else {
-          <span class="wf-mono">יתרת תקציב</span>
-          <div class="rp-kpi-value wf-num">—</div>
-          <a routerLink="/settings" class="wf-tag wf-tag-accent rp-kpi-link">הגדר תקציב</a>
+          </app-kpi-card>
         }
-      </div>
+      } @else {
+        <app-kpi-card label="יתרת תקציב" value="—">
+          <a routerLink="/settings" class="wf-tag wf-tag-accent rp-kpi-link">הגדר תקציב</a>
+        </app-kpi-card>
+      }
     </div>
 
     <!-- Monthly trend (full width) -->
     <section class="wf-surface rp-chart-card">
-      <header class="rp-card-head">
+      <header class="wf-card-head">
         <div>
-          <h3 class="rp-card-title">{{ trendTitle() }}</h3>
-          <p class="rp-card-sub">{{ trendSubtitle() }}</p>
+          <h3 class="wf-card-title">{{ trendTitle() }}</h3>
+          <p class="wf-card-sub">{{ trendSubtitle() }}</p>
         </div>
         <div class="rp-legend">
           <span><i class="rp-legend-line"></i><span class="wf-mono">הוצאות</span></span>
@@ -160,8 +158,8 @@
     <div class="rp-bottom-grid">
       <section class="wf-surface rp-vendors-card">
         <header>
-          <h3 class="rp-card-title">5 ספקים מובילים</h3>
-          <p class="rp-card-sub">לפי הוצאה מצטברת — {{ periodLabel() }}</p>
+          <h3 class="wf-card-title">5 ספקים מובילים</h3>
+          <p class="wf-card-sub">לפי הוצאה מצטברת — {{ periodLabel() }}</p>
         </header>
         <ul class="rp-vendors">
           @for (v of topVendorsList(); track v.name) {
@@ -182,8 +180,8 @@
 
       <section class="wf-surface rp-donut-card">
         <header>
-          <h3 class="rp-card-title">התפלגות קטגוריות</h3>
-          <p class="rp-card-sub">
+          <h3 class="wf-card-title">התפלגות קטגוריות</h3>
+          <p class="wf-card-sub">
             פילוח לפי פריטי החשבוניות — {{ periodLabel() }} (עשוי להיות שונה מסך החשבוניות)
           </p>
         </header>

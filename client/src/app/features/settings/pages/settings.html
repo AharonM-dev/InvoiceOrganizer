@@ -35,9 +35,11 @@
       <!-- Profile -->
       <ng-container *ngIf="activeTab() === 'profile'">
         <section class="wf-surface st-card">
-          <header class="st-card-head">
-            <h3 class="st-card-title">פרטים אישיים</h3>
-            <p class="st-card-sub">פרטי הקשר שלך במערכת</p>
+          <header class="wf-card-head st-card-head">
+            <div>
+              <h3 class="wf-card-title">פרטים אישיים</h3>
+              <p class="wf-card-sub">פרטי הקשר שלך במערכת</p>
+            </div>
           </header>
 
           <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" class="st-form">
@@ -94,8 +96,8 @@
         <section class="wf-surface st-card">
           <div class="st-appearance-row">
             <div>
-              <h3 class="st-card-title">מראה</h3>
-              <p class="st-card-sub">בחר ערכת צבעים. ברירת המחדל היא כהה.</p>
+              <h3 class="wf-card-title">מראה</h3>
+              <p class="wf-card-sub">בחר ערכת צבעים. ברירת המחדל היא כהה.</p>
             </div>
             <fieldset class="wf-segmented wf-segmented-inset st-theme-switch">
               <legend>ערכת צבעים</legend>
@@ -120,8 +122,8 @@
         <section class="wf-surface st-card st-danger">
           <div class="st-danger-row">
             <div>
-              <h3 class="st-card-title">אזור מסוכן</h3>
-              <p class="st-card-sub">מחיקת החשבון וכל הנתונים שלו. פעולה בלתי הפיכה.</p>
+              <h3 class="wf-card-title">אזור מסוכן</h3>
+              <p class="wf-card-sub">מחיקת החשבון וכל הנתונים שלו. פעולה בלתי הפיכה.</p>
             </div>
             <button type="button" class="wf-btn wf-btn-danger" (click)="openDeleteDialog()">
               <i class="pi pi-trash"></i>
@@ -134,10 +136,10 @@
       <!-- Categories -->
       <ng-container *ngIf="activeTab() === 'categories'">
         <section class="wf-surface st-card">
-          <header class="st-card-head st-card-head-row">
+          <header class="wf-card-head st-card-head">
             <div>
-              <h3 class="st-card-title">ניהול קטגוריות</h3>
-              <p class="st-card-sub">קטגוריות שמוגדרות כאן יהיו זמינות לבחירה בעת אישור חשבוניות</p>
+              <h3 class="wf-card-title">ניהול קטגוריות</h3>
+              <p class="wf-card-sub">קטגוריות שמוגדרות כאן יהיו זמינות לבחירה בעת אישור חשבוניות</p>
             </div>
             <button type="button" class="wf-btn wf-btn-ghost" (click)="showCategoryModal.set(true)">
               <i class="pi pi-plus"></i>
@@ -175,10 +177,10 @@
       <!-- Suppliers -->
       <ng-container *ngIf="activeTab() === 'suppliers'">
         <section class="wf-surface st-card">
-          <header class="st-card-head st-card-head-row">
+          <header class="wf-card-head st-card-head">
             <div>
-              <h3 class="st-card-title">ניהול ספקים</h3>
-              <p class="st-card-sub">ספקים שמוגדרים כאן יהיו זמינים לבחירה בעת אישור חשבוניות</p>
+              <h3 class="wf-card-title">ניהול ספקים</h3>
+              <p class="wf-card-sub">ספקים שמוגדרים כאן יהיו זמינים לבחירה בעת אישור חשבוניות</p>
             </div>
             <button type="button" class="wf-btn wf-btn-ghost" (click)="openSupplierModal(null)">
               <i class="pi pi-plus"></i>

@@ -62,43 +62,23 @@
   gap: var(--wf-gap-grid);
 }
 
-.dash-kpi {
-  padding: var(--wf-space-card-compact);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 0;
-}
-.dash-kpi-value {
-  font-size: 24px;
-  font-weight: var(--wf-weight-semibold);
-  color: var(--wf-text);
-  margin-block-start: 2px;
-}
-.dash-kpi-value-text {
-  font-size: var(--wf-font-size-xl);
-  font-weight: var(--wf-weight-semibold);
-  color: var(--wf-text);
-  margin-block-start: 2px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.dash-kpi .wf-tag {
-  align-self: flex-start;
-  margin-block-start: 6px;
+/* Dashboard KPI values differ from the Reports defaults of app-kpi-card: 24px numbers that
+   may wrap, 2px lower. Kept as they render (Stage 5 candidate). */
+.dash-kpi-row > app-kpi-card {
+  --app-kpi-card-value-size: 24px;
+  --app-kpi-card-value-offset: 2px;
+  --app-kpi-card-value-white-space: normal;
 }
 
-/* Budget alert on the month-spend card */
+/* Budget alert on the month-spend card. The tag keeps its start alignment in the centered row. */
 .dash-budget {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-block-start: 6px;
 }
-.dash-kpi .dash-budget .wf-tag {
-  margin-block-start: 0;
+.dash-budget .wf-tag {
+  align-self: flex-start;
 }
 .dash-budget-over {
   font-size: var(--wf-font-size-sm);
@@ -110,10 +90,6 @@
 }
 .dash-budget-link:hover {
   border-color: var(--wf-accent);
-}
-.dash-kpi-sub {
-  font-size: var(--wf-font-size-xs);
-  color: var(--wf-text-muted);
 }
 
 /* Main grid */
@@ -129,37 +105,9 @@
   padding: var(--wf-space-card);
 }
 
+/* Dashboard card heads never wrap; on phones they stack instead (see Responsive). */
 .dash-card-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-block-end: 12px;
-  gap: 12px;
-  min-width: 0;
-}
-
-.dash-card-title {
-  margin: 0;
-  font-size: var(--wf-font-size-lg);
-  font-weight: var(--wf-weight-semibold);
-  color: var(--wf-text);
-}
-
-.dash-card-sub {
-  margin: 2px 0 0;
-  font-size: var(--wf-font-size-xs);
-  color: var(--wf-text-muted);
-}
-
-.dash-card-link {
-  font-size: var(--wf-font-size-sm);
-  color: var(--wf-text-muted);
-  text-decoration: none;
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-.dash-card-link:hover {
-  color: var(--wf-text);
+  flex-wrap: nowrap;
 }
 
 .dash-chart-body {
@@ -244,16 +192,6 @@
   margin-block-end: 0;
   border-block-end: 1px solid var(--wf-border);
 }
-.dash-table-link {
-  font-size: var(--wf-font-size-sm);
-  color: var(--wf-text-muted);
-  text-decoration: none;
-  flex-shrink: 0;
-  white-space: nowrap;
-}
-.dash-table-link:hover {
-  color: var(--wf-text);
-}
 
 .dash-vendor {
   display: flex;
@@ -323,8 +261,5 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 4px;
-  }
-  .dash-table-head {
-    align-items: flex-start;
   }
 }

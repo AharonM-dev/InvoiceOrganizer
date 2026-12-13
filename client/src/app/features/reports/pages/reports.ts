@@ -28,6 +28,7 @@ import {
 } from '../../../shared/utils/invoiceAnalyticsDate';
 import { calculateReportKpis, DateRangeFilter } from '../data-access/report-kpis';
 import { ChartComponent } from '../../../shared/ui/chart/chart';
+import { KpiCard } from '../../../shared/ui/kpi-card/kpi-card';
 
 type LoadState = 'loading' | 'error' | 'empty' | 'ready';
 
@@ -45,6 +46,7 @@ type LoadState = 'loading' | 'error' | 'empty' | 'ready';
     DatePickerModule,
     TopBarComponent,
     ChartComponent,
+    KpiCard,
   ],
   templateUrl: './reports.html',
   styleUrls: ['./reports.css'],

@@ -56,29 +56,9 @@
   padding: var(--wf-space-card);
 }
 
+/* Settings card heads sit 16px above the content (12px elsewhere); kept (Stage 5 candidate). */
 .st-card-head {
   margin-block-end: 16px;
-}
-.st-card-head-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  min-width: 0;
-}
-
-.st-card-title {
-  margin: 0;
-  font-size: var(--wf-font-size-lg);
-  font-weight: var(--wf-weight-semibold);
-  color: var(--wf-text);
-}
-
-.st-card-sub {
-  margin: 2px 0 0;
-  font-size: var(--wf-font-size-xs);
-  color: var(--wf-text-muted);
 }
 
 /* Form */
@@ -260,14 +240,14 @@
     padding: var(--wf-space-card-compact);
   }
 
-  .st-card-head-row,
+  .st-card-head,
   .st-appearance-row,
   .st-danger-row {
     align-items: stretch;
     flex-direction: column;
   }
 
-  .st-card-head-row .wf-btn,
+  .st-card-head .wf-btn,
   .st-danger-row .wf-btn,
   .st-theme-switch {
     width: 100%;
