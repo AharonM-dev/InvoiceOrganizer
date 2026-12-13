@@ -46,13 +46,24 @@
             <div class="st-form-grid">
               <div class="st-field">
                 <label for="set-username" class="wf-mono">שם משתמש</label>
+                @let usernameControl = profileForm.get('username');
+                @let usernameError =
+                  usernameControl?.invalid && (usernameControl?.touched || usernameControl?.dirty);
                 <input
                   id="set-username"
                   class="wf-input"
                   formControlName="username"
                   placeholder="הכנס שם משתמש"
                   autocomplete="username"
+                  [attr.aria-invalid]="usernameError ? 'true' : null"
+                  [attr.aria-describedby]="usernameError ? 'set-username-error' : null"
                 />
+                @if (usernameError) {
+                  <span id="set-username-error" class="st-field-error">
+                    <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+                    יש למלא שם משתמש תקין
+                  </span>
+                }
               </div>
               <div class="st-field">
                 <label for="set-budget" class="wf-mono">תקציב יעד חודשי (₪)</label>
@@ -70,9 +81,10 @@
                 />
                 <span
                   id="set-budget-hint"
-                  class="st-field-hint wf-mono"
+                  class="st-field-error"
                   *ngIf="profileForm.get('budget')?.invalid"
                 >
+                  <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
                   ערך חייב להיות 0 ומעלה
                 </span>
               </div>
@@ -158,16 +170,31 @@
             </button>
           </header>
 
-          <app-page-state
-            *ngIf="categories().length === 0"
-            class="st-empty"
-            state="empty"
-            layout="stack"
-            icon="pi-tags"
-            message="לא הוגדרו קטגוריות עדיין"
-          />
+          @if (categoriesStatus() === 'loading') {
+            <app-page-state class="st-empty" state="loading" layout="stack" message="טוען…" />
+          } @else if (categoriesStatus() === 'error') {
+            <app-page-state
+              class="st-empty"
+              state="error"
+              layout="stack"
+              message="טעינת הקטגוריות נכשלה"
+            >
+              <button type="button" class="wf-btn wf-btn-ghost" (click)="loadCategories()">
+                <i class="pi pi-refresh"></i>
+                <span>נסה שוב</span>
+              </button>
+            </app-page-state>
+          } @else if (categories().length === 0) {
+            <app-page-state
+              class="st-empty"
+              state="empty"
+              layout="stack"
+              icon="pi-tags"
+              message="לא הוגדרו קטגוריות עדיין"
+            />
+          }
 
-          <ul *ngIf="categories().length > 0" class="st-list">
+          <ul *ngIf="categoriesStatus() === 'ready' && categories().length > 0" class="st-list">
             <li *ngFor="let cat of categories()" class="st-list-row">
               <div class="st-list-info">
                 <span class="st-list-name">{{ cat.name }}</span>
@@ -203,16 +230,31 @@
             </button>
           </header>
 
-          <app-page-state
-            *ngIf="suppliers().length === 0"
-            class="st-empty"
-            state="empty"
-            layout="stack"
-            icon="pi-building"
-            message="לא הוגדרו ספקים עדיין"
-          />
+          @if (suppliersStatus() === 'loading') {
+            <app-page-state class="st-empty" state="loading" layout="stack" message="טוען…" />
+          } @else if (suppliersStatus() === 'error') {
+            <app-page-state
+              class="st-empty"
+              state="error"
+              layout="stack"
+              message="טעינת רשימת הספקים נכשלה"
+            >
+              <button type="button" class="wf-btn wf-btn-ghost" (click)="loadSuppliers()">
+                <i class="pi pi-refresh"></i>
+                <span>נסה שוב</span>
+              </button>
+            </app-page-state>
+          } @else if (suppliers().length === 0) {
+            <app-page-state
+              class="st-empty"
+              state="empty"
+              layout="stack"
+              icon="pi-building"
+              message="לא הוגדרו ספקים עדיין"
+            />
+          }
 
-          <ul *ngIf="suppliers().length > 0" class="st-list">
+          <ul *ngIf="suppliersStatus() === 'ready' && suppliers().length > 0" class="st-list">
             <li *ngFor="let s of suppliers()" class="st-list-row">
               <div class="st-list-info">
                 <span class="st-list-name">{{ s.name }}</span>
