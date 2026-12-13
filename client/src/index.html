@@ -1,21 +1,31 @@
 <!doctype html>
 <html lang="he" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <title>Invoice Organizer</title>
+    <base href="/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/x-icon" href="favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <!--
+      PrimeNG positions overlays in JS and reads the anchor gutter with getCSSVariableByRegex, which
+      walks document.styleSheets and only sees top-level style rules. With cssLayer the theme's
+      variables sit inside @layer primeng, so the lookup finds nothing and overlays that open below
+      their field lose the 2px gap. This unlayered rule is what that lookup finds. 2px is Aura's value.
+    -->
+    <style>
+      :root {
+        --p-anchor-gutter: 2px;
+      }
+    </style>
+  </head>
 
-<head>
-  <meta charset="utf-8">
-  <title>Invoice Organizer</title>
-  <base href="/">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="icon" type="image/x-icon" href="favicon.svg">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link
-    href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
-    rel="stylesheet">
-</head>
-
-<body>
-  <app-root></app-root>
-</body>
-
+  <body>
+    <app-root></app-root>
+  </body>
 </html>
