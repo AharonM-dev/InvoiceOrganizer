@@ -1,0 +1,646 @@
+<div class="wf-page gal">
+  <header class="gal-head">
+    <div>
+      <h1 class="gal-title">גלריית רכיבים</h1>
+      <p class="wf-card-sub">
+        /dev/ui, סביבת פיתוח בלבד. כל הנתונים כאן לדוגמה. shared/ui, styles/primitives.css ורכיבי
+        PrimeNG שנשארים.
+      </p>
+    </div>
+    <fieldset class="wf-segmented wf-segmented-inset">
+      <legend>ערכת צבעים</legend>
+      @for (option of themeOptions; track option.value) {
+        <label class="wf-segmented-option">
+          <input
+            type="radio"
+            name="gal-theme"
+            [value]="option.value"
+            [checked]="theme() === option.value"
+            (change)="setTheme(option.value)"
+          />
+          <i class="pi {{ option.icon }}" aria-hidden="true"></i>
+          <span>{{ option.label }}</span>
+        </label>
+      }
+    </fieldset>
+  </header>
+
+  <nav class="gal-nav" aria-label="מקטעי הגלריה">
+    @for (s of sections; track s.id) {
+      <a class="wf-tag" [href]="'#' + s.id">{{ s.label }}</a>
+    }
+  </nav>
+
+  <!-- ===== Primitives (styles/primitives.css) ===== -->
+
+  <section id="buttons" class="wf-surface gal-section">
+    <div class="wf-card-head">
+      <div>
+        <h2 class="wf-card-title">כפתורים</h2>
+        <p class="wf-card-sub">.wf-btn, .wf-btn-primary, .wf-btn-ghost, .wf-btn-danger</p>
+      </div>
+    </div>
+    <div class="gal-grid">
+      <div class="gal-demo">
+        <span class="wf-mono">variants</span>
+        <div class="gal-row">
+          <button type="button" class="wf-btn">ברירת מחדל</button>
+          <button type="button" class="wf-btn wf-btn-primary">ראשי</button>
+          <button type="button" class="wf-btn wf-btn-ghost">משני</button>
+          <button type="button" class="wf-btn wf-btn-danger">מחיקה</button>
+        </div>
+      </div>
+      <div class="gal-demo">
+        <span class="wf-mono">with icon</span>
+        <div class="gal-row">
+          <button type="button" class="wf-btn wf-btn-primary">
+            <i class="pi pi-check" aria-hidden="true"></i> שמירה
+          </button>
+          <button type="button" class="wf-btn wf-btn-ghost">
+            <i class="pi pi-times" aria-hidden="true"></i> ביטול
+          </button>
+          <button type="button" class="wf-btn wf-btn-danger">
+            <i class="pi pi-trash" aria-hidden="true"></i> מחיקה
+          </button>
+        </div>
+      </div>
+      <div class="gal-demo">
+        <span class="wf-mono">disabled</span>
+        <div class="gal-row">
+          <button type="button" class="wf-btn wf-btn-primary" disabled>ראשי</button>
+          <button type="button" class="wf-btn wf-btn-ghost" disabled>משני</button>
+          <button type="button" class="wf-btn wf-btn-danger" disabled>מחיקה</button>
+        </div>
+      </div>
+      <div class="gal-demo">
+        <span class="wf-mono">busy</span>
+        <div class="gal-row">
+          <button type="button" class="wf-btn wf-btn-primary" disabled>
+            <i class="pi pi-spinner pi-spin" aria-hidden="true"></i> שומר…
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="inputs" class="wf-surface gal-section">
+    <div class="wf-card-head">
+      <div>
+        <h2 class="wf-card-title">שדות</h2>
+        <p class="wf-card-sub">
+          .wf-input, .wf-modal-form, .wf-modal-field, .wf-modal-required, .wf-modal-error,
+          .wf-modal-banner
+        </p>
+      </div>
+    </div>
+    <div class="gal-grid">
+      <div class="wf-modal-form">
+        <div class="wf-modal-field">
+          <label class="wf-mono" for="gal-in-default">default</label>
+          <input id="gal-in-default" class="wf-input" type="text" placeholder="טקסט לדוגמה" />
+        </div>
+        <div class="wf-modal-field">
+          <label class="wf-mono" for="gal-in-filled">filled</label>
+          <input id="gal-in-filled" class="wf-input" type="text" value="ערך קיים" />
+        </div>
+        <div class="wf-modal-field">
+          <label class="wf-mono" for="gal-in-disabled">disabled</label>
+          <input id="gal-in-disabled" class="wf-input" type="text" value="לא פעיל" disabled />
+        </div>
+      </div>
+      <div class="wf-modal-form">
+        <div class="wf-modal-field">
+          <label class="wf-mono" for="gal-in-invalid"
+            >invalid <span class="wf-modal-required">*</span></label
+          >
+          <input
+            id="gal-in-invalid"
+            class="wf-input"
+            type="text"
+            placeholder="שדה חובה"
+            aria-invalid="true"
+            aria-describedby="gal-in-invalid-error"
+          />
+          <p id="gal-in-invalid-error" class="wf-modal-error">שדה חובה</p>
+        </div>
+        <div class="wf-modal-field">
+          <label class="wf-mono" for="gal-in-textarea">textarea</label>
+          <textarea id="gal-in-textarea" class="wf-input" rows="3" placeholder="הערות"></textarea>
+        </div>
+        <p class="wf-modal-banner" role="alert">.wf-modal-banner: שגיאה כללית של הטופס.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="segmented" class="wf-surface gal-section">
+    <div class="wf-card-head">
+      <div>
+        <h2 class="wf-card-title">Segmented</h2>
+        <p class="wf-card-sub">.wf-segmented, .wf-segmented-option, .wf-segmented-inset</p>
+      </div>
+    </div>
+    <div class="gal-grid">
+      @for (inset of [false, true]; track inset) {
+        <div class="gal-demo">
+          <span class="wf-mono">{{ inset ? 'inset' : 'default' }}</span>
+          <fieldset class="wf-segmented gal-fit" [class.wf-segmented-inset]="inset">
+            <legend>טווח לדוגמה</legend>
+            @for (opt of ['week', 'month', 'year']; track opt) {
+              <label class="wf-segmented-option">
+                <input
+                  type="radio"
+                  [name]="'gal-seg-' + inset"
+                  [value]="opt"
+                  [checked]="segmented() === opt"
+                  (change)="segmented.set(opt)"
+                />
+                {{ opt === 'week' ? 'שבוע' : opt === 'month' ? 'חודש' : 'שנה' }}
+              </label>
+            }
+          </fieldset>
+        </div>
+      }
+    </div>
+  </section>
+
+  <section id="tags" class="wf-surface gal-section">
+    <div class="wf-card-head">
+      <div>
+        <h2 class="wf-card-title">תגיות וטקסט</h2>
+        <p class="wf-card-sub">.wf-tag (+ accent, success, warn, danger), .wf-mono, .wf-num</p>
+      </div>
+    </div>
+    <div class="gal-grid">
+      <div class="gal-demo">
+        <span class="wf-mono">tags</span>
+        <div class="gal-row">
+          <span class="wf-tag">ניטרלי</span>
+          <span class="wf-tag wf-tag-accent">accent</span>
+          <span class="wf-tag wf-tag-success">success</span>
+          <span class="wf-tag wf-tag-warn">warn</span>
+          <span class="wf-tag wf-tag-danger">danger</span>
+        </div>
+      </div>
+      <div class="gal-demo">
+        <span class="wf-mono">text helpers</span>
+        <span class="wf-mono">.wf-mono label</span>
+        <span class="wf-num">.wf-num 1,234.50</span>
+      </div>
+    </div>
+  </section>
+
+  <section id="surface" class="gal-section gal-bare">
+    <div class="gal-grid">
+      <div class="wf-surface gal-card">
+        <div class="wf-card-head">
+          <div>
+            <h2 class="wf-card-title">.wf-surface + .wf-card-head</h2>
+            <p class="wf-card-sub">.wf-card-title, .wf-card-sub ו־.wf-card-link</p>
+          </div>
+          <a class="wf-card-link" href="#surface">הכל ←</a>
+        </div>
+        <p class="gal-text">תוכן הכרטיס.</p>
+      </div>
+      <div class="wf-surface gal-card">
+        <div class="wf-card-head">
+          <div>
+            <h2 class="wf-card-title">כותרת עם כפתור</h2>
+            <p class="wf-card-sub">פעולה בצד הסוף של הכותרת</p>
+          </div>
+          <button type="button" class="wf-btn wf-btn-ghost">
+            <i class="pi pi-plus" aria-hidden="true"></i> הוספה
+          </button>
+        </div>
+        <p class="gal-text">תוכן הכרטיס.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="table" class="wf-surface gal-section">
+    <div class="wf-card-head">
+      <div>
+        <h2 class="wf-card-title">טבלה</h2>
+        <p class="wf-card-sub">.wf-table</p>
+      </div>
+    </div>
+    <div class="gal-scroll">
+      <table class="wf-table">
+        <thead>
+          <tr>
+            <th scope="col">ספק</th>
+            <th scope="col">תאריך</th>
+            <th scope="col">סכום</th>
+            <th scope="col">סטטוס</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of rows; track row.supplier) {
+            <tr>
+              <td>{{ row.supplier }}</td>
+              <td class="wf-num">{{ row.date }}</td>
+              <td class="wf-num">{{ row.amount }}</td>
+              <td>
+                <span class="wf-tag wf-tag-{{ row.status }}">{{ statusLabel[row.status] }}</span>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ===== shared/ui ===== -->
+
+  <section id="alert" class="wf-surface gal-section">
+    <div class="wf-card-head">
+      <div>
+        <h2 class="wf-card-title">app-alert</h2>
+        <p class="wf-card-sub">severity: error / success, dismissible, [alertAction]</p>
+      </div>
+    </div>
+    <div class="gal-stack">
+      <app-alert severity="error">שגיאה: לא ניתן לטעון את הנתונים.</app-alert>
+      <app-alert severity="success">הפעולה הושלמה בהצלחה.</app-alert>
+      @if (alertVisible()) {
+        <app-alert severity="error" dismissible (closed)="alertVisible.set(false)">
+          dismissible: לחיצה על הסגירה מסתירה את ההודעה.
+        </app-alert>
+      } @else {
+        <button type="button" class="wf-btn wf-btn-ghost gal-fit" (click)="alertVisible.set(true)">
+          הצגה מחדש
+        </button>
+      }
+      <app-alert severity="error">
+        עם פעולה.
+        <a alertAction class="wf-card-link" href="#alert">ניסיון חוזר</a>
+      </app-alert>
+    </div>
+  </section>
+
+  <section id="page-state" class="wf-surface gal-section">
+    <div class="wf-card-head">
+      <div>
+        <h2 class="wf-card-title">app-page-state</h2>
+        <p class="wf-card-sub">
+          state: loading / empty / error × layout: hero, centered-row, stack, row
+        </p>
+      </div>
+    </div>
+    <div class="gal-grid">
+      <div class="gal-demo">
+        <span class="wf-mono">hero · empty</span>
+        <app-page-state
+          state="empty"
+          layout="hero"
+          icon="pi-receipt"
+          heading="אין עדיין חשבוניות"
+          message="העלו חשבונית ראשונה כדי לראות כאן נתונים."
+        >
+          <button type="button" class="wf-btn wf-btn-primary">
+            <i class="pi pi-upload" aria-hidden="true"></i> העלאה
+          </button>
+        </app-page-state>
+      </div>
+      <div class="gal-demo">
+        <span class="wf-mono">hero · error</span>
+        <app-page-state
+          state="error"
+          layout="hero"
+          heading="משהו השתבש"
+          message="לא ניתן לטעון את הנתונים."
+        >
+          <button type="button" class="wf-btn wf-btn-ghost">ניסיון חוזר</button>
+        </app-page-state>
+      </div>
+      @for (layout of pageStateLayouts; track layout) {
+        <div class="gal-demo">
+          <span class="wf-mono">{{ layout }}</span>
+          <app-page-state state="loading" [layout]="layout" message="טוען…" />
+          <app-page-state state="empty" [layout]="layout" icon="pi-inbox" message="אין פריטים." />
+          <app-page-state state="error" [layout]="layout" message="שגיאה בטעינה." />
+        </div>
+      }
+    </div>
+  </section>
+
+  <section id="kpi-card" class="gal-section gal-bare">
+    <div class="wf-card-head">
+      <div>
+        <h2 class="wf-card-title">app-kpi-card</h2>
+        <p class="wf-card-sub">kind: number / text, tone: default / danger, sub, slot, ללא ערך</p>
+      </div>
+    </div>
+    <div class="gal-kpis">
+      <app-kpi-card label="number" value="₪12,480.00" sub="שורת משנה" />
+      <app-kpi-card label="text" kind="text" value="קטגוריה לדוגמה" sub="שורת משנה" />
+      <app-kpi-card label="danger" tone="danger" value="₪-320.00" sub="חריגה מהתקציב" />
+      <app-kpi-card label="with slot" value="42">
+        <span class="wf-tag wf-tag-warn">3 ממתינות</span>
+      </app-kpi-card>
+      <app-kpi-card label="no data" value="—" />
+    </div>
+  </section>
+
+  <section id="brand" class="wf-surface gal-section">
+    <div class="wf-card-head">
+      <div>
+        <h2 class="wf-card-title">app-brand</h2>
+        <p class="wf-card-sub">size: sm / md / lg</p>
+      </div>
+    </div>
+    <div class="gal-row gal-row-end">
+      <app-brand size="sm" />
+      <app-brand size="md" />
+      <app-brand size="lg" />
+    </div>
+  </section>
+
+  <section id="chart" class="wf-surface gal-section">
+    <div class="wf-card-head">
+      <div>
+        <h2 class="wf-card-title">app-chart</h2>
+        <p class="wf-card-sub">line ו־doughnut, צבעים מ־core/theme/chart-theme</p>
+      </div>
+    </div>
+    <div class="gal-grid">
+      <div class="gal-demo">
+        <span class="wf-mono">line</span>
+        <app-chart
+          type="line"
+          [data]="lineData()"
+          [options]="lineOptions()"
+          label="גרף קו לדוגמה"
+          height="220px"
+        />
+      </div>
+      <div class="gal-demo">
+        <span class="wf-mono">doughnut</span>
+        <app-chart
+          type="doughnut"
+          [data]="doughnutData()"
+          [options]="doughnutOptions"
+          label="גרף טבעת לדוגמה"
+          height="220px"
+        />
+      </div>
+    </div>
+  </section>
+
+  <section id="dialog" class="wf-surface gal-section">
+    <div class="wf-card-head">
+      <div>
+        <h2 class="wf-card-title">wf-dialog</h2>
+        <p class="wf-card-sub">
+          variant: modal / sheet, busy, p-select בתוך דיאלוג עם [appendTo]="dialog.overlayHost"
+        </p>
+      </div>
+    </div>
+    <div class="gal-row">
+      <button type="button" class="wf-btn wf-btn-primary" (click)="modalOpen.set(true)">
+        פתיחת modal
+      </button>
+      <button type="button" class="wf-btn wf-btn-ghost" (click)="sheetOpen.set(true)">
+        פתיחת sheet
+      </button>
+    </div>
+  </section>
+
+  <section id="confirm-dialog" class="wf-surface gal-section">
+    <div class="wf-card-head">
+      <div>
+        <h2 class="wf-card-title">app-confirm-dialog</h2>
+        <p class="wf-card-sub">
+          confirmSeverity: primary / danger, confirmDisabled, busy (אחרי אישור, לשנייה וחצי)
+        </p>
+      </div>
+    </div>
+    <div class="gal-row">
+      <button type="button" class="wf-btn wf-btn-primary" (click)="confirmOpen.set('primary')">
+        primary
+      </button>
+      <button type="button" class="wf-btn wf-btn-danger" (click)="confirmOpen.set('danger')">
+        danger
+      </button>
+      <button type="button" class="wf-btn wf-btn-ghost" (click)="confirmOpen.set('disabled')">
+        confirmDisabled
+      </button>
+    </div>
+  </section>
+
+  <!-- ===== PrimeNG kept on purpose (styled by the preset, core/theme) ===== -->
+
+  <section id="primeng" class="wf-surface gal-section">
+    <div class="wf-card-head">
+      <div>
+        <h2 class="wf-card-title">PrimeNG</h2>
+        <p class="wf-card-sub">p-select, p-datepicker, p-toast</p>
+      </div>
+    </div>
+    <div class="gal-grid">
+      <div class="wf-modal-form">
+        <div class="wf-modal-field">
+          <label class="wf-mono" for="gal-select">p-select</label>
+          <p-select
+            inputId="gal-select"
+            [ngModel]="selected()"
+            (ngModelChange)="selected.set($event)"
+            [options]="selectOptions"
+            optionLabel="name"
+            optionValue="id"
+            placeholder="בחר…"
+            [showClear]="true"
+            appendTo="body"
+          />
+        </div>
+        <div class="wf-modal-field">
+          <label class="wf-mono" for="gal-select-filter">p-select · filter</label>
+          <p-select
+            inputId="gal-select-filter"
+            [ngModel]="selectedPreset()"
+            (ngModelChange)="selectedPreset.set($event)"
+            [options]="selectOptions"
+            optionLabel="name"
+            optionValue="id"
+            [filter]="true"
+            filterPlaceholder="חיפוש"
+            emptyFilterMessage="לא נמצאו תוצאות"
+            appendTo="body"
+          />
+        </div>
+        <div class="wf-modal-field">
+          <label class="wf-mono" for="gal-select-empty">p-select · empty</label>
+          <p-select
+            inputId="gal-select-empty"
+            [options]="[]"
+            placeholder="אין אפשרויות"
+            emptyMessage="אין אפשרויות עדיין"
+            appendTo="body"
+          />
+        </div>
+        <div class="wf-modal-field">
+          <label class="wf-mono" for="gal-select-disabled">p-select · disabled</label>
+          <p-select
+            inputId="gal-select-disabled"
+            [options]="selectOptions"
+            optionLabel="name"
+            placeholder="לא פעיל"
+            [disabled]="true"
+          />
+        </div>
+        <div class="wf-modal-field">
+          <label class="wf-mono" for="gal-select-invalid">p-select · invalid</label>
+          <p-select
+            inputId="gal-select-invalid"
+            [options]="selectOptions"
+            optionLabel="name"
+            placeholder="שדה חובה"
+            [invalid]="true"
+            appendTo="body"
+          />
+        </div>
+      </div>
+      <div class="wf-modal-form">
+        <div class="wf-modal-field">
+          <label class="wf-mono" for="gal-date">p-datepicker</label>
+          <p-datepicker
+            inputId="gal-date"
+            [ngModel]="date()"
+            (ngModelChange)="date.set($event)"
+            dateFormat="dd/mm/yy"
+            placeholder="בחר תאריך"
+            [showIcon]="true"
+            appendTo="body"
+          />
+        </div>
+        <div class="wf-modal-field">
+          <label class="wf-mono" for="gal-date-range">p-datepicker · range</label>
+          <p-datepicker
+            inputId="gal-date-range"
+            [ngModel]="dateRange()"
+            (ngModelChange)="dateRange.set($event)"
+            selectionMode="range"
+            [readonlyInput]="true"
+            [showButtonBar]="true"
+            placeholder="בחר טווח תאריכים"
+            appendTo="body"
+          />
+        </div>
+        <div class="wf-modal-field">
+          <label class="wf-mono" for="gal-date-disabled">p-datepicker · disabled</label>
+          <p-datepicker inputId="gal-date-disabled" placeholder="לא פעיל" [disabled]="true" />
+        </div>
+        <div class="wf-modal-field">
+          <label class="wf-mono" for="gal-date-invalid">p-datepicker · invalid</label>
+          <p-datepicker
+            inputId="gal-date-invalid"
+            placeholder="שדה חובה"
+            [invalid]="true"
+            appendTo="body"
+          />
+        </div>
+        <div class="wf-modal-field">
+          <span class="wf-mono">p-toast</span>
+          <div class="gal-row">
+            <button type="button" class="wf-btn wf-btn-ghost" (click)="toast('success')">
+              success
+            </button>
+            <button type="button" class="wf-btn wf-btn-ghost" (click)="toast('info')">info</button>
+            <button type="button" class="wf-btn wf-btn-ghost" (click)="toast('warn')">warn</button>
+            <button type="button" class="wf-btn wf-btn-ghost" (click)="toast('error')">
+              error
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<p-toast position="bottom-center" />
+
+<wf-dialog
+  #dialog
+  [open]="modalOpen()"
+  header="wf-dialog · modal"
+  [busy]="modalBusy()"
+  (closeRequest)="modalOpen.set(false)"
+>
+  <div class="wf-modal-form">
+    <div class="wf-modal-field">
+      <label class="wf-mono" for="gal-dlg-name">שם <span class="wf-modal-required">*</span></label>
+      <input id="gal-dlg-name" class="wf-input" type="text" [disabled]="modalBusy()" />
+    </div>
+    <div class="wf-modal-field">
+      <label class="wf-mono" for="gal-dlg-select">p-select בתוך דיאלוג</label>
+      <p-select
+        inputId="gal-dlg-select"
+        [options]="selectOptions"
+        optionLabel="name"
+        placeholder="בחר…"
+        [disabled]="modalBusy()"
+        [appendTo]="dialog.overlayHost"
+      />
+    </div>
+    <div class="wf-modal-field">
+      <label class="wf-mono" for="gal-dlg-date">p-datepicker בתוך דיאלוג</label>
+      <p-datepicker
+        inputId="gal-dlg-date"
+        placeholder="בחר תאריך"
+        [disabled]="modalBusy()"
+        [appendTo]="dialog.overlayHost"
+      />
+    </div>
+    <button type="button" class="wf-btn wf-btn-ghost gal-fit" (click)="toast('info')">
+      p-toast מעל הדיאלוג
+    </button>
+  </div>
+  <div wfDialogFooter class="wf-modal-actions">
+    <button
+      type="button"
+      class="wf-btn wf-btn-primary"
+      [disabled]="modalBusy()"
+      (click)="saveModal()"
+    >
+      <i [class]="modalBusy() ? 'pi pi-spinner pi-spin' : 'pi pi-check'" aria-hidden="true"></i>
+      שמירה (busy)
+    </button>
+    <button
+      type="button"
+      class="wf-btn wf-btn-ghost"
+      [disabled]="modalBusy()"
+      (click)="modalOpen.set(false)"
+    >
+      <i class="pi pi-times" aria-hidden="true"></i> ביטול
+    </button>
+  </div>
+</wf-dialog>
+
+<wf-dialog
+  [open]="sheetOpen()"
+  variant="sheet"
+  header="wf-dialog · sheet"
+  width="min(560px, 100vw)"
+  (closeRequest)="sheetOpen.set(false)"
+>
+  <p class="gal-text">גיליון צד בגובה מלא. לחיצה על הרקע, Esc או כפתור הסגירה סוגרים אותו.</p>
+  @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+    <p class="gal-text">פסקה {{ i }} לבדיקת גלילה בגוף הגיליון.</p>
+  }
+</wf-dialog>
+
+<app-confirm-dialog
+  [open]="confirmOpen() !== null"
+  [header]="confirmOpen() === 'danger' ? 'מחיקת פריט' : 'אישור פעולה'"
+  [message]="
+    confirmOpen() === 'disabled'
+      ? 'confirmDisabled: כפתור האישור חסום.'
+      : 'אחרי האישור הדיאלוג עסוק לשנייה וחצי ואז נסגר.'
+  "
+  [confirmLabel]="confirmOpen() === 'danger' ? 'מחיקה' : 'אישור'"
+  [confirmIcon]="confirmOpen() === 'danger' ? 'pi pi-trash' : 'pi pi-check'"
+  [confirmSeverity]="confirmOpen() === 'danger' ? 'danger' : 'primary'"
+  [confirmDisabled]="confirmOpen() === 'disabled'"
+  [busy]="confirmBusy()"
+  (confirmed)="confirm()"
+  (cancelled)="confirmOpen.set(null)"
+/>
