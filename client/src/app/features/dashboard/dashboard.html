@@ -13,38 +13,40 @@
 
 <div class="wf-page dash">
   @if (state() === 'loading') {
-    <!-- Loading -->
-    <div class="dash-state">
-      <i class="pi pi-spin pi-spinner"></i>
-      <span>טוען נתונים…</span>
-    </div>
+    <app-page-state state="loading" layout="centered-row" message="טוען נתונים…" />
   }
 
   <!-- Error — distinct from the empty/new-user state so a failed load never
        tells a user with data that they are brand new. -->
   @if (state() === 'error') {
-    <div class="wf-surface dash-empty">
-      <i class="pi pi-exclamation-triangle"></i>
-      <h2>טעינת הנתונים נכשלה</h2>
-      <p>אירעה שגיאה בעת טעינת נתוני לוח הבקרה. בדוק את החיבור לשרת ונסה שוב.</p>
+    <app-page-state
+      class="wf-surface dash-empty"
+      state="error"
+      icon="pi-exclamation-triangle"
+      heading="טעינת הנתונים נכשלה"
+      message="אירעה שגיאה בעת טעינת נתוני לוח הבקרה. בדוק את החיבור לשרת ונסה שוב."
+    >
       <button type="button" class="wf-btn wf-btn-primary" (click)="loadDashboardData()">
         <i class="pi pi-refresh"></i>
         <span>נסה שוב</span>
       </button>
-    </div>
+    </app-page-state>
   }
 
   <!-- Empty — only after a successful load with zero invoices (real new user) -->
   @if (state() === 'empty') {
-    <div class="wf-surface dash-empty">
-      <i class="pi pi-receipt"></i>
-      <h2>ברוך הבא למערכת</h2>
-      <p>עדיין לא העלית חשבוניות. הוסף חשבונית ראשונה כדי שנוכל להתחיל לנתח עבורך את הנתונים.</p>
+    <app-page-state
+      class="wf-surface dash-empty"
+      state="empty"
+      icon="pi-receipt"
+      heading="ברוך הבא למערכת"
+      message="עדיין לא העלית חשבוניות. הוסף חשבונית ראשונה כדי שנוכל להתחיל לנתח עבורך את הנתונים."
+    >
       <a routerLink="/upload" class="wf-btn wf-btn-primary">
         <i class="pi pi-cloud-upload"></i>
         <span>העלאת חשבונית ראשונה</span>
       </a>
-    </div>
+    </app-page-state>
   }
 
   @if (state() === 'ready') {

@@ -8,6 +8,7 @@ import { FileUpload } from '../../../shared/components/file-upload/file-upload';
 import { UploadService } from '../data-access/upload.service';
 import { OcrNotification, OcrNotificationService } from '../data-access/ocr-notification.service';
 import { TopBarComponent } from '../../../layout/top-bar/top-bar';
+import { PageState } from '../../../shared/ui/page-state/page-state';
 import { DocumentService } from '../../../shared/data-access/documents/document.service';
 import { DocumentListItem } from '../../../shared/data-access/documents/document.model';
 import { parseHttpError } from '../../review/data-access/problem-details';
@@ -37,7 +38,7 @@ const PANEL_STATUSES = ['PendingValidation', 'Failed'] as const;
 @Component({
   selector: 'app-upload',
   standalone: true,
-  imports: [CommonModule, DatePipe, FileUpload, TopBarComponent, ConfirmDialog, Alert],
+  imports: [CommonModule, DatePipe, FileUpload, TopBarComponent, ConfirmDialog, Alert, PageState],
   templateUrl: './upload.html',
   styleUrl: './upload.css',
 })

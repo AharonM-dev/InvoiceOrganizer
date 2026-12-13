@@ -10,32 +10,6 @@
 }
 
 /* Empty */
-.rp-empty {
-  text-align: center;
-  padding: 64px 32px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-}
-.rp-empty > .pi {
-  font-size: 36px;
-  color: var(--wf-accent);
-  margin-block-end: 4px;
-}
-.rp-empty h2 {
-  margin: 0;
-  font-size: var(--wf-font-size-xl);
-  font-weight: var(--wf-weight-semibold);
-  color: var(--wf-text);
-}
-.rp-empty p {
-  margin: 0 0 8px;
-  color: var(--wf-text-muted);
-  font-size: var(--wf-font-size-md);
-  max-width: 440px;
-}
-
 /* Controls */
 .rp-controls {
   display: flex;
