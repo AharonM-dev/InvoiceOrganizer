@@ -36,7 +36,7 @@ const accentPalette = {
  * Semantic tokens that point at the app's `--wf-*` tokens (decision D1). The `--wf-*` values
  * already switch with `data-theme`, so the light and dark schemes share this one map. Aura's
  * own per-scheme references stay for everything not listed (primary hover and active colours,
- * highlight, the surface palette). Component tokens are stage 3.2.
+ * highlight, the surface palette). Component tokens are below.
  */
 const wfScheme = {
   primary: {
@@ -80,7 +80,49 @@ const wfScheme = {
   },
 };
 
-/** Aura with its primary palette and semantic colour tokens taken from `--wf-*`. */
+/** A toast message of any severity: the app's surface, text and overlay shadow. */
+const toastMessage = {
+  background: 'var(--wf-surface)',
+  color: 'var(--wf-text)',
+  shadow: '0 16px 40px rgba(0, 0, 0, 0.5)',
+};
+
+/** Toast severities differ only by the border colour. One map for both schemes, as above. */
+const toastScheme = {
+  info: { ...toastMessage, borderColor: 'var(--wf-accent-dim)' },
+  success: { ...toastMessage, borderColor: 'var(--wf-success-dim)' },
+  warn: { ...toastMessage, borderColor: 'var(--wf-warn-dim)' },
+  error: { ...toastMessage, borderColor: 'var(--wf-danger-dim)' },
+};
+
+/**
+ * Component tokens for the PrimeNG components the app keeps (p-select, p-datepicker's field,
+ * p-toast). They carry what primeng-residual.css used to override, with the values it painted,
+ * so nothing on screen moves. What a token cannot express stays there, with its reason.
+ */
+const components = {
+  select: {
+    root: { paddingX: '12px', paddingY: '9px' },
+    list: { padding: '6px' },
+    option: {
+      padding: '8px 10px',
+      borderRadius: 'var(--wf-radius-xs)',
+      color: 'var(--wf-text-secondary)',
+      selectedBackground: 'var(--wf-surface-2)',
+      selectedColor: 'var(--wf-text)',
+    },
+  },
+  // PrimeNG's own text inputs: the p-datepicker field and the p-select filter.
+  inputtext: {
+    root: { borderRadius: 'var(--wf-radius-sm)' },
+  },
+  toast: {
+    root: { borderRadius: 'var(--wf-radius-lg)' },
+    colorScheme: { light: toastScheme, dark: toastScheme },
+  },
+};
+
+/** Aura with its primary palette, semantic colour tokens and component tokens from `--wf-*`. */
 export const AppPreset = definePreset(Aura, {
   semantic: {
     primary: accentPalette,
@@ -89,4 +131,5 @@ export const AppPreset = definePreset(Aura, {
       dark: wfScheme,
     },
   },
+  components,
 });
