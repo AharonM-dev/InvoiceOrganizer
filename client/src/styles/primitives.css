@@ -217,6 +217,13 @@
 .wf-input::placeholder {
   color: var(--wf-text-muted);
 }
+/* Set aria-invalid only while the field's error message is shown. */
+.wf-input[aria-invalid='true'] {
+  border-color: var(--wf-danger);
+}
+.wf-input[aria-invalid='true']::placeholder {
+  color: var(--wf-danger);
+}
 
 /* Data table primitive — a native <table> without sorting or paging.
    Layout extras (min-width, a scroll wrapper) stay with the page. */

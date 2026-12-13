@@ -8,31 +8,51 @@
   <form [formGroup]="form" (ngSubmit)="save()" class="wf-modal-form">
     <!-- שם ספק -->
     <div class="wf-modal-field">
-      <label class="wf-mono"> שם ספק <span class="wf-modal-required">*</span> </label>
+      <label class="wf-mono" for="supplier-name">
+        שם ספק <span class="wf-modal-required">*</span>
+      </label>
       <input
-        pInputText
+        id="supplier-name"
+        class="wf-input"
         type="text"
         formControlName="name"
         placeholder="לדוגמה: חברת א' בע&quot;מ"
-        [class.ng-invalid]="nameControl?.invalid && nameControl?.touched"
+        [attr.aria-invalid]="nameControl?.invalid && nameControl?.touched ? 'true' : null"
+        [attr.aria-describedby]="
+          nameControl?.invalid && nameControl?.touched ? 'supplier-name-error' : null
+        "
       />
-      <p *ngIf="nameControl?.invalid && nameControl?.touched" class="wf-modal-error">
+      <p
+        *ngIf="nameControl?.invalid && nameControl?.touched"
+        id="supplier-name-error"
+        class="wf-modal-error"
+      >
         שם ספק הוא שדה חובה (לפחות 2 תווים)
       </p>
     </div>
 
     <!-- מספר ספק / ח.פ -->
     <div class="wf-modal-field">
-      <label class="wf-mono"> מספר ספק / ח.פ <span class="wf-modal-required">*</span> </label>
+      <label class="wf-mono" for="supplier-tax-id">
+        מספר ספק / ח.פ <span class="wf-modal-required">*</span>
+      </label>
       <input
-        pInputText
+        id="supplier-tax-id"
+        class="wf-input"
         type="text"
         formControlName="taxId"
         placeholder="לדוגמה: 512345678"
         inputmode="numeric"
-        [class.ng-invalid]="taxIdControl?.invalid && taxIdControl?.touched"
+        [attr.aria-invalid]="taxIdControl?.invalid && taxIdControl?.touched ? 'true' : null"
+        [attr.aria-describedby]="
+          taxIdControl?.invalid && taxIdControl?.touched ? 'supplier-tax-id-error' : null
+        "
       />
-      <p *ngIf="taxIdControl?.invalid && taxIdControl?.touched" class="wf-modal-error">
+      <p
+        *ngIf="taxIdControl?.invalid && taxIdControl?.touched"
+        id="supplier-tax-id-error"
+        class="wf-modal-error"
+      >
         <span *ngIf="taxIdControl?.hasError('required')">מספר ספק הוא שדה חובה</span>
         <span *ngIf="taxIdControl?.hasError('pattern')">יש להזין עד 9 ספרות בלבד</span>
       </p>
@@ -60,25 +80,34 @@
 
     <!-- אימייל -->
     <div class="wf-modal-field">
-      <label class="wf-mono">אימייל</label>
+      <label class="wf-mono" for="supplier-email">אימייל</label>
       <input
-        pInputText
+        id="supplier-email"
+        class="wf-input"
         type="email"
         formControlName="contactEmail"
         placeholder="supplier@example.com"
         dir="ltr"
-        [class.ng-invalid]="emailControl?.invalid && emailControl?.touched"
+        [attr.aria-invalid]="emailControl?.invalid && emailControl?.touched ? 'true' : null"
+        [attr.aria-describedby]="
+          emailControl?.invalid && emailControl?.touched ? 'supplier-email-error' : null
+        "
       />
-      <p *ngIf="emailControl?.invalid && emailControl?.touched" class="wf-modal-error">
+      <p
+        *ngIf="emailControl?.invalid && emailControl?.touched"
+        id="supplier-email-error"
+        class="wf-modal-error"
+      >
         כתובת אימייל לא תקינה
       </p>
     </div>
 
     <!-- טלפון -->
     <div class="wf-modal-field">
-      <label class="wf-mono">טלפון</label>
+      <label class="wf-mono" for="supplier-phone">טלפון</label>
       <input
-        pInputText
+        id="supplier-phone"
+        class="wf-input"
         type="tel"
         formControlName="phoneNumber"
         placeholder="050-0000000"
@@ -88,8 +117,14 @@
 
     <!-- כתובת -->
     <div class="wf-modal-field">
-      <label class="wf-mono">כתובת</label>
-      <input pInputText type="text" formControlName="address" placeholder="רחוב, עיר" />
+      <label class="wf-mono" for="supplier-address">כתובת</label>
+      <input
+        id="supplier-address"
+        class="wf-input"
+        type="text"
+        formControlName="address"
+        placeholder="רחוב, עיר"
+      />
     </div>
 
     <!-- הודעת שגיאה כללית -->

@@ -48,7 +48,7 @@
                 <label for="set-username" class="wf-mono">שם משתמש</label>
                 <input
                   id="set-username"
-                  pInputText
+                  class="wf-input"
                   formControlName="username"
                   placeholder="הכנס שם משתמש"
                   autocomplete="username"
@@ -58,13 +58,21 @@
                 <label for="set-budget" class="wf-mono">תקציב יעד חודשי (₪)</label>
                 <input
                   id="set-budget"
-                  pInputText
+                  class="wf-input"
                   type="number"
                   min="0"
                   formControlName="budget"
                   placeholder="לדוגמה: 5000"
+                  [attr.aria-invalid]="profileForm.get('budget')?.invalid ? 'true' : null"
+                  [attr.aria-describedby]="
+                    profileForm.get('budget')?.invalid ? 'set-budget-hint' : null
+                  "
                 />
-                <span class="st-field-hint wf-mono" *ngIf="profileForm.get('budget')?.invalid">
+                <span
+                  id="set-budget-hint"
+                  class="st-field-hint wf-mono"
+                  *ngIf="profileForm.get('budget')?.invalid"
+                >
                   ערך חייב להיות 0 ומעלה
                 </span>
               </div>
@@ -72,13 +80,16 @@
                 <label for="set-email" class="wf-mono">אימייל</label>
                 <input
                   id="set-email"
-                  pInputText
+                  class="wf-input"
                   [value]="profileEmail()"
                   dir="ltr"
                   readonly
                   aria-readonly="true"
+                  aria-describedby="set-email-hint"
                 />
-                <span class="st-field-hint wf-mono">לקריאה בלבד · לא ניתן לשינוי דרך מסך זה</span>
+                <span id="set-email-hint" class="st-field-hint wf-mono"
+                  >לקריאה בלבד · לא ניתן לשינוי דרך מסך זה</span
+                >
               </div>
             </div>
 
@@ -276,7 +287,7 @@
       </label>
       <input
         id="delete-confirm-email"
-        pInputText
+        class="wf-input"
         type="email"
         dir="ltr"
         autocomplete="off"
