@@ -38,6 +38,12 @@
                 }
               ],
               "outputHashing": "all",
+              "fileReplacements": [
+                {
+                  "replace": "src/app/dev/ui-gallery/dev.routes.ts",
+                  "with": "src/app/dev/ui-gallery/dev.routes.prod.ts"
+                }
+              ],
               "optimization": {
                 "scripts": true,
                 "styles": { "minify": true, "inlineCritical": true },

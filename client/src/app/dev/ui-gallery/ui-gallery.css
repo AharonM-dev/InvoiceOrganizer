@@ -1,0 +1,103 @@
+/* Layout of the gallery page only; the components and primitives keep their own styles. */
+
+:host {
+  display: block;
+}
+
+.gal {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 1200px;
+  margin-inline: auto;
+}
+
+.gal-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.gal-title {
+  margin: 0;
+  font-size: var(--wf-font-size-xl);
+  font-weight: var(--wf-weight-semibold);
+}
+
+.gal-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gal-nav > a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.gal-section {
+  padding: 20px;
+  scroll-margin-block-start: 16px;
+}
+
+.gal-bare {
+  padding: 0;
+}
+
+.gal-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 20px;
+}
+
+.gal-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 16px;
+}
+
+.gal-demo,
+.gal-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.gal-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.gal-row-end {
+  align-items: flex-end;
+  gap: 32px;
+}
+
+.gal-card {
+  padding: 20px;
+}
+
+.gal-fit {
+  align-self: flex-start;
+}
+
+/* Sized to its field, as on the Reports page: a stretched host shows the residual .p-datepicker
+   border around the input. */
+p-datepicker {
+  align-self: flex-start;
+}
+
+.gal-text {
+  margin: 0;
+  color: var(--wf-text-secondary);
+  font-size: var(--wf-font-size-sm);
+}
+
+.gal-scroll {
+  overflow-x: auto;
+}
