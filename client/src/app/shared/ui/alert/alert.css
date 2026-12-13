@@ -1,0 +1,45 @@
+:host {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid;
+  border-radius: var(--wf-radius-sm);
+  font-size: var(--wf-font-size-sm);
+}
+
+:host([data-severity='error']) {
+  border-color: var(--wf-danger-dim);
+  color: var(--wf-danger);
+}
+
+:host([data-severity='success']) {
+  border-color: var(--wf-success-dim);
+  color: var(--wf-success);
+}
+
+.alert-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The close button sits at the far end of the row. */
+:host(.is-dismissible) .alert-text {
+  flex: 1;
+}
+
+.alert-close {
+  inline-size: var(--app-alert-close-size, auto);
+  block-size: var(--app-alert-close-size, auto);
+  padding: 2px;
+  border: none;
+  border-radius: var(--wf-radius-xs);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.7;
+}
+
+.alert-close:hover {
+  opacity: 1;
+}

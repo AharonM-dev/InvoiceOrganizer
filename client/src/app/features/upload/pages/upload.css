@@ -17,36 +17,11 @@
   gap: 8px;
 }
 
-.up-error {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  border: 1px solid var(--wf-danger-dim);
-  color: var(--wf-danger);
+/* Validation and action errors (app-alert) */
+.up-alert {
   border-radius: var(--wf-radius-md);
-  background: transparent;
   font-size: var(--wf-font-size-md);
-}
-
-.up-error-text {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.up-error-close {
-  width: 24px;
-  height: 24px;
-  background: transparent;
-  border: none;
-  color: var(--wf-danger);
-  cursor: pointer;
-  border-radius: var(--wf-radius-xs);
-  opacity: 0.7;
-}
-.up-error-close:hover {
-  opacity: 1;
+  --app-alert-close-size: 24px;
 }
 
 /* Action row */

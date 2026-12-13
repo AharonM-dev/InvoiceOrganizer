@@ -27,6 +27,7 @@ import { Category } from '../../../../shared/data-access/categories/category.mod
 import { SupplierFormModal } from '../../../../shared/components/supplier-form-modal/supplier-form-modal';
 import { DocumentViewer } from '../../../../shared/components/document-viewer/document-viewer';
 import { TopBarComponent } from '../../../../layout/top-bar/top-bar';
+import { Alert } from '../../../../shared/ui/alert/alert';
 
 /** Amount differences up to this are treated as rounding (agorot). */
 const AMOUNT_TOLERANCE = 0.05;
@@ -63,6 +64,7 @@ function localToday(): string {
     SupplierFormModal,
     DocumentViewer,
     TopBarComponent,
+    Alert,
   ],
   templateUrl: './invoice-form.html',
   styleUrl: './invoice-form.css',

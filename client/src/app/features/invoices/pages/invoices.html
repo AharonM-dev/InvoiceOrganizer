@@ -13,13 +13,7 @@
 
 <div class="wf-page inv">
   @if (errorMessage(); as message) {
-    <div class="inv-error" role="alert">
-      <i class="pi pi-exclamation-circle"></i>
-      <span class="inv-error-text">{{ message }}</span>
-      <button type="button" class="inv-error-close" (click)="dismissError()" aria-label="סגור">
-        <i class="pi pi-times"></i>
-      </button>
-    </div>
+    <app-alert dismissible (closed)="dismissError()">{{ message }}</app-alert>
   }
 
   <!-- Search bar -->
