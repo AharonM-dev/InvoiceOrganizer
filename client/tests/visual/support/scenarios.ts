@@ -349,6 +349,26 @@ export const SCENARIOS: Scenario[] = [
     },
   },
   {
+    name: 'settings-categories-error',
+    path: '/settings',
+    overrides: { [`GET ${url.categories}`]: serverError },
+    ready: async (page) => {
+      await settingsReady(page);
+      await click('קטגוריות')(page);
+      await text('טעינת הקטגוריות נכשלה')(page);
+    },
+  },
+  {
+    name: 'settings-suppliers-error',
+    path: '/settings',
+    overrides: { [`GET ${url.suppliers}`]: serverError },
+    ready: async (page) => {
+      await settingsReady(page);
+      await click('ספקים')(page);
+      await text('טעינת רשימת הספקים נכשלה')(page);
+    },
+  },
+  {
     name: 'settings-category-dialog',
     path: '/settings',
     ready: async (page) => {

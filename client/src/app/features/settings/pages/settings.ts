@@ -1,4 +1,4 @@
-import { Component, computed, inject, OnInit, signal } from '@angular/core';
+import { Component, computed, ElementRef, inject, OnInit, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import {
@@ -27,6 +27,12 @@ import { TopBarComponent } from '../../../layout/top-bar/top-bar';
 import { PageState } from '../../../shared/ui/page-state/page-state';
 
 type SettingsTab = 'profile' | 'categories' | 'suppliers';
+/** Where a section's list is: the error state stands in for the list, so a failed load
+ *  never reads as "nothing defined yet". */
+type ListStatus = 'loading' | 'ready' | 'error';
+
+/** A failed action stays up longer than PrimeNG's 3s default, so the user can read it. */
+const FAILURE_TOAST_LIFE_MS = 8000;
 
 @Component({
   selector: 'app-settings',
@@ -54,6 +60,7 @@ export class Settings implements OnInit {
   private themeService = inject(ThemeService);
   private supplierService = inject(SupplierService);
   private categoryService = inject(CategoryService);
+  private host: ElementRef<HTMLElement> = inject(ElementRef);
 
   /** Current theme — read-only signal exposed by ThemeService. */
   readonly theme = this.themeService.theme;
@@ -76,11 +83,13 @@ export class Settings implements OnInit {
 
   // Categories data
   readonly categories = signal<Category[]>([]);
+  readonly categoriesStatus = signal<ListStatus>('loading');
   readonly showCategoryModal = signal(false);
   readonly isDeletingCategoryId = signal<number | null>(null);
 
   // Suppliers data
   readonly suppliers = signal<Supplier[]>([]);
+  readonly suppliersStatus = signal<ListStatus>('loading');
   readonly showSupplierModal = signal(false);
   /** The supplier being edited in the modal; null when adding one. */
   readonly editingSupplier = signal<Supplier | null>(null);
@@ -147,12 +156,10 @@ export class Settings implements OnInit {
 
   saveProfile() {
     if (this.profileForm.invalid) {
+      // The errors show next to their fields; focus the first one so it is announced.
       this.profileForm.markAllAsTouched();
-      this.messageService.add({
-        severity: 'error',
-        summary: 'שגיאה',
-        detail: 'יש למלא שם משתמש תקין',
-      });
+      const firstInvalid = this.profileForm.get('username')?.invalid ? 'username' : 'budget';
+      this.host.nativeElement.querySelector<HTMLInputElement>(`#set-${firstInvalid}`)?.focus();
       return;
     }
 
@@ -177,6 +184,7 @@ export class Settings implements OnInit {
           severity: 'error',
           summary: 'שגיאה',
           detail: 'עדכון הפרופיל נכשל',
+          life: FAILURE_TOAST_LIFE_MS,
         });
       },
     });
@@ -223,14 +231,13 @@ export class Settings implements OnInit {
   // ── Categories ───────────────────────────────────────────────────────────
 
   loadCategories(): void {
+    this.categoriesStatus.set('loading');
     this.categoryService.getAll().subscribe({
-      next: (data) => this.categories.set(data),
-      error: () =>
-        this.messageService.add({
-          severity: 'error',
-          summary: 'שגיאה',
-          detail: 'טעינת הקטגוריות נכשלה',
-        }),
+      next: (data) => {
+        this.categories.set(data);
+        this.categoriesStatus.set('ready');
+      },
+      error: () => this.categoriesStatus.set('error'),
     });
   }
 
@@ -264,12 +271,15 @@ export class Settings implements OnInit {
             severity: 'warn',
             summary: 'לא ניתן למחוק',
             detail: 'הקטגוריה משויכת לפריטי חשבונית קיימים.',
+            // It explains why nothing happened, so it stays until the user closes it.
+            sticky: true,
           });
         } else {
           this.messageService.add({
             severity: 'error',
             summary: 'שגיאה',
             detail: 'מחיקת הקטגוריה נכשלה',
+            life: FAILURE_TOAST_LIFE_MS,
           });
         }
       },
@@ -279,14 +289,13 @@ export class Settings implements OnInit {
   // ── Suppliers ────────────────────────────────────────────────────────────
 
   loadSuppliers(): void {
+    this.suppliersStatus.set('loading');
     this.supplierService.getAll().subscribe({
-      next: (data) => this.suppliers.set(data),
-      error: () =>
-        this.messageService.add({
-          severity: 'error',
-          summary: 'שגיאה',
-          detail: 'טעינת רשימת הספקים נכשלה',
-        }),
+      next: (data) => {
+        this.suppliers.set(data);
+        this.suppliersStatus.set('ready');
+      },
+      error: () => this.suppliersStatus.set('error'),
     });
   }
 
@@ -328,6 +337,7 @@ export class Settings implements OnInit {
           severity: 'error',
           summary: 'שגיאה',
           detail: 'מחיקת הספק נכשלה',
+          life: FAILURE_TOAST_LIFE_MS,
         });
       },
     });
