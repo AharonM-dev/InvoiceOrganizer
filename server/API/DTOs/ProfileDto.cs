@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using API.Entities;
 
 namespace API.DTOs;
 
@@ -12,11 +13,14 @@ public class ProfileDto
     public required string Username { get; set; }
     public required string Email { get; set; }
     public decimal Budget { get; set; }
+
+    /// <summary>Month or two months (VAT reporting).</summary>
+    public ReportingPeriodLength ReportingPeriod { get; set; }
 }
 
 /// <summary>
-/// PUT /api/account/profile payload. Only `Username` is updatable for
-/// now; Email is the login key and is intentionally left read-only via
+/// PUT /api/account/profile payload: username, budget and reporting period.
+/// Email is the login key and is intentionally left read-only via
 /// this endpoint.
 /// </summary>
 public class UpdateProfileRequest
@@ -27,4 +31,9 @@ public class UpdateProfileRequest
 
     [Range(0, double.MaxValue)]
     public decimal Budget { get; set; } = 0;
+
+    /// <summary>Null keeps the current setting. Changing it keeps existing period records: only the ones
+    /// whose span matches the new length apply.</summary>
+    [EnumDataType(typeof(ReportingPeriodLength))]
+    public ReportingPeriodLength? ReportingPeriod { get; set; }
 }

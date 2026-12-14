@@ -51,6 +51,13 @@ public class Invoice
 
     public virtual ICollection<InvoiceItem> Items { get; set; } = new List<InvoiceItem>();
 
+    /// <summary>When the invoice was saved first (UTC). Stamped by <c>AppDbContext</c> on save.</summary>
+    public DateTime CreatedAt { get; set; }
+
+    /// <summary>When the invoice or one of its lines last changed (UTC). Stamped by <c>AppDbContext</c> on save;
+    /// a change after a period's export marks that period as changed.</summary>
+    public DateTime UpdatedAt { get; set; }
+
     /// <summary>
     /// Σ Price × Quantity of the lines, recomputed on every save. Summed figures do not read it: they use
     /// the document's <see cref="Total"/> (see <c>InvoiceAmounts</c>), falling back to this only when no total is known.

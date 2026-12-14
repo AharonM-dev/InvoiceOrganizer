@@ -12,4 +12,7 @@ public class Users
     public string PasswordHash { get; set; } = string.Empty;
     public bool IsAdmin { get; set; } = false;
     public decimal MonthlyBudget { get; set; } = 0;
+
+    /// <summary>Length of the reporting period: drives the period picker, totals, comparison and export.</summary>
+    public ReportingPeriodLength ReportingPeriod { get; set; } = ReportingPeriodLength.Month;
 }

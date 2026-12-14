@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using API.Controllers;
 using API.DTOs;
+using API.DTOs.Periods;
 using API.Services;
 using API.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -28,6 +29,9 @@ public class AccountTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var staying = await factory.RegisterUserAsync("staying");
 
         await leaving.CreateInvoiceAsync(await leaving.CreateSupplierAsync());
+        // A period record (with its export snapshot) goes with the account too.
+        var period = (await leaving.Client.GetFromJsonAsync<List<PeriodDto>>("/api/periods"))!.First(p => p.InvoiceCount > 0);
+        (await leaving.Client.PostAsync($"/api/periods/{period.Start:yyyy-MM-dd}/export", null)).EnsureSuccessStatusCode();
         var stayingInvoiceId = await staying.CreateInvoiceAsync(await staying.CreateSupplierAsync());
         var stayingFile = await staying.Client.GetByteArrayAsync($"/api/documents/by-invoice/{stayingInvoiceId}/file");
 
@@ -46,6 +50,8 @@ public class AccountTests(ApiFactory factory) : IClassFixture<ApiFactory>
             await db.Suppliers.CountAsync(s => s.UserId == leaving.Id),
             await db.Categories.CountAsync(c => c.UserId == leaving.Id),
             await db.UploadedDocuments.CountAsync(d => d.UserId == leaving.Id),
+            await db.ReportingPeriods.CountAsync(p => p.UserId == leaving.Id),
+            await db.ReportingPeriodExportedInvoices.CountAsync(),
         });
         Assert.All(leftovers, count => Assert.Equal(0, count));
 

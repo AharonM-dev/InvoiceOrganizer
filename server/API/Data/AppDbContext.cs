@@ -11,15 +11,36 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Category> Categories { set; get; }
     public DbSet<Users> Users { set; get; }
     public DbSet<UploadedDocument> UploadedDocuments { set; get; } = null!;
+    public DbSet<ReportingPeriod> ReportingPeriods { set; get; } = null!;
+    public DbSet<ReportingPeriodExportedInvoice> ReportingPeriodExportedInvoices { set; get; } = null!;
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
 
         // Emails are normalized (trimmed, lowercase) before saving, so a plain unique index is enough.
-        modelBuilder.Entity<Users>()
-            .HasIndex(u => u.Email)
-            .IsUnique();
+        modelBuilder.Entity<Users>(user =>
+        {
+            user.HasIndex(u => u.Email).IsUnique();
+            user.Property(u => u.ReportingPeriod).HasConversion<string>().HasMaxLength(20);
+        });
+
+        modelBuilder.Entity<ReportingPeriod>(period =>
+        {
+            // One record per user and exact span (see ReportingPeriod remarks).
+            period.HasIndex(p => new { p.UserId, p.Start, p.End }).IsUnique();
+
+            // Deleting the account removes its period records too.
+            period.HasOne(p => p.User)
+                .WithMany()
+                .HasForeignKey(p => p.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            period.HasMany(p => p.ExportedInvoices)
+                .WithOne(e => e.ReportingPeriod)
+                .HasForeignKey(e => e.ReportingPeriodId)
+                .OnDelete(DeleteBehavior.Cascade);
+        });
 
         modelBuilder.Entity<Invoice>(invoice =>
         {
@@ -63,4 +84,54 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             supplier.HasIndex(s => new { s.UserId, s.TaxId });
         });
     }
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        StampInvoices();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        StampInvoices();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    /// <summary>
+    /// Sets <see cref="Invoice.CreatedAt"/> and <see cref="Invoice.UpdatedAt"/> for every path that saves an
+    /// invoice, so no controller has to. A changed, added or removed line counts as a change to its invoice.
+    /// Bulk <c>ExecuteUpdate</c>/<c>ExecuteDelete</c> calls bypass the change tracker and are not stamped.
+    /// </summary>
+    private void StampInvoices()
+    {
+        var now = DateTime.UtcNow;
+        var changed = new HashSet<Invoice>(ReferenceEqualityComparer.Instance);
+
+        foreach (var entry in ChangeTracker.Entries<Invoice>())
+        {
+            if (entry.State == EntityState.Added)
+            {
+                entry.Entity.CreatedAt = now;
+                changed.Add(entry.Entity);
+            }
+            else if (entry.State == EntityState.Modified)
+                changed.Add(entry.Entity);
+        }
+
+        foreach (var entry in ChangeTracker.Entries<InvoiceItem>())
+        {
+            if (entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted))
+                continue;
+
+            var invoice = entry.Entity.Invoice ?? FindTrackedInvoice(entry.OriginalValues.GetValue<int>(nameof(InvoiceItem.InvoiceId)));
+            if (invoice is not null && Entry(invoice).State != EntityState.Deleted)
+                changed.Add(invoice);
+        }
+
+        foreach (var invoice in changed)
+            invoice.UpdatedAt = now;
+    }
+
+    private Invoice? FindTrackedInvoice(int id) =>
+        ChangeTracker.Entries<Invoice>().Select(e => e.Entity).FirstOrDefault(i => i.Id == id);
 }

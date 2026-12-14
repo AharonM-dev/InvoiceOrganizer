@@ -14,7 +14,7 @@ namespace API.Tests.Integration;
 public sealed class InvoiceModelMigrationTests : IDisposable
 {
     private const string PreviousMigration = "20261207145511_HashPasswordsAndUniqueEmail";
-    private const string MigrationUnderTest = "20261209120033_InvoiceModelAndCrud"; // later ones change data too
+    private const string MigrationUnderTest = "20261209120033_InvoiceModelAndCrud"; // the rollback test stops here
     private const string UserId = "user-1";
 
     private readonly SqliteConnection _connection = new("Data Source=:memory:");
@@ -31,7 +31,8 @@ public sealed class InvoiceModelMigrationTests : IDisposable
     [Fact]
     public async Task Existing_rows_are_carried_over()
     {
-        await _db.GetService<IMigrator>().MigrateAsync(MigrationUnderTest);
+        // Up to the latest migration: the rows are read through the current model.
+        await _db.Database.MigrateAsync();
 
         var suppliers = await _db.Suppliers.AsNoTracking().OrderBy(s => s.Id).ToListAsync();
         Assert.Equal(["012345678", "999999998", null], suppliers.Select(s => s.TaxId));
@@ -46,7 +47,7 @@ public sealed class InvoiceModelMigrationTests : IDisposable
         Assert.Equal("2026-0457", fromUpload.InvoiceNumber);
         Assert.Equal(new DateOnly(2026, 11, 3), fromUpload.InvoiceDate);
         Assert.Equal(1337.50m, fromUpload.ItemsTotal); // the old Total, untouched
-        Assert.Null(fromUpload.Total);                  // not known for old rows
+        Assert.Equal(1337.50m, fromUpload.Total);       // not known for old rows: filled by BackfillInvoiceTotal
         Assert.Null(fromUpload.Subtotal);
         Assert.Null(fromUpload.VatAmount);
         Assert.Equal(InvoiceStatus.Approved, fromUpload.Status);
