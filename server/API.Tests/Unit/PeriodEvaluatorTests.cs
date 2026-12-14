@@ -28,6 +28,14 @@ public class PeriodCalendarTests
     }
 
     [Fact]
+    public void There_is_no_period_before_year_one()
+    {
+        var first = PeriodCalendar.For(DateOnly.MinValue, ReportingPeriodLength.Month);
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => PeriodCalendar.Previous(first, ReportingPeriodLength.Month));
+    }
+
+    [Fact]
     public void The_previous_two_month_period_crosses_the_year()
     {
         var january = PeriodCalendar.For(new DateOnly(2026, 1, 10), ReportingPeriodLength.TwoMonths);

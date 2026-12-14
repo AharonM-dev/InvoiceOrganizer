@@ -11,6 +11,9 @@ public readonly record struct PeriodSpan(DateOnly Start, DateOnly End)
 /// <summary>Where periods start and end (G1-03). Two-month periods start in odd months: Jan, Mar, May, Jul, Sep, Nov.</summary>
 public static class PeriodCalendar
 {
+    /// <summary>The period list ignores dates before this, so a mistyped year (0026) can't make it endless.</summary>
+    public static readonly DateOnly Earliest = new(2000, 1, 1);
+
     public static int Months(ReportingPeriodLength length) => length == ReportingPeriodLength.TwoMonths ? 2 : 1;
 
     /// <summary>The period that contains <paramref name="date"/>.</summary>
@@ -25,6 +28,10 @@ public static class PeriodCalendar
     /// <summary>True when <paramref name="start"/> is the first day of a period for this length.</summary>
     public static bool IsStart(DateOnly start, ReportingPeriodLength length) => For(start, length).Start == start;
 
-    public static PeriodSpan Previous(PeriodSpan period, ReportingPeriodLength length) =>
-        For(period.Start.AddDays(-1), length);
+    public static PeriodSpan Previous(PeriodSpan period, ReportingPeriodLength length)
+    {
+        if (period.Start == DateOnly.MinValue)
+            throw new ArgumentOutOfRangeException(nameof(period), "There is no period before the first day of year 1.");
+        return For(period.Start.AddDays(-1), length);
+    }
 }

@@ -31,7 +31,11 @@ public class PeriodsController(AppDbContext db, TimeProvider time) : ControllerB
     private static readonly Func<Invoice, decimal> VatOf = InvoiceAmounts.Vat.Compile();
     private static readonly Func<Invoice, decimal> PreVatOf = InvoiceAmounts.PreVat.Compile();
 
-    /// <summary>Every period from the earliest one with data to the current one (or a later one with data), newest first.</summary>
+    /// <summary>
+    /// Every period from the earliest one with data to the current one (or a later one with data), newest first.
+    /// Dates before <see cref="PeriodCalendar.Earliest"/> are ignored here. An exported period stays listed even
+    /// when its invoices were deleted.
+    /// </summary>
     [HttpGet]
     public async Task<ActionResult<IEnumerable<PeriodDto>>> List()
     {
@@ -43,10 +47,15 @@ public class PeriodsController(AppDbContext db, TimeProvider time) : ControllerB
 
         var today = Today();
         var current = PeriodCalendar.For(today, data.Length);
-        var dates = data.Approved.Select(i => i.InvoiceDate).Concat(data.PendingDates).Append(current.Start).ToList();
+        var dates = data.Approved.Select(i => i.InvoiceDate)
+            .Concat(data.PendingDates)
+            .Concat(data.Records.Select(r => r.Start))
+            .Append(current.Start)
+            .ToList();
+        var first = dates.Where(d => d >= PeriodCalendar.Earliest).Min();
 
         var periods = new List<PeriodDto>();
-        for (var span = PeriodCalendar.For(dates.Max(), data.Length); span.End >= dates.Min(); span = PeriodCalendar.Previous(span, data.Length))
+        for (var span = PeriodCalendar.For(dates.Max(), data.Length); span.End >= first; span = PeriodCalendar.Previous(span, data.Length))
             periods.Add(ToDto(span, today, data));
         return periods;
     }

@@ -118,18 +118,49 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
                 changed.Add(entry.Entity);
         }
 
+        // Saving an invoice replaces all its lines (InvoiceInput.ApplyTo), so the removed and added lines are
+        // compared: a save that puts back the same lines is not a change.
+        var replacedLines = new Dictionary<Invoice, (List<LineKey> Removed, List<LineKey> Added)>(ReferenceEqualityComparer.Instance);
         foreach (var entry in ChangeTracker.Entries<InvoiceItem>())
         {
             if (entry.State is not (EntityState.Added or EntityState.Modified or EntityState.Deleted))
                 continue;
 
             var invoice = entry.Entity.Invoice ?? FindTrackedInvoice(entry.OriginalValues.GetValue<int>(nameof(InvoiceItem.InvoiceId)));
-            if (invoice is not null && Entry(invoice).State != EntityState.Deleted)
+            if (invoice is null || Entry(invoice).State == EntityState.Deleted)
+                continue;
+
+            if (entry.State == EntityState.Modified)
+            {
+                changed.Add(invoice);
+                continue;
+            }
+
+            if (!replacedLines.TryGetValue(invoice, out var lines))
+                replacedLines[invoice] = lines = ([], []);
+            var item = entry.Entity;
+            (entry.State == EntityState.Added ? lines.Added : lines.Removed)
+                .Add(new LineKey(item.Name, item.Price, item.Quantity, item.CategoryId));
+        }
+
+        foreach (var (invoice, lines) in replacedLines)
+        {
+            if (!lines.Removed.Order().SequenceEqual(lines.Added.Order()))
                 changed.Add(invoice);
         }
 
         foreach (var invoice in changed)
             invoice.UpdatedAt = now;
+    }
+
+    /// <summary>What makes two invoice lines the same for <see cref="StampInvoices"/>.</summary>
+    private readonly record struct LineKey(string Name, decimal Price, decimal Quantity, int? CategoryId) : IComparable<LineKey>
+    {
+        public int CompareTo(LineKey other)
+        {
+            var byName = string.CompareOrdinal(Name, other.Name);
+            return byName != 0 ? byName : (Price, Quantity, CategoryId).CompareTo((other.Price, other.Quantity, other.CategoryId));
+        }
     }
 
     private Invoice? FindTrackedInvoice(int id) =>

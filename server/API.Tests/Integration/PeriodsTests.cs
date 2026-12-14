@@ -236,6 +236,49 @@ public class PeriodsTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task A_save_with_no_changes_is_not_a_fix()
+    {
+        var (user, supplierId, categoryId) = await NewUserAsync();
+        var id = await user.CreateManualInvoiceAsync(Invoice(supplierId, categoryId, March));
+        await ExportAsync(user, March);
+
+        // Saving replaces the lines; putting back the same ones must not count as a change.
+        (await user.Client.PutAsJsonAsync($"/api/invoices/{id}", Invoice(supplierId, categoryId, March))).EnsureSuccessStatusCode();
+
+        var period = (await GetPeriodAsync(user, March))!;
+        Assert.False(period.Changed);
+        Assert.Empty(period.Changes);
+    }
+
+    [Fact]
+    public async Task An_exported_period_stays_listed_after_its_invoices_are_deleted()
+    {
+        var (user, supplierId, categoryId) = await NewUserAsync();
+        var id = await user.CreateManualInvoiceAsync(Invoice(supplierId, categoryId, March));
+        await ExportAsync(user, March);
+        (await user.Client.DeleteAsync($"/api/invoices/{id}")).EnsureSuccessStatusCode();
+
+        var list = (await user.Client.GetFromJsonAsync<List<PeriodDto>>("/api/periods"))!;
+        var march = Assert.Single(list, p => p.Start == March);
+        Assert.True(march.Changed);
+        Assert.Equal(PeriodChangeKind.Deleted, Assert.Single(march.Changes).Kind);
+    }
+
+    [Fact]
+    public async Task The_list_ignores_dates_before_the_year_2000()
+    {
+        var (user, supplierId, categoryId) = await NewUserAsync();
+        await user.CreateManualInvoiceAsync(Invoice(supplierId, categoryId, new DateOnly(1, 1, 1), number: "YEAR-1"));
+        await user.CreateManualInvoiceAsync(Invoice(supplierId, categoryId, new DateOnly(26, 5, 1), number: "YEAR-26"));
+        await user.CreateManualInvoiceAsync(Invoice(supplierId, categoryId, March));
+
+        var response = await user.Client.GetAsync("/api/periods");
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var list = (await response.Content.ReadFromJsonAsync<List<PeriodDto>>())!;
+        Assert.Equal(March, list.Min(p => p.Start)); // the earliest data from the year 2000 on
+    }
+
+    [Fact]
     public async Task Two_month_periods_start_in_odd_months()
     {
         var (user, supplierId, categoryId) = await NewUserAsync();
