@@ -157,6 +157,9 @@ public static class DevSeeder
                 });
             }
 
+            // Reports group by the invoice's category, so the demo invoice takes its first line's.
+            invoice.Category = invoice.Items.First().Category;
+
             // The demo lines are pre-VAT, so the printed amounts are: lines + 18% VAT.
             invoice.ReCalculateItemsTotal();
             invoice.Subtotal = invoice.ItemsTotal;

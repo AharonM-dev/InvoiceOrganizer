@@ -60,7 +60,7 @@ public class InvoiceCrudTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Lines_without_a_category_use_the_invoice_category_in_reports()
+    public async Task Reports_use_the_invoice_category_whatever_the_lines_say()
     {
         var user = await factory.RegisterUserAsync();
         var supplierId = await user.CreateSupplierAsync();
@@ -69,15 +69,14 @@ public class InvoiceCrudTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         var request = ManualInvoice(supplierId, lineCategory.Id);
         request.CategoryId = invoiceCategory.Id;
-        request.Items[0].CategoryId = null; // 8 × 2.5 = 20 → the invoice's category
+        request.Items[0].CategoryId = null; // a line may have no category when the invoice has one
 
         (await user.Client.PostAsJsonAsync("/api/invoices", request)).EnsureSuccessStatusCode();
 
-        var byCategory = (await user.Client.GetFromJsonAsync<List<CategorySummaryDto>>(
-            "/api/invoices/summary/by-category?year=2026&month=11"))!;
-        Assert.Equal(20m, byCategory.Single(c => c.CategoryId == invoiceCategory.Id).Total);
-        Assert.Equal(110m, byCategory.Single(c => c.CategoryId == lineCategory.Id).Total);
-        Assert.Equal(invoiceCategory.Name, byCategory.Single(c => c.CategoryId == invoiceCategory.Id).CategoryName);
+        // The whole document total (153.40 including VAT) under the invoice's category; no split by line.
+        var row = Assert.Single((await user.Client.GetFromJsonAsync<List<CategorySummaryDto>>(
+            "/api/invoices/summary/by-category?year=2026&month=11"))!);
+        Assert.Equal((invoiceCategory.Id, invoiceCategory.Name, 1, 153.40m), (row.CategoryId!.Value, row.CategoryName, row.Count, row.Total));
 
         // A category still used as an invoice's default cannot be deleted (user-owned categories only).
         var own = await user.Client.PostAsJsonAsync("/api/categories", new CreateCategoryRequest { Name = "Fuel (test)" });

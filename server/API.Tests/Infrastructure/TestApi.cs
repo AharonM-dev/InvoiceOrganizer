@@ -100,5 +100,13 @@ public static class TestApi
         return (await response.Content.ReadFromJsonAsync<ValidationResult>())!.InvoiceId!.Value;
     }
 
+    /// <summary>Manual entry (<c>POST api/invoices</c>): saved as approved. Returns the new invoice's id.</summary>
+    public static async Task<int> CreateManualInvoiceAsync(this TestUser user, SaveInvoiceRequest request)
+    {
+        var response = await user.Client.PostAsJsonAsync("/api/invoices", request);
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<InvoiceDetailDto>())!.Id;
+    }
+
     private sealed record UploadResponse(int UploadedDocumentId, string Status);
 }

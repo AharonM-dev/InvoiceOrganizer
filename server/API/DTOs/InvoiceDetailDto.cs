@@ -17,7 +17,7 @@ public class InvoiceDetailDto
     /// <summary>Default category for lines without one.</summary>
     public int? CategoryId { get; set; }
 
-    /// <summary>Σ unit price × quantity of the lines. What reports and KPIs count.</summary>
+    /// <summary>Σ unit price × quantity of the lines. Not summed in reports: they use the document total.</summary>
     public decimal ItemsTotal { get; set; }
 
     /// <summary>Amounts as printed on the document; null when unknown.</summary>

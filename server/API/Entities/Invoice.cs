@@ -27,7 +27,7 @@ public class Invoice
     /// <summary>Null when unknown (e.g. invoices saved before the field existed).</summary>
     public DocumentType? DocumentType { get; set; }
 
-    /// <summary>Default category for lines that have none of their own.</summary>
+    /// <summary>The invoice's category: what the category breakdown groups by. Also the default for lines without one.</summary>
     public int? CategoryId { get; set; }
     public virtual Category? Category { get; set; }
 
@@ -37,7 +37,7 @@ public class Invoice
     /// <summary>VAT, as printed on the document.</summary>
     public decimal? VatAmount { get; set; }
 
-    /// <summary>Amount including VAT, as printed on the document. Compare with <see cref="ItemsTotal"/>.</summary>
+    /// <summary>Amount including VAT, as printed on the document. What summed figures count (approved invoices only).</summary>
     public decimal? Total { get; set; }
 
     /// <summary>ISO 4217 code.</summary>
@@ -52,8 +52,8 @@ public class Invoice
     public virtual ICollection<InvoiceItem> Items { get; set; } = new List<InvoiceItem>();
 
     /// <summary>
-    /// Σ Price × Quantity of the lines, recomputed on every save. Reports, KPIs and the budget read this,
-    /// so they always agree with the per-category breakdown (which can only come from the lines).
+    /// Σ Price × Quantity of the lines, recomputed on every save. Summed figures do not read it: they use
+    /// the document's <see cref="Total"/> (see <c>InvoiceAmounts</c>), falling back to this only when no total is known.
     /// </summary>
     public decimal ItemsTotal { get; private set; }
 

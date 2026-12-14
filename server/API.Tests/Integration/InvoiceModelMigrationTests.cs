@@ -14,6 +14,7 @@ namespace API.Tests.Integration;
 public sealed class InvoiceModelMigrationTests : IDisposable
 {
     private const string PreviousMigration = "20261207145511_HashPasswordsAndUniqueEmail";
+    private const string MigrationUnderTest = "20261209120033_InvoiceModelAndCrud"; // later ones change data too
     private const string UserId = "user-1";
 
     private readonly SqliteConnection _connection = new("Data Source=:memory:");
@@ -30,7 +31,7 @@ public sealed class InvoiceModelMigrationTests : IDisposable
     [Fact]
     public async Task Existing_rows_are_carried_over()
     {
-        await _db.Database.MigrateAsync();
+        await _db.GetService<IMigrator>().MigrateAsync(MigrationUnderTest);
 
         var suppliers = await _db.Suppliers.AsNoTracking().OrderBy(s => s.Id).ToListAsync();
         Assert.Equal(["012345678", "999999998", null], suppliers.Select(s => s.TaxId));
@@ -69,7 +70,7 @@ public sealed class InvoiceModelMigrationTests : IDisposable
     [Fact]
     public async Task Rolling_back_restores_the_previous_columns()
     {
-        await _db.Database.MigrateAsync();
+        await _db.GetService<IMigrator>().MigrateAsync(MigrationUnderTest);
         await _db.GetService<IMigrator>().MigrateAsync(PreviousMigration);
 
         var supNums = await Scalars<long>("SELECT \"SupNum\" FROM \"Suppliers\" ORDER BY \"Id\"");
