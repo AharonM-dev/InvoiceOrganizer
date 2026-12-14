@@ -16,8 +16,8 @@ namespace API.Controllers;
 
 // Invoices are created by the review flow (OcrController) or by manual entry here (POST), and edited here (PUT).
 // Create and edit share InvoiceInputValidator with the review flow, so every path enforces the same rules.
-// Reports and KPIs sum Invoice.ItemsTotal (Σ unit price × quantity), the same base as the per-category
-// breakdown; the document's own Subtotal / VAT / Total are shown on the invoice but not summed here.
+// Summaries count approved invoices only and sum the document's total including VAT, never the lines
+// (spec §5.1). The rule lives in InvoiceAmounts; the category breakdown uses the invoice's category.
 // Date-range contract: every `from`/`to` (and `fromDate`/`toDate`) bound is inclusive.
 // InvoiceDate is a DateOnly, so `to = today` includes every invoice dated today.
 [Authorize]
@@ -240,18 +240,18 @@ public class InvoicesController(AppDbContext db, CategoryAuthorization categoryA
             last = new DateOnly(today.Year, 12, 31);
         }
 
-        var q = db.Invoices.AsNoTracking()
-            .Where(i => i.UserId == userId && i.InvoiceDate >= first && i.InvoiceDate <= last);
+        var q = CountedInvoices(userId)
+            .Where(i => i.InvoiceDate >= first && i.InvoiceDate <= last);
         if (supplierId.HasValue)
             q = q.Where(i => i.SupplierId == supplierId.Value);
         var data = await q
-            .GroupBy(i => new { i.InvoiceDate.Year, i.InvoiceDate.Month })
+            .GroupBy(i => new { i.InvoiceDate.Year, i.InvoiceDate.Month }, InvoiceAmounts.Total)
             .Select(g => new MonthSummaryDto
             {
                 Year = g.Key.Year,
                 Month = g.Key.Month,
                 Count = g.Count(),
-                Total = g.Sum(i => i.ItemsTotal)
+                Total = g.Sum()
             })
             .OrderBy(ms => ms.Year).ThenBy(ms => ms.Month)
             .ToListAsync();
@@ -266,7 +266,7 @@ public class InvoicesController(AppDbContext db, CategoryAuthorization categoryA
     )
     {
         var userId = User.GetUserId();
-        var q = db.Invoices.AsNoTracking().Where(i => i.UserId == userId);
+        var q = CountedInvoices(userId);
         if (supplierId.HasValue)
             q = q.Where(i => i.SupplierId == supplierId.Value);
         if (from.HasValue)
@@ -275,12 +275,12 @@ public class InvoicesController(AppDbContext db, CategoryAuthorization categoryA
             q = q.Where(i => i.InvoiceDate <= to.Value);
 
         var data = await q
-            .GroupBy(i => i.InvoiceDate)
+            .GroupBy(i => i.InvoiceDate, InvoiceAmounts.Total)
             .Select(g => new DaySummaryDto
             {
                 Date = g.Key,
                 Count = g.Count(),
-                Total = g.Sum(i => i.ItemsTotal)
+                Total = g.Sum()
             })
             .OrderBy(d => d.Date)
             .ToListAsync();
@@ -295,7 +295,7 @@ public class InvoicesController(AppDbContext db, CategoryAuthorization categoryA
     )
     {
         var userId = User.GetUserId();
-        var q = db.Invoices.AsNoTracking().Where(i => i.UserId == userId);
+        var q = CountedInvoices(userId);
         if (supplierId.HasValue)
             q = q.Where(i => i.SupplierId == supplierId.Value);
         if (from.HasValue)
@@ -303,18 +303,20 @@ public class InvoicesController(AppDbContext db, CategoryAuthorization categoryA
         if (to.HasValue)
             q = q.Where(i => i.InvoiceDate <= to.Value);
 
-        var rows = await q
-            .Select(i => new { i.InvoiceDate, i.ItemsTotal })
+        // Summed per day in SQL, then per week in memory, so the week-start expression needs no SQL translation.
+        var days = await q
+            .GroupBy(i => i.InvoiceDate, InvoiceAmounts.Total)
+            .Select(g => new { Date = g.Key, Count = g.Count(), Total = g.Sum() })
             .ToListAsync();
 
-        // Weeks start on Sunday. Grouped in memory so the week-start expression needs no SQL translation.
-        var data = rows
-            .GroupBy(r => r.InvoiceDate.AddDays(-(int)r.InvoiceDate.DayOfWeek))
+        // Weeks start on Sunday.
+        var data = days
+            .GroupBy(d => d.Date.AddDays(-(int)d.Date.DayOfWeek))
             .Select(g => new WeekSummaryDto
             {
                 WeekStart = g.Key,
-                Count = g.Count(),
-                Total = g.Sum(r => r.ItemsTotal)
+                Count = g.Sum(d => d.Count),
+                Total = g.Sum(d => d.Total)
             })
             .OrderBy(w => w.WeekStart)
             .ToList();
@@ -331,16 +333,17 @@ public class InvoicesController(AppDbContext db, CategoryAuthorization categoryA
         var start = new DateOnly(year, month, 1);
         var end = start.AddMonths(1);
 
-        var q = db.Invoices.AsNoTracking()
-            .Where(i => i.InvoiceDate >= start && i.InvoiceDate < end && i.UserId == userId);
+        var q = CountedInvoices(userId)
+            .Where(i => i.InvoiceDate >= start && i.InvoiceDate < end);
         var data = await q
-            .GroupBy(i => new { i.SupplierId, SupplierName = i.Supplier != null ? i.Supplier.Name : null })
+            .GroupBy(i => new { i.SupplierId, SupplierName = i.Supplier != null ? i.Supplier.Name : null },
+                InvoiceAmounts.Total)
             .Select(g => new SupplierSummaryDto
             {
                 SupplierId = g.Key.SupplierId,
                 SupplierName = g.Key.SupplierName,
                 Count = g.Count(),
-                Total = g.Sum(i => i.ItemsTotal)
+                Total = g.Sum()
             })
             .ToListAsync();
         data = data
@@ -378,32 +381,27 @@ public class InvoicesController(AppDbContext db, CategoryAuthorization categoryA
             last = to;
         }
 
-        var q = db.InvoiceItems.AsNoTracking()
-            .Where(ii => ii.Invoice.UserId == userId);
+        var q = CountedInvoices(userId);
 
         if (supplierId.HasValue)
-            q = q.Where(ii => ii.Invoice.SupplierId == supplierId.Value);
+            q = q.Where(i => i.SupplierId == supplierId.Value);
 
         if (first.HasValue)
-            q = q.Where(ii => ii.Invoice.InvoiceDate >= first.Value);
+            q = q.Where(i => i.InvoiceDate >= first.Value);
         if (last.HasValue)
-            q = q.Where(ii => ii.Invoice.InvoiceDate <= last.Value);
+            q = q.Where(i => i.InvoiceDate <= last.Value);
 
-        // A line without its own category counts under its invoice's default category.
+        // By the invoice's own category (spec §5.3); line categories are not split out.
+        // Uncategorised invoices form one group with a null category.
         var data = await q
-            .Select(ii => new
-            {
-                CategoryId = ii.CategoryId ?? ii.Invoice.CategoryId,
-                CategoryName = ii.CategoryId != null ? ii.Category!.Name : ii.Invoice.Category!.Name,
-                Amount = ii.Price * ii.Quantity
-            })
-            .GroupBy(x => new { x.CategoryId, x.CategoryName })
+            .GroupBy(i => new { i.CategoryId, CategoryName = i.Category != null ? i.Category.Name : null },
+                InvoiceAmounts.Total)
             .Select(g => new CategorySummaryDto
             {
                 CategoryId = g.Key.CategoryId,
                 CategoryName = g.Key.CategoryName,
                 Count = g.Count(),
-                Total = g.Sum(x => x.Amount)
+                Total = g.Sum()
             })
             .ToListAsync();
         data = data
@@ -426,18 +424,22 @@ public class InvoicesController(AppDbContext db, CategoryAuthorization categoryA
         var first = from ?? new DateOnly(today.Year - 4, 1, 1);
         var last = to ?? first.AddYears(5).AddDays(-1);
 
-        var q = db.Invoices.AsNoTracking()
-            .Where(i => i.UserId == userId && i.InvoiceDate >= first && i.InvoiceDate <= last);
+        var q = CountedInvoices(userId)
+            .Where(i => i.InvoiceDate >= first && i.InvoiceDate <= last);
         var data = await q
-            .GroupBy(i => i.InvoiceDate.Year)
+            .GroupBy(i => i.InvoiceDate.Year, InvoiceAmounts.Total)
             .Select(g => new YearSummaryDto
             {
                 Year = g.Key,
                 Count = g.Count(),
-                Total = g.Sum(x => x.ItemsTotal)
+                Total = g.Sum()
             })
             .OrderBy(x => x.Year)
             .ToListAsync();
         return Ok(data);
     }
+
+    /// <summary>The user's invoices that count in summed figures (approved only), read-only.</summary>
+    private IQueryable<Invoice> CountedInvoices(string userId) =>
+        db.Invoices.AsNoTracking().Where(i => i.UserId == userId).WhereCounted();
 }

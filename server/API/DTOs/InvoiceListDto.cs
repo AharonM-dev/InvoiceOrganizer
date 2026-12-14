@@ -9,7 +9,7 @@ public class InvoiceListDto
     public DateOnly InvoiceDate { get; set; }
     public InvoiceStatus Status { get; set; }
 
-    /// <summary>Σ unit price × quantity of the lines. What reports and KPIs count.</summary>
+    /// <summary>Σ unit price × quantity of the lines. Not summed in reports: they use the document total.</summary>
     public decimal ItemsTotal { get; set; }
 
     /// <summary>Total including VAT as printed on the document; null when unknown.</summary>

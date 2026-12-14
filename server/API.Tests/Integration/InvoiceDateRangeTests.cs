@@ -35,7 +35,7 @@ public class InvoiceDateRangeTests(ApiFactory factory) : IClassFixture<ApiFactor
 
         var byCategory = await user.Client.GetFromJsonAsync<List<CategorySummaryDto>>(
             $"/api/invoices/summary/by-category?from={First:yyyy-MM-dd}&to={Last:yyyy-MM-dd}");
-        Assert.Equal(list.Sum(i => i.ItemsTotal), byCategory!.Sum(c => c.Total));
+        Assert.Equal(byMonth!.Single().Total, byCategory!.Sum(c => c.Total));
     }
 
     [Fact]
