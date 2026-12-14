@@ -33,10 +33,10 @@ const accentPalette = {
 };
 
 /**
- * Semantic tokens that point at the app's `--wf-*` tokens (decision D1). The `--wf-*` values
- * already switch with `data-theme`, so the light and dark schemes share this one map. Aura's
- * own per-scheme references stay for everything not listed (primary hover and active colours,
- * highlight, the surface palette). Component tokens are below.
+ * Semantic tokens that point at the app's `--wf-*` tokens (decision D1), for Aura's light scheme,
+ * the only one the app emits (`darkModeSelector: 'none'` in app.config.ts). Aura's own references
+ * stay for everything not listed (primary hover and active colours, highlight, the surface
+ * palette). Component tokens are below.
  */
 const wfScheme = {
   primary: {
@@ -87,7 +87,7 @@ const toastMessage = {
   shadow: '0 16px 40px rgba(0, 0, 0, 0.5)',
 };
 
-/** Toast severities differ only by the border colour. One map for both schemes, as above. */
+/** Toast severities differ only by the border colour. */
 const toastScheme = {
   info: { ...toastMessage, borderColor: 'var(--wf-accent-dim)' },
   success: { ...toastMessage, borderColor: 'var(--wf-success-dim)' },
@@ -118,7 +118,7 @@ const components = {
   },
   toast: {
     root: { borderRadius: 'var(--wf-radius-lg)' },
-    colorScheme: { light: toastScheme, dark: toastScheme },
+    colorScheme: { light: toastScheme },
   },
 };
 
@@ -126,10 +126,7 @@ const components = {
 export const AppPreset = definePreset(Aura, {
   semantic: {
     primary: accentPalette,
-    colorScheme: {
-      light: wfScheme,
-      dark: wfScheme,
-    },
+    colorScheme: { light: wfScheme },
   },
   components,
 });

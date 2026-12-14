@@ -3,8 +3,6 @@ import * as path from 'node:path';
 import { Page, Route } from '@playwright/test';
 import { Fixtures, fixedNow, loadFixtures } from './fixtures';
 
-export type AppTheme = 'dark' | 'light';
-
 /** A replacement response for one API request, keyed like the fixtures: "GET /api/...?query". */
 export interface MockResponse {
   status?: number;
@@ -12,7 +10,6 @@ export interface MockResponse {
 }
 
 export interface MockOptions {
-  theme: AppTheme;
   /** Put a logged-in user in localStorage (default true). */
   auth?: boolean;
   overrides?: Record<string, MockResponse>;
@@ -31,7 +28,7 @@ const LOCAL_FONT_PREFIX = 'https://fonts.gstatic.com/__visual-tests__/';
  * Makes a page fully deterministic and offline:
  * - the browser clock starts at noon on the fixtures' capture date and runs normally. Not
  *   setFixedTime: Chart.js animates with Date.now(), so a frozen clock leaves charts at frame 0;
- * - the user and the app theme are in localStorage before the app boots (no login);
+ * - the user is in localStorage before the app boots (no login);
  * - /api/** is answered from the captured fixtures (or `overrides`), the SignalR hub is faked;
  * - the Google Fonts stylesheet is answered with the same families from @fontsource;
  * - any other request off the dev server is aborted and logged.
@@ -44,13 +41,11 @@ export async function mockApp(page: Page, options: MockOptions): Promise<MockLog
   await page.clock.setSystemTime(fixedNow(fixtures.meta));
 
   await page.addInitScript(
-    ({ theme, user }) => {
-      localStorage.setItem('theme', theme);
+    ({ user }) => {
       if (user) localStorage.setItem('user', JSON.stringify(user));
       else localStorage.removeItem('user');
     },
     {
-      theme: options.theme,
       user: auth ? { ...fixtures.meta.user, token: 'visual-test-token' } : null,
     },
   );

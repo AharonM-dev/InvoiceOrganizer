@@ -16,7 +16,6 @@ import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog'
 
 import { environment } from '../../../../environments/environment';
 import { AuthService } from '../../../core/auth/auth.service';
-import { ThemeService, Theme } from '../../../core/theme/theme.service';
 import { SupplierService } from '../../../shared/data-access/suppliers/supplier.service';
 import { Supplier } from '../../../shared/data-access/suppliers/supplier.model';
 import { SupplierFormModal } from '../../../shared/components/supplier-form-modal/supplier-form-modal';
@@ -57,21 +56,9 @@ export class Settings implements OnInit {
   private http = inject(HttpClient);
   private messageService = inject(MessageService);
   private authService = inject(AuthService);
-  private themeService = inject(ThemeService);
   private supplierService = inject(SupplierService);
   private categoryService = inject(CategoryService);
   private host: ElementRef<HTMLElement> = inject(ElementRef);
-
-  /** Current theme — read-only signal exposed by ThemeService. */
-  readonly theme = this.themeService.theme;
-  /** The theme picker's options, in display order. */
-  readonly themeOptions: readonly { value: Theme; label: string; icon: string }[] = [
-    { value: 'dark', label: 'כהה', icon: 'pi-moon' },
-    { value: 'light', label: 'בהיר', icon: 'pi-sun' },
-  ];
-  setTheme(t: Theme): void {
-    this.themeService.setTheme(t);
-  }
 
   /* Profile form — limited to the two fields that actually exist on the
      Users entity. Email is captured for display only (no update path). */

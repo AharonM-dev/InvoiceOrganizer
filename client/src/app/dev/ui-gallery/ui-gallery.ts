@@ -12,14 +12,13 @@ import { DatePicker } from 'primeng/datepicker';
 import { Select } from 'primeng/select';
 import { ToastModule } from 'primeng/toast';
 import {
-  ChartThemeService,
+  ChartColorsService,
   categoryColor,
   categoryDoughnutData,
   categoryDoughnutOptions,
   overviewTrendOptions,
   spendAreaStyle,
 } from '../../core/theme/chart-theme';
-import { Theme, ThemeService } from '../../core/theme/theme.service';
 import { Alert } from '../../shared/ui/alert/alert';
 import { Brand } from '../../shared/ui/brand/brand';
 import { ChartComponent } from '../../shared/ui/chart/chart';
@@ -62,16 +61,9 @@ type ConfirmDemo = 'primary' | 'danger' | 'disabled';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class UiGallery {
-  private readonly themeService = inject(ThemeService);
   private readonly messages = inject(MessageService);
-  private readonly chartColors = inject(ChartThemeService).colors;
+  private readonly chartColors = inject(ChartColorsService).colors;
   private readonly timers = new Set<ReturnType<typeof setTimeout>>();
-
-  protected readonly theme = this.themeService.theme;
-  protected readonly themeOptions: { value: Theme; label: string; icon: string }[] = [
-    { value: 'dark', label: 'כהה', icon: 'pi-moon' },
-    { value: 'light', label: 'בהיר', icon: 'pi-sun' },
-  ];
 
   protected readonly sections = [
     { id: 'buttons', label: 'כפתורים' },
@@ -149,10 +141,6 @@ export class UiGallery {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.timers.forEach(clearTimeout));
-  }
-
-  protected setTheme(theme: Theme): void {
-    this.themeService.setTheme(theme);
   }
 
   protected toast(severity: 'success' | 'info' | 'warn' | 'error'): void {

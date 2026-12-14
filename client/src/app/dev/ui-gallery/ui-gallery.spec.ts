@@ -5,7 +5,6 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { providePrimeNG } from 'primeng/config';
 import { routes } from '../../app.routes';
 import { AppPreset, CSS_LAYER_ORDER } from '../../core/theme/app-preset';
-import { ThemeService } from '../../core/theme/theme.service';
 import { DEV_ROUTES } from './dev.routes';
 import { UiGallery } from './ui-gallery';
 
@@ -15,7 +14,7 @@ const providers = [
     theme: {
       preset: AppPreset,
       options: {
-        darkModeSelector: '[data-theme="dark"]',
+        darkModeSelector: 'none',
         cssLayer: { name: 'primeng', order: CSS_LAYER_ORDER.join(', ') },
       },
     },
@@ -23,22 +22,6 @@ const providers = [
 ];
 
 describe('UiGallery (/dev/ui)', () => {
-  const html = document.documentElement;
-  let savedTheme: string | null;
-  let savedStored: string | null;
-
-  beforeEach(() => {
-    savedTheme = html.getAttribute('data-theme');
-    savedStored = localStorage.getItem('theme');
-  });
-
-  afterEach(() => {
-    if (savedTheme === null) html.removeAttribute('data-theme');
-    else html.setAttribute('data-theme', savedTheme);
-    if (savedStored === null) localStorage.removeItem('theme');
-    else localStorage.setItem('theme', savedStored);
-  });
-
   it('is registered at /dev/ui in the development routes', async () => {
     expect(routes).toEqual(jasmine.arrayContaining(DEV_ROUTES));
     TestBed.configureTestingModule({ providers: [...providers, provideRouter(routes)] });
@@ -94,18 +77,6 @@ describe('UiGallery (/dev/ui)', () => {
         expect(el.querySelector(`#${id}`))
           .withContext(id)
           .not.toBeNull();
-    });
-
-    it('switches the app theme from the page', async () => {
-      const theme = TestBed.inject(ThemeService);
-      theme.setTheme('dark');
-      await fixture.whenStable();
-      const light = el.querySelector<HTMLInputElement>('input[name="gal-theme"][value="light"]')!;
-      light.click();
-      await fixture.whenStable();
-      expect(theme.theme()).toBe('light');
-      expect(html.getAttribute('data-theme')).toBe('light');
-      expect(light.checked).toBeTrue();
     });
 
     it('opens the modal and the sheet', async () => {

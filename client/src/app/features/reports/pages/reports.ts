@@ -8,7 +8,7 @@ import { DatePickerModule } from 'primeng/datepicker';
 import { ExportService } from '../../../shared/services/export.service';
 import { TopBarComponent } from '../../../layout/top-bar/top-bar';
 import {
-  ChartThemeService,
+  ChartColorsService,
   LineChartData,
   categoryColor,
   categoryDoughnutData,
@@ -88,9 +88,9 @@ export class Reports implements OnInit {
   readonly monthlyBudget = signal(0);
   private readonly trend = signal<{ labels: string[]; data: number[] }>({ labels: [], data: [] });
 
-  /* ---- Chart config (follows the active theme; app-chart updates the chart in place) ---- */
+  /* ---- Chart config (colours from the --wf-* tokens; app-chart updates the chart in place) ---- */
 
-  private readonly chartColors = inject(ChartThemeService).colors;
+  private readonly chartColors = inject(ChartColorsService).colors;
   private readonly trendDatasetStyle = computed(() => spendGradientStyle(this.chartColors()));
   readonly monthlyTrendOptions = computed(() => detailedTrendOptions(this.chartColors()));
   readonly categoryOptions = categoryDoughnutOptions();

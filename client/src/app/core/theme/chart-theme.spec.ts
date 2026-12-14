@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import {
   ChartColors,
-  ChartThemeService,
+  ChartColorsService,
   budgetLineStyle,
   categoryColor,
   categoryDoughnutData,
@@ -13,7 +13,6 @@ import {
   spendAreaStyle,
   spendGradientStyle,
 } from './chart-theme';
-import { ThemeService } from './theme.service';
 
 /** Distinct, easy-to-trace values; the builders never look at the tokens themselves. */
 const COLORS: ChartColors = {
@@ -184,36 +183,11 @@ describe('chart theme', () => {
     });
   });
 
-  describe('ChartThemeService', () => {
-    const html = document.documentElement;
-    let savedTheme: string | null;
-    let savedAttr: string | null;
+  describe('ChartColorsService', () => {
+    beforeEach(() => TestBed.resetTestingModule());
 
-    beforeEach(() => {
-      savedTheme = localStorage.getItem('theme');
-      savedAttr = html.getAttribute('data-theme');
-      TestBed.resetTestingModule();
-    });
-
-    afterEach(() => {
-      if (savedTheme === null) localStorage.removeItem('theme');
-      else localStorage.setItem('theme', savedTheme);
-      if (savedAttr === null) html.removeAttribute('data-theme');
-      else html.setAttribute('data-theme', savedAttr);
-    });
-
-    it('re-reads the palette and surface after setTheme', () => {
-      const themes = TestBed.inject(ThemeService);
-      const chartTheme = TestBed.inject(ChartThemeService);
-
-      themes.setTheme('dark');
-      const dark = chartTheme.colors();
-      themes.setTheme('light');
-      const light = chartTheme.colors();
-
-      expect(light).toEqual(readChartColors());
-      expect(light.surface).not.toBe(dark.surface);
-      expect(categoryPalette(light)).not.toEqual(categoryPalette(dark));
+    it('serves the colors resolved from the tokens', () => {
+      expect(TestBed.inject(ChartColorsService).colors()).toEqual(readChartColors());
     });
   });
 });

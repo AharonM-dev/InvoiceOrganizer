@@ -6,7 +6,7 @@ import { defineConfig, devices } from '@playwright/test';
  *            extraction provider). `npm run e2e`.
  * - visual:  screenshot tests with a mocked API (tests/visual). The baselines are rendered in the
  *            official Playwright Linux image, so run them in Docker: `npm run test:visual:docker`.
- * - a11y:    axe-core report per page and app theme, with the visual suite's mocked API
+ * - a11y:    axe-core report per page, with the visual suite's mocked API
  *            (tests/a11y). Report only: `npm run test:a11y` rewrites tests/a11y/axe-baseline.*.
  * - capture: records the visual fixtures from a running dev API. Defined only under
  *            `npm run test:visual:capture`, so it never runs by accident.
