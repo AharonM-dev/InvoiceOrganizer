@@ -194,23 +194,6 @@
   flex-shrink: 0;
 }
 
-/* Appearance row — mirrors the danger-row layout */
-.st-appearance-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  min-width: 0;
-}
-
-.st-theme-switch > .wf-segmented-option {
-  padding-inline: 12px;
-}
-.st-theme-switch .pi {
-  font-size: var(--wf-font-size-sm);
-}
-
 /* Danger card */
 .st-danger {
 }
@@ -248,20 +231,14 @@
   }
 
   .st-card-head,
-  .st-appearance-row,
   .st-danger-row {
     align-items: stretch;
     flex-direction: column;
   }
 
   .st-card-head .wf-btn,
-  .st-danger-row .wf-btn,
-  .st-theme-switch {
+  .st-danger-row .wf-btn {
     width: 100%;
-  }
-
-  .st-theme-switch > .wf-segmented-option {
-    flex: 1;
   }
 
   .st-form-actions .wf-btn {

@@ -17,7 +17,7 @@ async function overlayMarginTop(
 ): Promise<string> {
   const scenario = SCENARIOS.find((s) => s.name === scenarioName)!;
   await page.setViewportSize(VIEWPORTS[viewport]);
-  await mockApp(page, { theme: 'light', auth: scenario.auth, overrides: scenario.overrides });
+  await mockApp(page, { auth: scenario.auth, overrides: scenario.overrides });
   await page.goto(scenario.path);
   await scenario.ready(page);
   await settle(page);

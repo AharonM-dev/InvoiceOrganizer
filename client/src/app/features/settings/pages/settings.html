@@ -115,32 +115,6 @@
           </form>
         </section>
 
-        <!-- Appearance — theme selector (persisted in localStorage). -->
-        <section class="wf-surface st-card">
-          <div class="st-appearance-row">
-            <div>
-              <h3 class="wf-card-title">מראה</h3>
-              <p class="wf-card-sub">בחר ערכת צבעים. ברירת המחדל היא כהה.</p>
-            </div>
-            <fieldset class="wf-segmented wf-segmented-inset st-theme-switch">
-              <legend>ערכת צבעים</legend>
-              @for (option of themeOptions; track option.value) {
-                <label class="wf-segmented-option">
-                  <input
-                    type="radio"
-                    name="theme"
-                    [value]="option.value"
-                    [checked]="theme() === option.value"
-                    (change)="setTheme(option.value)"
-                  />
-                  <i class="pi {{ option.icon }}" aria-hidden="true"></i>
-                  <span>{{ option.label }}</span>
-                </label>
-              }
-            </fieldset>
-          </div>
-        </section>
-
         <!-- Danger zone — opens a confirmation dialog (DELETE /api/account). -->
         <section class="wf-surface st-card st-danger">
           <div class="st-danger-row">

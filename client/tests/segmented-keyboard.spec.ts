@@ -65,34 +65,3 @@ test('reports range picker: Tab enters once, arrows change the range and the tre
   await expect(radio('יומי')).toBeChecked();
   await expect(page.getByRole('heading', { name: /תצוגה יומי/ })).toBeVisible();
 });
-
-test('settings theme picker: Tab enters once, arrows switch the theme', async ({ page }) => {
-  const html = page.locator('html');
-  await loginAsSeedUser(page);
-  await page.goto('/settings');
-  await expect(html).toHaveAttribute('data-theme', 'dark');
-
-  const group = page.getByRole('group', { name: 'ערכת צבעים' });
-  const radio = (name: string) => group.getByRole('radio', { name });
-  await expect(radio('כהה')).toBeChecked();
-
-  // Shift+Tab from the next stop (the danger zone button) lands on the checked option.
-  const deleteButton = page.getByRole('button', { name: 'מחק חשבון' });
-  await deleteButton.focus();
-  await page.keyboard.press('Shift+Tab');
-  expect(await focused(page)).toBe('radio:dark');
-  expect(await outlineOf(radio('כהה'))).toBe('solid');
-
-  await page.keyboard.press('ArrowDown');
-  await expect(radio('בהיר')).toBeChecked();
-  await expect(html).toHaveAttribute('data-theme', 'light');
-  expect(await page.evaluate(() => localStorage.getItem('theme'))).toBe('light');
-
-  // Arrows wrap around the group.
-  await page.keyboard.press('ArrowDown');
-  await expect(radio('כהה')).toBeChecked();
-  await expect(html).toHaveAttribute('data-theme', 'dark');
-
-  await page.keyboard.press('Tab');
-  await expect(deleteButton).toBeFocused();
-});

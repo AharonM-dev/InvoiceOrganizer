@@ -1,17 +1,16 @@
-import { Injectable, computed, inject } from '@angular/core';
+import { Injectable, computed } from '@angular/core';
 // Types only: the runtime import of chart.js lives in shared/ui/chart (app-chart) alone.
 import type { ChartData, ChartDataset, ChartOptions, ScriptableContext } from 'chart.js';
-import { ThemeService } from './theme.service';
 import { cssVar, withAlpha } from './theme-tokens';
 
 /*
  * The single source of chart styling: palette, dataset styles and options, all derived from the
  * --wf-* design tokens. Chart.js needs real color strings, so the tokens are resolved from <html>.
- * There are no hex fallbacks: styles.css defines every token for both themes and is loaded
- * before the app starts (and in the unit-test bundle).
+ * There are no hex fallbacks: styles.css defines every token and is loaded before the app
+ * starts (and in the unit-test bundle).
  */
 
-/** The --wf-* tokens the charts use, resolved for one theme. */
+/** The --wf-* tokens the charts use, resolved to color strings. */
 export interface ChartColors {
   text: string;
   textSecondary: string;
@@ -24,7 +23,7 @@ export interface ChartColors {
   surface: string;
 }
 
-/** Resolves the chart tokens for the theme currently applied to <html>. */
+/** Resolves the chart tokens from <html>. */
 export function readChartColors(): ChartColors {
   return {
     text: cssVar('--wf-text'),
@@ -197,18 +196,10 @@ export function detailedTrendOptions(c: ChartColors): ChartOptions<'line'> {
 }
 
 /**
- * Chart colors for the active theme, recomputed when ThemeService switches themes.
- *
- * Pages read `colors()` inside the computeds that build chart data and options, so a theme switch
- * hands app-chart new data and options and the chart on screen recolors in place.
+ * The chart colors, read from the tokens once, on first use (the app is light only, G3-05).
+ * Pages read `colors()` inside the computeds that build chart data and options.
  */
 @Injectable({ providedIn: 'root' })
-export class ChartThemeService {
-  private readonly theme = inject(ThemeService).theme;
-
-  readonly colors = computed(() => {
-    // Dependency only: ThemeService has already written data-theme when the signal changes.
-    this.theme();
-    return readChartColors();
-  });
+export class ChartColorsService {
+  readonly colors = computed(() => readChartColors());
 }

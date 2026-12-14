@@ -1,14 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Chart, ChartData, ChartOptions } from 'chart.js';
-import {
-  ChartThemeService,
-  LineChartData,
-  budgetLineStyle,
-  overviewTrendOptions,
-  readChartColors,
-} from '../../../core/theme/chart-theme';
-import { ThemeService } from '../../../core/theme/theme.service';
 import { ChartComponent } from './chart';
 
 @Component({
@@ -118,68 +110,5 @@ describe('ChartComponent (app-chart)', () => {
     await fixture.whenStable();
 
     expect(Chart.getChart(drawnOn)).toBeUndefined();
-  });
-});
-
-/** Builds its chart from ChartThemeService.colors inside computeds, the way Dashboard and Reports do. */
-@Component({
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChartComponent],
-  template: `<app-chart type="line" [data]="data()" [options]="options()" label="מגמה" />`,
-})
-class ThemedHostComponent {
-  private readonly colors = inject(ChartThemeService).colors;
-  readonly data = computed<LineChartData>(() => ({
-    labels: ['a', 'b'],
-    datasets: [{ data: [1, 2], ...budgetLineStyle(this.colors()) }],
-  }));
-  readonly options = computed<ChartOptions<'line'>>(() => ({
-    ...overviewTrendOptions(this.colors()),
-    animation: false,
-  }));
-}
-
-describe('ChartComponent (app-chart) with the chart theme', () => {
-  const html = document.documentElement;
-  let savedTheme: string | null;
-  let savedAttr: string | null;
-  let themes: ThemeService;
-  let fixture: ComponentFixture<ThemedHostComponent>;
-
-  const chart = () =>
-    Chart.getChart(fixture.nativeElement.querySelector('app-chart canvas') as HTMLCanvasElement)!;
-
-  beforeEach(async () => {
-    savedTheme = localStorage.getItem('theme');
-    savedAttr = html.getAttribute('data-theme');
-    themes = TestBed.inject(ThemeService);
-    themes.setTheme('dark');
-    fixture = TestBed.createComponent(ThemedHostComponent);
-    await fixture.whenStable();
-  });
-
-  afterEach(() => {
-    fixture.destroy();
-    if (savedTheme === null) localStorage.removeItem('theme');
-    else localStorage.setItem('theme', savedTheme);
-    if (savedAttr === null) html.removeAttribute('data-theme');
-    else html.setAttribute('data-theme', savedAttr);
-  });
-
-  it('recolors the same chart in place after a theme switch', async () => {
-    const first = chart();
-    const dark = readChartColors();
-    expect(first.data.datasets[0].borderColor).toBe(dark.textMuted);
-    const update = spyOn(first, 'update').and.callThrough();
-
-    themes.setTheme('light');
-    await fixture.whenStable();
-
-    const light = readChartColors();
-    expect(light.textMuted).not.toBe(dark.textMuted);
-    expect(chart()).toBe(first);
-    expect(update).toHaveBeenCalledTimes(1);
-    expect(first.data.datasets[0].borderColor).toBe(light.textMuted);
-    expect(first.options.scales?.['x']?.ticks?.color).toBe(light.textMuted);
   });
 });

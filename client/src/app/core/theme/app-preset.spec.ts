@@ -13,10 +13,8 @@ class PrimeNgHost {}
 
 describe('AppPreset', () => {
   const html = document.documentElement;
-  let savedAttr: string | null;
 
   beforeEach(async () => {
-    savedAttr = html.getAttribute('data-theme');
     TestBed.configureTestingModule({
       providers: [
         provideZonelessChangeDetection(),
@@ -25,7 +23,7 @@ describe('AppPreset', () => {
           theme: {
             preset: AppPreset,
             options: {
-              darkModeSelector: '[data-theme="dark"]',
+              darkModeSelector: 'none',
               cssLayer: { name: 'primeng', order: CSS_LAYER_ORDER.join(', ') },
             },
           },
@@ -34,11 +32,6 @@ describe('AppPreset', () => {
     });
     const fixture = TestBed.createComponent(PrimeNgHost);
     await fixture.whenStable();
-  });
-
-  afterEach(() => {
-    if (savedAttr === null) html.removeAttribute('data-theme');
-    else html.setAttribute('data-theme', savedAttr);
   });
 
   /** The colour a custom property paints, as the browser resolves it (rgb()). */
@@ -51,31 +44,36 @@ describe('AppPreset', () => {
     return color;
   }
 
-  for (const theme of ['light', 'dark']) {
-    it(`resolves --p-primary-color to --wf-accent in the ${theme} theme`, () => {
-      html.setAttribute('data-theme', theme);
+  it('resolves --p-primary-color to --wf-accent', () => {
+    expect(getComputedStyle(html).getPropertyValue('--wf-accent').trim()).not.toBe('');
+    expect(paintedColor('--p-primary-color')).toBe(paintedColor('--wf-accent'));
+  });
 
-      expect(getComputedStyle(html).getPropertyValue('--wf-accent').trim()).not.toBe('');
-      expect(paintedColor('--p-primary-color')).toBe(paintedColor('--wf-accent'));
-    });
+  it('resolves the form field background to --wf-bg', () => {
+    expect(paintedColor('--p-form-field-background')).toBe(paintedColor('--wf-bg'));
+  });
 
-    it(`resolves the form field background to --wf-bg in the ${theme} theme`, () => {
-      html.setAttribute('data-theme', theme);
+  it('maps the select option and toast component tokens to --wf-*', () => {
+    expect(paintedColor('--p-select-option-color')).toBe(paintedColor('--wf-text-secondary'));
+    expect(paintedColor('--p-select-option-selected-background')).toBe(
+      paintedColor('--wf-surface-2'),
+    );
+    expect(paintedColor('--p-toast-success-background')).toBe(paintedColor('--wf-surface'));
+    expect(paintedColor('--p-toast-error-border-color')).toBe(paintedColor('--wf-danger-dim'));
+  });
 
-      expect(paintedColor('--p-form-field-background')).toBe(paintedColor('--wf-bg'));
-    });
-
-    it(`maps the select option and toast component tokens to --wf-* in the ${theme} theme`, () => {
-      html.setAttribute('data-theme', theme);
-
-      expect(paintedColor('--p-select-option-color')).toBe(paintedColor('--wf-text-secondary'));
-      expect(paintedColor('--p-select-option-selected-background')).toBe(
-        paintedColor('--wf-surface-2'),
+  it('emits no dark colour scheme, so the OS colour scheme changes nothing', () => {
+    const rules = (list: CSSRuleList): CSSRule[] =>
+      Array.from(list).flatMap((rule) =>
+        'cssRules' in rule ? [rule, ...rules((rule as CSSGroupingRule).cssRules)] : [rule],
       );
-      expect(paintedColor('--p-toast-success-background')).toBe(paintedColor('--wf-surface'));
-      expect(paintedColor('--p-toast-error-border-color')).toBe(paintedColor('--wf-danger-dim'));
-    });
-  }
+    const media = Array.from(document.styleSheets)
+      .flatMap((sheet) => rules(sheet.cssRules))
+      .filter((rule): rule is CSSMediaRule => rule instanceof CSSMediaRule)
+      .map((rule) => rule.conditionText);
+
+    expect(media.filter((condition) => condition.includes('prefers-color-scheme'))).toEqual([]);
+  });
 
   it('is declared in the same layer order by PrimeNG and by styles/index.css', () => {
     const layerStatements = Array.from(document.styleSheets)

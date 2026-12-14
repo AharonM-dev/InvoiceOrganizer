@@ -10,42 +10,23 @@ export const VIEWPORTS: Record<ViewportName, { width: number; height: number }> 
 };
 
 export interface Combo {
-  /** File name of the screenshot, e.g. "desktop-app-dark-os-light". */
+  /** File name of the screenshot, e.g. "desktop". */
   name: string;
   viewport: ViewportName;
-  app: 'dark' | 'light';
-  os: 'dark' | 'light';
 }
 
-const combo = (viewport: ViewportName, app: Combo['app'], os: Combo['os']): Combo => ({
-  name: `${viewport}-app-${app}-os-${os}`,
+/**
+ * Desktop and mobile. The app is light only (G3-05), so there is no theme axis. The 1024px tablet
+ * width was dropped too (the sidebar is a drawer there, as on mobile).
+ */
+export const COMBOS: Combo[] = (['desktop', 'mobile'] as const).map((viewport) => ({
+  name: viewport,
   viewport,
-  app,
-  os,
-});
-
-/**
- * Desktop and mobile × app theme, with the OS colour scheme matching the app theme (dark/dark,
- * light/light). The 1024px tablet width was dropped too (the sidebar is a drawer there, as on mobile). Since PrimeNG follows the app theme (darkModeSelector, PR #11), a mismatched OS
- * scheme rendered the same pixels in 62 of 68 shots; the other 6 differed only in Chromium's
- * focus ring. So the OS dimension is not multiplied in; see OS_GUARD for the one check kept.
- */
-export const COMBOS: Combo[] = (['desktop', 'mobile'] as const).flatMap((viewport) => [
-  combo(viewport, 'dark', 'dark'),
-  combo(viewport, 'light', 'light'),
-]);
-
-/**
- * One app/OS mismatch, for scenarios with `osGuard`: app dark on a light OS. If PrimeNG overlays
- * ever follow the OS again instead of the app theme, the datepicker panel turns light here.
- */
-export const OS_GUARD: Combo = combo('desktop', 'dark', 'light');
+}));
 
 /** The combinations a scenario is shot in. */
 export function combosFor(scenario: Scenario): Combo[] {
-  return [...COMBOS, ...(scenario.osGuard ? [OS_GUARD] : [])].filter(
-    (c) => !scenario.only || scenario.only(c),
-  );
+  return COMBOS.filter((c) => !scenario.only || scenario.only(c));
 }
 
 export interface Scenario {
@@ -60,8 +41,6 @@ export interface Scenario {
   open?: (page: Page) => Promise<void>;
   /** Limit to some combinations, e.g. a state that only exists at narrow widths. */
   only?: (combo: Combo) => boolean;
-  /** Also shoot OS_GUARD (app theme ≠ OS colour scheme). */
-  osGuard?: boolean;
   /** Skip with this reason, e.g. while the page is about to change and has no baseline yet. */
   skip?: string;
 }
@@ -99,8 +78,8 @@ const invoicesReady = text(/מציג \d+ מתוך \d+ חשבוניות/);
 const reportsReady = text('5 ספקים מובילים');
 const uploadReady = (page: Page) => expect(page.locator('#up-pending-title')).toBeVisible();
 const reviewReady = (page: Page) => expect(page.locator('app-document-viewer img')).toBeVisible();
-const settingsReady = (page: Page) =>
-  expect(page.getByRole('group', { name: 'ערכת צבעים' })).toBeVisible();
+// The danger zone is the profile tab's last card, static like the rest of the tab.
+const settingsReady = heading('אזור מסוכן');
 
 export const SCENARIOS: Scenario[] = [
   // ---- Public pages ----
@@ -318,7 +297,6 @@ export const SCENARIOS: Scenario[] = [
   {
     name: 'reports-datepicker',
     path: '/reports',
-    osGuard: true,
     ready: reportsReady,
     open: async (page) => {
       await page.locator('.rp-date p-datepicker input').click();

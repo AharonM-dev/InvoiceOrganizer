@@ -44,15 +44,13 @@ rendered by Linux Chromium in `mcr.microsoft.com/playwright:v<@playwright/test v
   so nothing is fetched from the network.
 - **Motion**: `prefers-reduced-motion: reduce`, CSS animations disabled at capture time, and the
   tests wait for fonts, images and Chart.js canvases to settle.
-- **Auth**: a user and the app theme are put in `localStorage` before the app starts; no login.
+- **Auth**: a user is put in `localStorage` before the app starts; no login.
 
 ## Matrix
 
-`support/scenarios.ts`: 37 scenarios per viewport × 2 viewports (desktop 1440, mobile 390) ×
-2 themes, where the OS colour scheme matches the app theme (dark/dark, light/light). That is 148
-shots, plus one guard shot with the app dark and the OS light (`OS_GUARD`, the Reports
-datepicker): 149 baselines. The mismatched pairs were dropped because the app theme drives every colour,
-so they rendered the same pixels.
+`support/scenarios.ts`: every scenario × 2 viewports (desktop 1440, mobile 390), minus the
+states that exist at one width only: 80 baselines. The app is light only (G3-05), so there is no
+theme axis.
 
 Page shots grow the viewport to the full height of the app's scroll container; overlay shots
 (dialogs, pickers, drawer, mobile menu) are taken at the viewport size.

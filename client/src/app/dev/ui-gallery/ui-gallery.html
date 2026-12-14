@@ -7,22 +7,6 @@
         PrimeNG שנשארים.
       </p>
     </div>
-    <fieldset class="wf-segmented wf-segmented-inset">
-      <legend>ערכת צבעים</legend>
-      @for (option of themeOptions; track option.value) {
-        <label class="wf-segmented-option">
-          <input
-            type="radio"
-            name="gal-theme"
-            [value]="option.value"
-            [checked]="theme() === option.value"
-            (change)="setTheme(option.value)"
-          />
-          <i class="pi {{ option.icon }}" aria-hidden="true"></i>
-          <span>{{ option.label }}</span>
-        </label>
-      }
-    </fieldset>
   </header>
 
   <nav class="gal-nav" aria-label="מקטעי הגלריה">

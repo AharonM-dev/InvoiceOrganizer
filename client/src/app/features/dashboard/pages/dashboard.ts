@@ -4,7 +4,7 @@ import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { TopBarComponent } from '../../../layout/top-bar/top-bar';
 import {
-  ChartThemeService,
+  ChartColorsService,
   LineChartData,
   LineDataset,
   budgetLineStyle,
@@ -79,9 +79,9 @@ export class DashboardComponent implements OnInit {
   readonly monthlyBudget = signal(0);
   private readonly trend = signal<{ labels: string[]; data: number[] } | null>(null);
 
-  /* ---- Chart config (follows the active theme; app-chart updates the chart in place) ---- */
+  /* ---- Chart config (colours from the --wf-* tokens; app-chart updates the chart in place) ---- */
 
-  private readonly chartColors = inject(ChartThemeService).colors;
+  private readonly chartColors = inject(ChartColorsService).colors;
   readonly expenseTrendOptions = computed(() => overviewTrendOptions(this.chartColors()));
   readonly categoryOptions = categoryDoughnutOptions();
 
