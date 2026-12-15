@@ -33,6 +33,36 @@ textarea {
   box-sizing: border-box;
 }
 
+/* The one focus ring (R1.5, Q-01): 2px ink, 2px off the element, on every keyboard focus.
+   PrimeNG draws the same ring from AppPreset's focusRing tokens. A component that styles focus
+   itself only changes the border (a field on a mouse click) and never removes this outline. */
+:focus-visible {
+  outline: var(--wf-focus-ring);
+  outline-offset: var(--wf-focus-ring-offset);
+}
+
+/* p-select keeps focus on its label but rings the whole field (AppPreset), so the label draws none. */
+.p-select-label:focus-visible {
+  outline: none;
+}
+
+/* Reduced motion (Q-08): all motion off. !important because component styles are unlayered and
+   beat this layer otherwise. The durations are near zero, not none, so transitionend and
+   animationend still fire (PrimeNG's datepicker waits for its animation to end). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  ::backdrop {
+    /* stylelint-disable declaration-no-important -- the one global override, see above */
+    animation-duration: var(--wf-duration-reduced) !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: var(--wf-duration-reduced) !important;
+    scroll-behavior: auto !important;
+    /* stylelint-enable declaration-no-important */
+  }
+}
+
 /* Scrollbar */
 * {
   scrollbar-width: thin;

@@ -80,9 +80,23 @@ export function categoryDoughnutData(
   };
 }
 
+/**
+ * Chart.js animates on its own (canvas and JS, out of reach of the global reduced-motion CSS
+ * rule in base.css), so the options turn it off when the user asks for reduced motion.
+ * Read at call time, like the colours.
+ */
+export function prefersReducedMotion(): boolean {
+  return globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+}
+
+function motion(): { animation?: false } {
+  return prefersReducedMotion() ? { animation: false } : {};
+}
+
 /** The legend is rendered as HTML next to the chart, so Chart.js draws none. */
 export function categoryDoughnutOptions(): ChartOptions<'doughnut'> {
   return {
+    ...motion(),
     maintainAspectRatio: false,
     cutout: '70%',
     plugins: { legend: { display: false } },
@@ -97,11 +111,11 @@ export type LineDataset = ChartDataset<'line'>;
 type LineStyle = Omit<LineDataset, 'data'>;
 
 /**
- * Chart text: the app's family (Chart.js otherwise draws in its own default) at the micro size,
- * 12px (spec §6: chart labels). Read at call time, like the colours. A fresh object per use.
+ * Chart text: the app's family (Chart.js otherwise draws in its own default) at the micro size
+ * (spec §6: chart labels). Read at call time, like the colours. A fresh object per use.
  */
 export function chartFont() {
-  return { family: cssVar('--wf-sans'), size: 12 };
+  return { family: cssVar('--wf-sans'), size: parseFloat(cssVar('--wf-font-size-sm')) };
 }
 
 /** Axis tick labels: muted, micro. A fresh object per axis. */
@@ -158,6 +172,7 @@ export function spendGradientStyle(c: ChartColors): LineStyle {
 /** Compact trend (dashboard): legend top-end, no vertical grid lines. */
 export function overviewTrendOptions(c: ChartColors): ChartOptions<'line'> {
   return {
+    ...motion(),
     maintainAspectRatio: false,
     plugins: {
       legend: {
@@ -177,6 +192,7 @@ export function overviewTrendOptions(c: ChartColors): ChartOptions<'line'> {
 export function detailedTrendOptions(c: ChartColors): ChartOptions<'line'> {
   const gridColor = withAlpha(c.border, 0.6);
   return {
+    ...motion(),
     maintainAspectRatio: false,
     aspectRatio: 0.6,
     plugins: {

@@ -10,6 +10,7 @@ import {
   chartFont,
   detailedTrendOptions,
   overviewTrendOptions,
+  prefersReducedMotion,
   readChartColors,
   spendAreaStyle,
   spendGradientStyle,
@@ -147,11 +148,14 @@ describe('chart theme', () => {
 
     const font = {
       family: getComputedStyle(document.documentElement).getPropertyValue('--wf-sans').trim(),
-      size: 12,
+      size: parseFloat(
+        getComputedStyle(document.documentElement).getPropertyValue('--wf-font-size-sm'),
+      ),
     };
 
     it('draws its text in the app family at the micro size', () => {
       expect(font.family).toContain('Rubik');
+      expect(font.size).toBe(12);
       expect(chartFont()).toEqual(font);
     });
 
@@ -192,6 +196,29 @@ describe('chart theme', () => {
 
       const yTicks = options.scales?.['y']?.ticks as { callback: (value: number) => string };
       expect(yTicks.callback(1500)).toBe('₪1500');
+    });
+  });
+
+  describe('reduced motion', () => {
+    const builders = {
+      doughnut: () => categoryDoughnutOptions(),
+      overview: () => overviewTrendOptions(COLORS),
+      detailed: () => detailedTrendOptions(COLORS),
+    };
+
+    function stubReducedMotion(reduce: boolean): void {
+      spyOn(window, 'matchMedia').and.returnValue({ matches: reduce } as MediaQueryList);
+    }
+
+    it('turns Chart.js animation off when the user asks for reduced motion', () => {
+      stubReducedMotion(true);
+      expect(prefersReducedMotion()).toBeTrue();
+      for (const build of Object.values(builders)) expect(build().animation).toBeFalse();
+    });
+
+    it("keeps Chart.js's own animation otherwise", () => {
+      stubReducedMotion(false);
+      for (const build of Object.values(builders)) expect('animation' in build()).toBeFalse();
     });
   });
 

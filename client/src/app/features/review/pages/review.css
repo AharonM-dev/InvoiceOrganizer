@@ -109,7 +109,6 @@
   width: 100%;
   box-sizing: border-box;
   font-family: inherit;
-  outline: none;
   -moz-appearance: textfield;
 }
 .rv-input::-webkit-outer-spin-button,
@@ -279,7 +278,6 @@
   padding: 4px 6px;
   margin-inline-start: -6px;
   font-family: inherit;
-  outline: none;
 }
 .rv-item-name-input:hover {
   border-color: var(--wf-border-control);

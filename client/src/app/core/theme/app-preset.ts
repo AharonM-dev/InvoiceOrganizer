@@ -122,10 +122,25 @@ const components = {
   },
 };
 
+/**
+ * The one focus ring (base.css `:focus-visible`, `--wf-focus-ring`): 2px ink, 2px off the element.
+ * A preset token takes a width and a colour, not the shorthand, so the two are spelled out here.
+ * Aura draws no ring on form fields (only a border colour); they get the same ring.
+ */
+const focusRing = {
+  width: '2px',
+  style: 'solid',
+  color: 'var(--wf-accent)',
+  offset: 'var(--wf-focus-ring-offset)',
+  shadow: 'none',
+};
+
 /** Aura with its primary palette, semantic colour tokens and component tokens from `--wf-*`. */
 export const AppPreset = definePreset(Aura, {
   semantic: {
     primary: accentPalette,
+    focusRing,
+    formField: { focusRing },
     colorScheme: { light: wfScheme },
   },
   components,

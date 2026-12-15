@@ -34,6 +34,12 @@
 .inv-search:focus-within {
   border-color: var(--wf-accent);
 }
+
+/* The input has no frame of its own: the pill around it draws the one focus ring (base.css). */
+.inv-search:has(> .inv-search-input:focus-visible) {
+  outline: var(--wf-focus-ring);
+  outline-offset: var(--wf-focus-ring-offset);
+}
 .inv-search .pi {
   color: var(--wf-text-muted);
   font-size: var(--wf-font-size-md);
@@ -65,7 +71,6 @@
   cursor: pointer;
 }
 .inv-select:focus {
-  outline: none;
   border-color: var(--wf-accent);
 }
 

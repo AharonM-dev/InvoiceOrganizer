@@ -42,8 +42,9 @@
   --wf-chart-bar: #e4e3de; /* chart bars; the lightest category colour */
   --wf-chart-other: #c9c9c4; /* the "other" share of a chart or meter; a category colour */
 
-  /* The one focus ring (R1.5): 2px ink. It follows --wf-accent on purpose; the other slots are
-     literal values so each changes on its own. */
+  /* The one focus ring (base.css :focus-visible; AppPreset's focusRing for PrimeNG): 2px ink.
+     It follows --wf-accent on purpose; the other slots are literal values so each changes on its
+     own. */
   --wf-focus-ring: 2px solid var(--wf-accent);
   --wf-focus-ring-offset: 2px;
 
@@ -79,12 +80,13 @@
 
   /* Motion */
   --wf-duration-fast: 0.15s; /* hover and focus colour changes */
-  --wf-duration-medium: 0.25s;
+  --wf-duration-medium: 0.2s; /* entering content (Soft: 200ms) */
   --wf-duration-slow: 0.3s;
   --wf-ease: ease;
   --wf-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
   --wf-ease-out: ease-out; /* entering content; not used yet */
   --wf-duration-count: 400ms; /* counting up an amount; not used yet */
+  --wf-duration-reduced: 0.01ms; /* every duration under prefers-reduced-motion (base.css) */
 
   /* Elevation. Cards have a shadow and no border. */
   --wf-shadow-card: 0 1px 2px rgb(20 20 30 / 5%), 0 6px 18px rgb(20 20 30 / 5%);

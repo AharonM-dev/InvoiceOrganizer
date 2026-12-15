@@ -75,13 +75,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .wf-dialog,
-  .wf-dialog::backdrop {
-    transition: none;
-  }
-}
-
 .wf-dialog-header {
   display: flex;
   align-items: center;
@@ -120,10 +113,6 @@
 .wf-dialog-close:hover:not(:disabled) {
   background: var(--wf-surface-2);
   color: var(--wf-text);
-}
-.wf-dialog-close:focus-visible {
-  outline: 2px solid var(--wf-accent);
-  outline-offset: 2px;
 }
 /* The one disabled look (primitives.css .wf-btn:disabled). */
 .wf-dialog-close:disabled {
@@ -222,10 +211,4 @@
   flex-direction: column;
   padding: 0 20px 20px;
   color: var(--wf-text);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .wf-dialog.wf-dialog-sheet {
-    transition: none;
-  }
 }
