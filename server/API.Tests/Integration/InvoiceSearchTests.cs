@@ -66,18 +66,40 @@ public class InvoiceSearchTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Accented_latin_names_match_when_the_accented_letter_is_typed_as_stored()
+    {
+        // SQLite's lower() folds A–Z only, and the term is folded the same way (T-8 a).
+        var (user, noir, categoryId) = await NewUserAsync("CAFÉ Noir");
+        var cafe = await user.CreateSupplierAsync("Café Bleu", taxId: null);
+        var hebrew = await user.CreateSupplierAsync("קפה שחור", taxId: null);
+        var a = await AddAsync(user, noir, categoryId, March);
+        var b = await AddAsync(user, cafe, categoryId, March);
+        var c = await AddAsync(user, hebrew, categoryId, March);
+        var (other, otherSupplier, otherCategory) = await NewUserAsync("CAFÉ Noir");
+        await AddAsync(other, otherSupplier, otherCategory, March);
+
+        Assert.Equal(new[] { a }, Ids(await SearchAsync(user, Q("CAFÉ"))));
+        Assert.Equal(new[] { a }, Ids(await SearchAsync(user, Q("cafÉ noir"))));
+        Assert.Equal(new[] { b }, Ids(await SearchAsync(user, Q("café"))));
+        Assert.Equal(new[] { b }, Ids(await SearchAsync(user, Q("CAFé BLEU"))));
+        Assert.Equal(new[] { c }, Ids(await SearchAsync(user, Q("קפה"))));
+    }
+
+    [Fact]
     public async Task A_number_matches_the_amount_to_the_agorot_and_never_part_of_it()
     {
         var (user, supplierId, categoryId) = await NewUserAsync();
         var exact = await AddAsync(user, supplierId, categoryId, March, total: 1234.50m, subtotal: null, vat: null);
         var large = await AddAsync(user, supplierId, categoryId, March, total: 4500m, subtotal: null, vat: null);
         await AddAsync(user, supplierId, categoryId, March, total: 450.01m, subtotal: null, vat: null);
+        await AddAsync(user, supplierId, categoryId, March, total: 123m, subtotal: null, vat: null);
 
         Assert.Equal(new[] { exact }, Ids(await SearchAsync(user, Q("1,234.50"))));
         Assert.Equal(new[] { exact }, Ids(await SearchAsync(user, Q("₪1234.5"))));
         Assert.Equal(new[] { large }, Ids(await SearchAsync(user, Q("4500"))));
         Assert.Empty((await SearchAsync(user, Q("450"))).Items);   // not 4,500.00, not 450.01
         Assert.Empty((await SearchAsync(user, Q("1234"))).Items);  // not 1,234.50
+        Assert.Empty((await SearchAsync(user, Q("1,23"))).Items);  // not an amount, so not 123.00 (T-8 b)
     }
 
     [Fact]

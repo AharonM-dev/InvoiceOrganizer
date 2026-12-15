@@ -58,13 +58,14 @@ public class FailureCodeTests(ScriptedExtractorFactory factory) : IClassFixture<
     [Fact]
     public async Task An_extraction_failure_stores_its_code_and_the_waiting_list_shows_it()
     {
-        factory.Extractor.Next = Throw(new InvoiceExtractionException("Gemini returned HTTP 429.", FailureCodes.ServiceUnavailable));
+        factory.Extractor.Next = Throw(new InvoiceExtractionException("Gemini returned HTTP 429.", FailureCodes.ServiceUnavailable,
+            InvoiceExtractionException.ServiceUnavailableUserMessage));
         var user = await factory.RegisterUserAsync("codes");
         var id = await user.UploadAsync();
 
         var failed = await WaitForStatusAsync(id, OcrStatuses.Failed);
 
-        Assert.Equal((FailureCodes.ServiceUnavailable, InvoiceExtractionException.DefaultUserMessage),
+        Assert.Equal((FailureCodes.ServiceUnavailable, InvoiceExtractionException.ServiceUnavailableUserMessage),
             (failed.FailureCode, failed.ProcessingError));
         Assert.Equal(FailureCodes.ServiceUnavailable, Assert.Single(await WaitingAsync(user)).FailureCode);
     }

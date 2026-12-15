@@ -32,16 +32,19 @@ public class DemoAccountCleaner(AppDbContext db, AccountDeletion deletion, TimeP
 }
 
 /// <summary>
-/// Runs <see cref="DemoAccountCleaner"/> every <see cref="DemoOptions.CleanupInterval"/>. The first round is one
-/// interval after startup, not during it, so it never races the database setup (migrations, tests).
+/// Runs <see cref="DemoAccountCleaner"/> once at startup, so accounts that expired while the API was down go at once,
+/// then every <see cref="DemoOptions.CleanupInterval"/>. A failed round is logged and the next one runs on time.
 /// </summary>
 public class DemoCleanupService(IServiceScopeFactory scopeFactory, IOptions<DemoOptions> options, TimeProvider time,
     ILogger<DemoCleanupService> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
+        // Off the startup path: the host goes on starting while the first round runs.
+        await Task.Yield();
+
         using var timer = new PeriodicTimer(options.Value.CleanupInterval, time);
-        while (await WaitForNextTickAsync(timer, stoppingToken))
+        do
         {
             try
             {
@@ -57,7 +60,7 @@ public class DemoCleanupService(IServiceScopeFactory scopeFactory, IOptions<Demo
                 // A failed round is retried at the next tick; the job must keep running.
                 logger.LogError(ex, "Demo account cleanup failed.");
             }
-        }
+        } while (await WaitForNextTickAsync(timer, stoppingToken));
     }
 
     private static async Task<bool> WaitForNextTickAsync(PeriodicTimer timer, CancellationToken ct)

@@ -21,7 +21,7 @@ public sealed record PendingDraft(ExtractedData? Draft, DateOnly Date, decimal? 
 public static class PendingDrafts
 {
     /// <summary>The statuses of a document still in the queue: reading, waiting for review, failed.</summary>
-    public static readonly string[] Statuses = [OcrStatuses.Pending, OcrStatuses.PendingValidation, OcrStatuses.Failed];
+    public static readonly IReadOnlyList<string> Statuses = [OcrStatuses.Pending, OcrStatuses.PendingValidation, OcrStatuses.Failed];
 
     /// <summary>
     /// Reads a document in the queue. Only a document waiting for review has a draft: one still reading or

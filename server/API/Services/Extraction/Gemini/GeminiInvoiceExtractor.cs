@@ -55,7 +55,7 @@ public class GeminiInvoiceExtractor : IInvoiceExtractor
             throw new InvoiceExtractionException(
                 "Gemini request failed or timed out.",
                 FailureCodes.ServiceUnavailable,
-                "שירות החילוץ האוטומטי אינו זמין כרגע. נסה שוב בעוד כמה דקות.",
+                InvoiceExtractionException.ServiceUnavailableUserMessage,
                 ex);
         }
 
@@ -67,8 +67,10 @@ public class GeminiInvoiceExtractor : IInvoiceExtractor
             {
                 _logger.LogWarning("Gemini returned {StatusCode}: {Body}",
                     (int)response.StatusCode, Truncate(body, MaxLoggedErrorBodyLength));
+                var failureCode = FailureCodeOf(response.StatusCode);
                 throw new InvoiceExtractionException($"Gemini returned HTTP {(int)response.StatusCode}.",
-                    FailureCodeOf(response.StatusCode));
+                    failureCode,
+                    failureCode == FailureCodes.ServiceUnavailable ? InvoiceExtractionException.ServiceUnavailableUserMessage : null);
             }
 
             return GeminiResponseParser.Parse(body);
@@ -76,11 +78,12 @@ public class GeminiInvoiceExtractor : IInvoiceExtractor
     }
 
     /// <summary>
-    /// Too many requests (429) or a server error (5xx) is Gemini being unavailable, so retrying later may work;
-    /// any other refusal (a bad request, a bad key) won't get better by retrying.
+    /// A request timeout (408), too many requests (429) or a server error (5xx) is Gemini being unavailable, so
+    /// retrying later may work (the resilience handler retries the same ones as transient); any other refusal
+    /// (a bad request, a bad key) won't get better by retrying.
     /// </summary>
     private static string FailureCodeOf(HttpStatusCode status) =>
-        status == HttpStatusCode.TooManyRequests || (int)status >= 500
+        status is HttpStatusCode.RequestTimeout or HttpStatusCode.TooManyRequests || (int)status >= 500
             ? FailureCodes.ServiceUnavailable
             : FailureCodes.Unreadable;
 

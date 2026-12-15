@@ -22,6 +22,14 @@ public class PendingDraftsTests
     }
 
     [Fact]
+    public void The_queue_statuses_are_read_only()
+    {
+        Assert.Equal([OcrStatuses.Pending, OcrStatuses.PendingValidation, OcrStatuses.Failed], PendingDrafts.Statuses);
+        // A caller can't change the shared list (T-8 e).
+        Assert.Throws<NotSupportedException>(() => ((IList<string>)PendingDrafts.Statuses)[0] = OcrStatuses.Saved);
+    }
+
+    [Fact]
     public void A_document_waiting_for_review_counts_by_its_draft()
     {
         var pending = PendingDrafts.Read(OcrStatuses.PendingValidation, Draft(), UploadedAt, TimeZoneInfo.Utc);
