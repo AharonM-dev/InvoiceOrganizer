@@ -54,6 +54,18 @@ public class PeriodSummaryCalculatorTests
     }
 
     [Fact]
+    public void On_its_last_day_an_open_period_still_compares_the_same_number_of_days()
+    {
+        var april = PeriodOf("2027-04-01");
+        var invoices = new[] { Inv("2027-03-05", 100m), Inv("2027-03-31", 500m), Inv("2027-04-02", 40m) };
+
+        var comparison = Calculate(april, "2027-04-30", invoices).Comparison;
+
+        // 30 days so far: 1–30 March, so the 31st is out while April is open (D-14).
+        Assert.Equal((30, true, 40m, 100m, 1), (comparison.Days, comparison.Partial, comparison.Current, comparison.Average, comparison.PeriodsUsed));
+    }
+
+    [Fact]
     public void An_ended_period_compares_whole_earlier_periods_even_when_they_are_longer()
     {
         var february = PeriodOf("2027-02-01");
@@ -106,6 +118,24 @@ public class PeriodSummaryCalculatorTests
         Assert.Empty(summary.Categories);
         Assert.Empty(summary.Suppliers);
         Assert.Equal(new PendingSummary(0, 0, 0m), summary.Pending);
+    }
+
+    [Fact]
+    public void The_comparison_crosses_the_year()
+    {
+        var february = PeriodOf("2027-02-01");
+        // First invoice in October 2026; November is empty.
+        var invoices = new[]
+        {
+            Inv("2026-10-15", 200m), Inv("2026-12-03", 300m), Inv("2027-01-20", 100m), Inv("2027-02-10", 50m),
+        };
+
+        var comparison = Calculate(february, "2027-03-10", invoices).Comparison;
+
+        Assert.Equal((4, 150m), (comparison.PeriodsUsed, comparison.Average)); // (200 + 0 + 300 + 100) / 4
+        Assert.Equal(
+            [new DateOnly(2026, 10, 1), new DateOnly(2026, 11, 1), new DateOnly(2026, 12, 1), new DateOnly(2027, 1, 1), new DateOnly(2027, 2, 1)],
+            comparison.Bars.Select(b => b.Start));
     }
 
     [Fact]

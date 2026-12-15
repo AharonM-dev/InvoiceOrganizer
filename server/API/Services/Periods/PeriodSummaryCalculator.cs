@@ -100,9 +100,9 @@ public static class PeriodSummaryCalculator
         IReadOnlyCollection<SummaryInvoice> invoices)
     {
         var (days, partial) = ComparisonDays(span, today);
-        // Once every day of the period is in (it ended, or today is its last day), earlier periods count whole,
-        // even when they are longer: a 31-day January against an ended 28-day February.
-        var whole = days == Length(span);
+        // While the period is open, its last day too, earlier periods count over their first `days` days (D-14).
+        // Once it has ended they count whole, even when longer: a 31-day January against an ended 28-day February.
+        var whole = !partial;
 
         decimal SumIn(PeriodSpan s) => invoices.Where(i => s.Contains(i.Date)).Sum(i => i.Total);
 

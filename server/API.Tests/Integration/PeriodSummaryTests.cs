@@ -187,6 +187,9 @@ public class PeriodSummaryTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal((118m, 1), (summary.Total, summary.Period.InvoiceCount));
         Assert.Equal(new PendingSummary(0, 0, 0m), summary.Pending);
         Assert.Equal(supplierId, Assert.Single(summary.Suppliers).SupplierId);
+        Assert.Equal(118m, Assert.Single(summary.Categories).Amount);
+        Assert.Equal(118m, summary.Comparison.Current);
+        Assert.Equal(118m, summary.Comparison.Bars.Sum(b => b.Total));
 
         // The existing summary endpoints (CountedInvoices(userId), from the PR #50 review; D-4).
         var range = $"from={day:yyyy-MM-dd}&to={day:yyyy-MM-dd}";
