@@ -67,6 +67,7 @@
   --wf-font-size-sm: 12px; /* micro: field marks, chart labels, mono labels, table heads */
   --wf-font-size-md: 13px; /* small: secondary text and labels */
   --wf-font-size-body: 15px; /* body and control text */
+  --wf-font-size-brand: 16px; /* the app name beside the logo */
   --wf-font-size-xl: 17px; /* card title, dialog title */
   --wf-font-size-2xl: 24px; /* screen title */
   --wf-font-size-total: 30px; /* amount in a list (no such figure today); not used yet */

@@ -11,9 +11,10 @@ describe('Brand (app-brand)', () => {
   });
 
   it('reads as the app name: the logo is decorative', () => {
-    const logo = el().querySelector('.brand-logo');
-    expect(logo?.textContent).toBe('IO');
+    const logo = el().querySelector('svg.brand-logo');
+    expect(logo).not.toBeNull();
     expect(logo?.getAttribute('aria-hidden')).toBe('true');
+    expect(logo?.getAttribute('focusable')).toBe('false');
     expect(el().querySelector('.brand-name')?.textContent).toBe('Invoice Organizer');
   });
 
