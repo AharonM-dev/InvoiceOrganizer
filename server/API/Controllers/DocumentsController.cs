@@ -1,6 +1,8 @@
+using System.Text.Json;
 using API.Constants;
 using API.Data;
 using API.DTOs.Documents;
+using API.DTOs.Ocr;
 using API.Extensions;
 using API.Services;
 using API.Services.Extraction;
@@ -13,7 +15,7 @@ namespace API.Controllers;
 
 /// <summary>
 /// Uploaded documents: the original file (for the viewer), the "awaiting review / failed" list,
-/// and the reject / retry actions.
+/// the waiting list of the new home ("מחכה לך"), and the reject / retry actions.
 /// Uploaded files are never served as static files. They are only reachable here, with a JWT,
 /// and only by their owner. A document owned by someone else returns 404 (never 403), so its
 /// existence is not revealed.
@@ -25,7 +27,8 @@ public class DocumentsController(
     AppDbContext db,
     IWebHostEnvironment env,
     IBackgroundTaskQueue queue,
-    OcrWorker ocrWorker) : ControllerBase
+    OcrWorker ocrWorker,
+    TimeProvider time) : ControllerBase
 {
     // Closed list: anything else stored on disk is never served.
     private static readonly Dictionary<string, (string ContentType, string FileType)> AllowedFileTypes =
@@ -40,6 +43,9 @@ public class DocumentsController(
         };
 
     private static readonly string[] DefaultListStatuses = [OcrStatuses.PendingValidation, OcrStatuses.Failed];
+
+    // Everything still waiting for the user, as the period state counts it (PeriodsController).
+    private static readonly string[] WaitingStatuses = [OcrStatuses.Pending, OcrStatuses.PendingValidation, OcrStatuses.Failed];
 
     /// <summary>Lists the user's documents in the given statuses (comma separated), newest first.</summary>
     [HttpGet]
@@ -74,6 +80,52 @@ public class DocumentsController(
             Status = d.OcrStatus,
             FileType = AllowedFileTypes.TryGetValue(Path.GetExtension(d.FilePath), out var t) ? t.FileType : "",
             ErrorMessage = d.OcrStatus == OcrStatuses.Failed ? FriendlyError(d.ProcessingError) : null
+        }).ToList();
+    }
+
+    /// <summary>
+    /// The waiting list (spec §3, §4.1 area 1): every document still being read, waiting for review or failed,
+    /// across all periods, newest first, each as one item with its supplier, estimated total and check codes.
+    /// A new endpoint, so <c>GET api/documents</c> stays as the current client uses it.
+    /// </summary>
+    [HttpGet("waiting")]
+    [ProducesResponseType<List<WaitingItemDto>>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<List<WaitingItemDto>>> GetWaiting()
+    {
+        var userId = User.GetUserId();
+        var docs = await db.UploadedDocuments.AsNoTracking()
+            .Where(d => d.UserId == userId && WaitingStatuses.Contains(d.OcrStatus))
+            .OrderByDescending(d => d.UploadedAt).ThenByDescending(d => d.Id)
+            .Select(d => new { d.Id, d.UploadedAt, d.OcrStatus, d.FilePath, d.ExtractedJson, d.ProcessingError })
+            .ToListAsync();
+
+        var today = DateOnly.FromDateTime(time.GetLocalNow().DateTime);
+        return docs.Select(d =>
+        {
+            // Only a document waiting for review has a draft; a failed retry may still hold an old one.
+            var draft = d.OcrStatus == OcrStatuses.PendingValidation ? ReadDraft(d.ExtractedJson) : null;
+            // Checked now rather than read from the draft: older drafts have no codes, and date checks
+            // ("in the future") follow today.
+            var checks = draft is null ? [] : ExtractedDataValidator.Check(draft, today);
+            return new WaitingItemDto
+            {
+                Id = d.Id,
+                Status = d.OcrStatus switch
+                {
+                    OcrStatuses.Pending => WaitingStatus.Reading,
+                    OcrStatuses.PendingValidation => WaitingStatus.ToReview,
+                    _ => WaitingStatus.Failed,
+                },
+                SupplierName = string.IsNullOrWhiteSpace(draft?.SupplierName) ? null : draft.SupplierName.Trim(),
+                EstimatedTotal = draft?.Total ?? (draft?.Subtotal is { } subtotal && draft.VatAmount is { } vat ? subtotal + vat : null),
+                Date = draft?.InvoiceDate ?? LocalDate(d.UploadedAt),
+                DateIsUploadDate = draft?.InvoiceDate is null,
+                UploadedAt = DateTime.SpecifyKind(d.UploadedAt, DateTimeKind.Utc),
+                FileType = AllowedFileTypes.TryGetValue(Path.GetExtension(d.FilePath), out var t) ? t.FileType : "",
+                CheckCount = checks.Count,
+                Checks = checks,
+                FailureCode = d.OcrStatus == OcrStatuses.Failed ? FailureCodeOf(d.ProcessingError) : null,
+            };
         }).ToList();
     }
 
@@ -208,6 +260,36 @@ public class DocumentsController(
         !string.IsNullOrWhiteSpace(processingError) && processingError.Any(c => c is >= '֐' and <= '׿')
             ? processingError
             : InvoiceExtractionException.DefaultUserMessage;
+
+    /// <summary>The stored draft; null when there is none or it can't be read.</summary>
+    private static ExtractedData? ReadDraft(string? json)
+    {
+        if (string.IsNullOrWhiteSpace(json))
+            return null;
+        try
+        {
+            return JsonSerializer.Deserialize<ExtractedData>(json);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Upload times are stored in UTC; the date shown is the server's local one (as for periods, D-6).</summary>
+    private DateOnly LocalDate(DateTime utc) =>
+        DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), time.LocalTimeZone));
+
+    /// <summary>
+    /// The failure code for the message the worker stored. Only the user message is stored today, so the two
+    /// specific failures the extractor reports are recognised by their text; anything else is "unreadable".
+    /// </summary>
+    private static string FailureCodeOf(string? processingError) => processingError switch
+    {
+        not null when processingError.StartsWith("סוג הקובץ אינו נתמך", StringComparison.Ordinal) => FailureCodes.UnsupportedFile,
+        not null when processingError.StartsWith("שירות החילוץ האוטומטי אינו זמין", StringComparison.Ordinal) => FailureCodes.ServiceUnavailable,
+        _ => FailureCodes.Unreadable,
+    };
 
     private ObjectResult DocumentNotFound() =>
         Problem(statusCode: StatusCodes.Status404NotFound,

@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using API.Entities;
 using API.Services.Invoices;
 
@@ -50,6 +51,12 @@ public class ExtractedData
     /// </summary>
     public List<string> Warnings { get; set; } = [];
 
+    /// <summary>
+    /// The post-extraction checks behind <see cref="Warnings"/>, as stable codes with the values the client needs
+    /// to word them (Q-10). Empty on drafts stored before codes existed. See <see cref="ExtractionCheck"/>.
+    /// </summary>
+    public List<ExtractionCheck> Checks { get; set; } = [];
+
     public InvoiceInput ToInput() => new()
     {
         InvoiceNumber = InvoiceNumber,
@@ -71,4 +78,76 @@ public class ExtractedData
             CategoryId = i.CategoryId,
         }).ToList(),
     };
+}
+
+/// <summary>
+/// One finding of <c>ExtractedDataValidator</c>: a stable <see cref="Code"/> (one of <see cref="CheckCodes"/>) and
+/// only the values that code uses; the others are null and left out of the JSON. The client owns the wording (Q-10).
+/// </summary>
+public sealed class ExtractionCheck
+{
+    public string Code { get; set; } = string.Empty;
+
+    /// <summary>1-based line number (<see cref="CheckCodes.LineMismatch"/>).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Line { get; set; }
+
+    /// <summary>The figure that was computed: unit price × quantity, or the sum of the lines.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? Computed { get; set; }
+
+    /// <summary>The printed figure it was compared with: the line amount, the subtotal or the total.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? Printed { get; set; }
+
+    /// <summary>The three printed totals (<see cref="CheckCodes.TotalsMismatch"/>).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? Subtotal { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? VatAmount { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? Total { get; set; }
+
+    /// <summary>The tax id as extracted (<see cref="CheckCodes.TaxIdCheckDigit"/>).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? TaxId { get; set; }
+
+    /// <summary>The invoice date (<see cref="CheckCodes.FutureDate"/>, <see cref="CheckCodes.OldDate"/>).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DateOnly? Date { get; set; }
+
+    /// <summary>The age limit in years (<see cref="CheckCodes.OldDate"/>).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Years { get; set; }
+}
+
+/// <summary>The codes of <see cref="ExtractionCheck"/>. Stable: the client keys its wording on them.</summary>
+public static class CheckCodes
+{
+    /// <summary>No lines were extracted.</summary>
+    public const string NoLines = "no-lines";
+
+    /// <summary>A line's unit price × quantity differs from its printed amount.</summary>
+    public const string LineMismatch = "line-mismatch";
+
+    /// <summary>The sum of the lines differs from the printed subtotal (and from the total).</summary>
+    public const string LinesVsSubtotal = "lines-vs-subtotal";
+
+    /// <summary>No subtotal: the sum of the lines differs from the printed total (and from total − VAT).</summary>
+    public const string LinesVsTotal = "lines-vs-total";
+
+    /// <summary>Subtotal + VAT differs from the total.</summary>
+    public const string TotalsMismatch = "totals-mismatch";
+
+    /// <summary>The supplier's ח.פ. / ע.מ. fails its check digit.</summary>
+    public const string TaxIdCheckDigit = "tax-id-check-digit";
+
+    public const string NoDate = "no-date";
+    public const string FutureDate = "future-date";
+
+    /// <summary>Older than <see cref="ExtractionCheck.Years"/> years: probably a misread year.</summary>
+    public const string OldDate = "old-date";
+
+    public static readonly IReadOnlyList<string> All =
+        [NoLines, LineMismatch, LinesVsSubtotal, LinesVsTotal, TotalsMismatch, TaxIdCheckDigit, NoDate, FutureDate, OldDate];
 }

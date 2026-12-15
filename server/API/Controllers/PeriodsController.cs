@@ -17,7 +17,8 @@ namespace API.Controllers;
 /// Reporting periods (spec §5.2): each period's state, the export for the accountant, and marking it as sent.
 /// Periods follow the user's <see cref="Users.ReportingPeriod"/> setting and are addressed by their first day,
 /// e.g. <c>api/periods/2026-11-01</c>. Amounts follow <see cref="InvoiceAmounts"/> (approved only, document totals).
-/// Open warnings (R2.5) will also keep a period open; today only pending items do.
+/// Warnings live only on documents still waiting for review, which already keep their period open; approving a
+/// document accepts its warnings, so an approved invoice never holds a period open (R2.5, user decision).
 /// </summary>
 [Authorize]
 [ApiController]
