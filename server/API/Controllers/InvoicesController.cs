@@ -1,6 +1,8 @@
 using System.Linq.Expressions;
+using System.Text.Json;
 using API.Data;
 using API.DTOs;
+using API.DTOs.Ocr;
 using API.Entities;
 using API.Extensions;
 using API.Services;
@@ -129,7 +131,46 @@ public class InvoicesController(AppDbContext db, CategoryAuthorization categoryA
     {
         var userId = User.GetUserId();
         var invoice = await FindDetailAsync(id, userId);
-        return invoice is null ? NotFound() : Ok(invoice);
+        if (invoice is null)
+            return NotFound();
+
+        invoice.FieldSources = await FieldSourcesOfAsync(invoice, userId);
+        return Ok(invoice);
+    }
+
+    /// <summary>
+    /// Compares the invoice with its document's extraction (<see cref="FieldSources"/>). Null with no document,
+    /// or when the stored extraction is missing or can't be parsed: the invoice is still returned.
+    /// </summary>
+    private async Task<FieldSourcesDto?> FieldSourcesOfAsync(InvoiceDetailDto invoice, string userId)
+    {
+        if (invoice.UploadedDocumentId is not { } documentId)
+            return null;
+
+        var json = await db.UploadedDocuments.AsNoTracking()
+            .Where(d => d.Id == documentId && d.UserId == userId)
+            .Select(d => d.ExtractedJson)
+            .FirstOrDefaultAsync();
+        if (string.IsNullOrWhiteSpace(json))
+            return null;
+
+        ExtractedData? extracted;
+        try
+        {
+            extracted = JsonSerializer.Deserialize<ExtractedData>(json);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+        if (extracted is null)
+            return null;
+
+        var supplierTaxId = await db.Suppliers.AsNoTracking()
+            .Where(s => s.Id == invoice.SupplierId && s.UserId == userId)
+            .Select(s => s.TaxId)
+            .FirstOrDefaultAsync();
+        return FieldSources.Compare(invoice, supplierTaxId, extracted);
     }
 
     /// <summary>Manual entry: an invoice without a file. Saved as approved, like a reviewed upload.</summary>
