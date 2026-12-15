@@ -94,7 +94,7 @@ export class SettingsConfirm {
   readonly cancelled = output<void>();
 
   protected readonly cancelLabel = COPY.common.cancel;
-  /** D-25: "סגור". `common.close` still says "סגירה" until the T-8 batch changes it. */
+  /** The close button's name: "סגור" (D-25). */
   protected readonly closeLabel = COPY.common.dismiss;
 
   // A second tap can land before the re-render disables the buttons, so check the state here too.

@@ -55,7 +55,7 @@ export class SupplierFormModal implements OnChanges {
 
   protected readonly copy = COPY.supplierForm;
   protected readonly common = COPY.common;
-  /** D-25: "סגור". `common.close` still says "סגירה" until the T-8 batch changes it. */
+  /** The close button's name: "סגור" (D-25). */
   protected readonly closeLabel = COPY.common.dismiss;
 
   form: FormGroup;
