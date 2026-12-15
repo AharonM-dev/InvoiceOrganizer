@@ -5,11 +5,17 @@ using Microsoft.EntityFrameworkCore;
 namespace API.Services;
 
 /// <summary>
-/// Finds which of the user's existing suppliers an invoice belongs to. It never creates one:
-/// an unknown supplier is created by the user (pre-filled from the draft) on the review screen.
+/// Finds which of the user's suppliers an invoice belongs to and, on approval, creates the supplier
+/// from the extracted details when the user has none that matches (spec §5.3, Q-09).
 /// </summary>
 public class SupplierResolver
 {
+    /// <summary>The explicit supplier id is not one of the user's suppliers.</summary>
+    public const string NotFoundCode = "supplier_not_found";
+
+    /// <summary>No supplier was chosen, none matched, and there is no extracted name to create one from.</summary>
+    public const string NameMissingCode = "supplier_name_missing";
+
     private readonly AppDbContext db;
 
     public SupplierResolver(AppDbContext db)
@@ -18,10 +24,14 @@ public class SupplierResolver
     }
 
     /// <summary>
-    /// An explicit <paramref name="supplierId"/> wins (and must belong to the user);
-    /// otherwise the supplier is matched by tax id, then by name.
+    /// An explicit <paramref name="supplierId"/> wins (and must belong to the user). Otherwise the supplier
+    /// is matched by tax id, then by name, and created from those details when nothing matches.
     /// </summary>
-    public async Task<Supplier?> ResolveAsync(
+    /// <remarks>
+    /// A created supplier is only added to the context: it is inserted by the caller's
+    /// <c>SaveChangesAsync</c>, in the same transaction as the invoice. Its category starts empty.
+    /// </remarks>
+    public async Task<SupplierResolution> ResolveOrCreateAsync(
         string userId,
         int? supplierId,
         string? supplierTaxId,
@@ -29,12 +39,29 @@ public class SupplierResolver
     {
         if (supplierId.HasValue)
         {
-            return await db.Suppliers.FirstOrDefaultAsync(s =>
+            var chosen = await db.Suppliers.FirstOrDefaultAsync(s =>
                 s.Id == supplierId.Value &&
                 s.UserId == userId);
+
+            // An invalid or foreign id is an error, never a silent fall back to matching.
+            return chosen == null ? SupplierResolution.Failed(NotFoundCode) : SupplierResolution.Found(chosen);
         }
 
-        return await FindExistingAsync(userId, supplierTaxId, supplierName);
+        var existing = await FindExistingAsync(userId, supplierTaxId, supplierName);
+        if (existing != null)
+            return SupplierResolution.Found(existing);
+
+        if (string.IsNullOrWhiteSpace(supplierName))
+            return SupplierResolution.Failed(NameMissingCode);
+
+        var created = new Supplier
+        {
+            Name = supplierName.Trim(),
+            TaxId = TaxIds.Normalize(supplierTaxId),
+            UserId = userId,
+        };
+        db.Suppliers.Add(created);
+        return SupplierResolution.Found(created);
     }
 
     /// <summary>Matches an existing supplier of the user by tax id first, then by (trimmed) name.</summary>
@@ -62,4 +89,21 @@ public class SupplierResolver
 
         return null;
     }
+
+    /// <summary>
+    /// Stores the first category the user saves with a supplier as its default.
+    /// A default that is already set is kept: later choices don't overwrite it.
+    /// </summary>
+    public static void RememberFirstCategory(Supplier supplier, int? categoryId)
+    {
+        if (supplier.DefaultCategoryId == null && categoryId.HasValue)
+            supplier.DefaultCategoryId = categoryId;
+    }
+}
+
+/// <summary>The outcome of <see cref="SupplierResolver.ResolveOrCreateAsync"/>: a supplier, or an error code.</summary>
+public sealed record SupplierResolution(Supplier? Supplier, string? ErrorCode)
+{
+    public static SupplierResolution Found(Supplier supplier) => new(supplier, null);
+    public static SupplierResolution Failed(string errorCode) => new(null, errorCode);
 }

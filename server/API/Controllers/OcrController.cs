@@ -8,6 +8,7 @@ using API.Services;
 using API.Services.Invoices;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
 
 namespace API.Controllers
@@ -59,16 +60,6 @@ namespace API.Controllers
             if (errors.ErrorCount > 0)
                 return ValidationProblem(errors);
 
-            var supplier = await _supplierResolver.ResolveAsync(
-                userId, data.SupplierId, data.SupplierTaxId, data.SupplierName);
-            if (supplier == null)
-            {
-                errors.AddModelError("Supplier", data.SupplierId.HasValue
-                    ? "הספק שנבחר לא נמצא או אינו שייך למשתמש זה."
-                    : "הספק שזוהה עדיין לא קיים ברשימת הספקים שלך. צור אותו (\"ספק חדש\") או בחר ספק מהרשימה.");
-                return ValidationProblem(errors);
-            }
-
             var forbidden = await _categoryAuthorization
                 .GetForbiddenCategoryIdsAsync(userId, input.CategoryIds());
             if (forbidden.Count > 0)
@@ -76,6 +67,15 @@ namespace API.Controllers
                 errors.AddModelError("Items", $"קטגוריות לא זמינות: {string.Join(", ", forbidden)}");
                 return ValidationProblem(errors);
             }
+
+            // Matches by tax id, then name; a supplier that doesn't exist yet is created with the invoice (Q-09).
+            var resolution = await _supplierResolver.ResolveOrCreateAsync(
+                userId, data.SupplierId, data.SupplierTaxId, data.SupplierName);
+            if (resolution.Supplier is not { } supplier)
+                return SupplierProblem(errors, resolution.ErrorCode!);
+
+            // The first category saved with a supplier becomes its default (spec §5.3).
+            SupplierResolver.RememberFirstCategory(supplier, input.CategoryId);
 
             await using var transaction = await _context.Database.BeginTransactionAsync();
 
@@ -86,6 +86,7 @@ namespace API.Controllers
             if (claimed == 0)
                 return NotPendingValidation(OcrStatuses.Saved);
 
+            // One SaveChanges inserts a new supplier together with the invoice.
             var invoice = CreateInvoice(input, doc, supplier);
             _context.Invoices.Add(invoice);
             await _context.SaveChangesAsync();
@@ -127,15 +128,33 @@ namespace API.Controllers
                                detail: "נתוני הטיוטה פגומים. יש להעלות את המסמך מחדש.");
 
             // Pre-select an existing supplier (by tax id, then by name). The user can still change it;
-            // when there is no match the review screen offers to create one from the extracted details.
+            // when there is no match, saving creates the supplier from the extracted details.
             if (extracted.SupplierId == null)
             {
                 var match = await _supplierResolver.FindExistingAsync(
                     userId, extracted.SupplierTaxId, extracted.SupplierName);
                 extracted.SupplierId = match?.Id;
+
+                // The invoice category defaults from the supplier.
+                extracted.CategoryId ??= match?.DefaultCategoryId;
             }
 
             return Ok(extracted);
+        }
+
+        /// <summary>
+        /// A 400 for the supplier, with a <c>code</c> the client can word itself (Q-10)
+        /// next to today's Hebrew message.
+        /// </summary>
+        private ActionResult SupplierProblem(ModelStateDictionary errors, string code)
+        {
+            errors.AddModelError("Supplier", code == SupplierResolver.NotFoundCode
+                ? "הספק שנבחר לא נמצא או אינו שייך למשתמש זה."
+                : "לא זוהה שם ספק במסמך. בחר ספק מהרשימה או צור ספק חדש.");
+
+            var problem = ProblemDetailsFactory.CreateValidationProblemDetails(HttpContext, errors);
+            problem.Extensions["code"] = code;
+            return ValidationProblem(problem);
         }
 
         private ObjectResult DocumentNotFound() =>
@@ -162,7 +181,8 @@ namespace API.Controllers
         {
             var invoice = new Invoice
             {
-                SupplierId = supplier.Id,
+                // The navigation, not the id: a supplier created on this save has no id yet.
+                Supplier = supplier,
                 UserId = doc.UserId ?? string.Empty,
                 Status = InvoiceStatus.Approved,
                 UploadedDocumentId = doc.Id,
