@@ -46,7 +46,7 @@ export interface Scenario {
   skip?: string;
 }
 
-const { meta } = loadFixtures();
+const { meta, api } = loadFixtures();
 const url = appUrls(meta);
 
 const serverError: MockResponse = {
@@ -56,6 +56,255 @@ const serverError: MockResponse = {
     status: 500,
     detail: 'אירעה שגיאה לא צפויה. נסה שוב מאוחר יותר.',
   },
+};
+
+// ---- Home (the period): the fixtures hold December, the open current period, and its summary.
+// Other periods' summaries are written here, consistent with the fixtures' invoices by month.
+type Json = Record<string, unknown>;
+const periods = api[`GET ${url.periods}`] as Json[];
+const currentSummary = api[`GET ${url.periodSummary}`] as Json;
+const periodAt = (start: string): Json => {
+  const found = periods.find((p) => p['start'] === start);
+  if (!found) throw new Error(`No period ${start} in the fixtures`);
+  return found;
+};
+const bar = (start: string, end: string, total: number, partial = false) => ({
+  start,
+  end,
+  total,
+  partial,
+});
+const september = bar('2026-09-01', '2026-09-30', 3132.69);
+const october = bar('2026-10-01', '2026-10-31', 798.12);
+
+/** November: exported on 2 December, not yet marked sent, one document of it left out. */
+const novemberSummary = {
+  period: periodAt('2026-11-01'),
+  total: 3380.3,
+  preVat: 2864.66,
+  vat: 515.64,
+  pending: { count: 1, estimatedCount: 1, estimate: 1179.88 },
+  comparison: {
+    days: 30,
+    partial: false,
+    current: 3380.3,
+    average: 1965.41,
+    periodsUsed: 2,
+    bars: [september, october, bar('2026-11-01', '2026-11-30', 3380.3)],
+  },
+  categories: [
+    {
+      kind: 'category',
+      categoryId: 2,
+      categoryName: 'ציוד משרדי',
+      amount: 1690.15,
+      invoiceCount: 1,
+    },
+    {
+      kind: 'category',
+      categoryId: 6,
+      categoryName: 'שירותים מקצועיים',
+      amount: 1100,
+      invoiceCount: 1,
+    },
+    {
+      kind: 'category',
+      categoryId: 1,
+      categoryName: 'מזון ושתייה',
+      amount: 590.15,
+      invoiceCount: 1,
+    },
+  ],
+  suppliers: [
+    { supplierId: 2, supplierName: 'משרדיה לדוגמה בע״מ', amount: 1690.15, invoiceCount: 1 },
+    { supplierId: 1, supplierName: 'ספק לדוגמה בע״מ', amount: 1100, invoiceCount: 1 },
+    { supplierId: 3, supplierName: 'דלק בדיקה בע״מ', amount: 590.15, invoiceCount: 1 },
+  ],
+};
+
+/** October: sent on 4 November, then one invoice added, one fixed and one deleted. */
+const octoberChanged = {
+  ...periodAt('2026-10-01'),
+  changed: true,
+  vatDifference: 7.65,
+  changes: [
+    {
+      kind: 'added',
+      invoiceId: 14,
+      totalBefore: null,
+      totalAfter: 120,
+      vatBefore: null,
+      vatAfter: 18.31,
+      vatDifference: 18.31,
+    },
+    {
+      kind: 'fixed',
+      invoiceId: 7,
+      totalBefore: 300,
+      totalAfter: 330,
+      vatBefore: 45.76,
+      vatAfter: 50.34,
+      vatDifference: 4.58,
+    },
+    {
+      kind: 'deleted',
+      invoiceId: 11,
+      totalBefore: 99.9,
+      totalAfter: null,
+      vatBefore: 15.24,
+      vatAfter: null,
+      vatDifference: -15.24,
+    },
+  ],
+};
+const octoberSummary = {
+  period: octoberChanged,
+  total: 848.22,
+  preVat: 718.83,
+  vat: 129.39,
+  pending: { count: 0, estimatedCount: 0, estimate: 0 },
+  comparison: {
+    days: 31,
+    partial: false,
+    current: 848.22,
+    average: 3132.69,
+    periodsUsed: 1,
+    bars: [september, bar('2026-10-01', '2026-10-31', 848.22)],
+  },
+  categories: [
+    {
+      kind: 'category',
+      categoryId: 4,
+      categoryName: 'תחזוקה ותיקונים',
+      amount: 498.32,
+      invoiceCount: 1,
+    },
+    {
+      kind: 'category',
+      categoryId: 3,
+      categoryName: 'דלק ותחבורה',
+      amount: 229.9,
+      invoiceCount: 1,
+    },
+    { kind: 'uncategorized', categoryId: null, categoryName: null, amount: 120, invoiceCount: 1 },
+  ],
+  suppliers: [
+    { supplierId: 1, supplierName: 'ספק לדוגמה בע״מ', amount: 498.32, invoiceCount: 1 },
+    { supplierId: 3, supplierName: 'דלק בדיקה בע״מ', amount: 229.9, invoiceCount: 1 },
+    { supplierId: 2, supplierName: 'משרדיה לדוגמה בע״מ', amount: 120, invoiceCount: 1 },
+  ],
+};
+
+/** A new user: one open period with nothing in it, and nothing waiting. */
+const emptyPeriod = {
+  ...periodAt('2026-12-01'),
+  invoiceCount: 0,
+  pendingCount: 0,
+};
+const emptySummary = {
+  period: emptyPeriod,
+  total: 0,
+  preVat: 0,
+  vat: 0,
+  pending: { count: 0, estimatedCount: 0, estimate: 0 },
+  comparison: { days: 8, partial: true, current: 0, average: null, periodsUsed: 0, bars: [] },
+  categories: [],
+  suppliers: [],
+};
+
+/** Six waiting documents: every status, and one with no supplier name yet. */
+const waitingSix = [
+  {
+    id: 21,
+    status: 'to-review',
+    supplierName: 'ספק לדוגמה בע״מ',
+    estimatedTotal: 837.8,
+    date: '2026-12-05',
+    dateIsUploadDate: false,
+    uploadedAt: '2026-12-08T09:20:00Z',
+    fileType: 'png',
+    checkCount: 0,
+    checks: [],
+    failureCode: null,
+  },
+  {
+    id: 22,
+    status: 'to-review',
+    supplierName: 'חברת הדגמה לציוד משרדי בע״מ',
+    estimatedTotal: 1179.88,
+    date: '2026-11-28',
+    dateIsUploadDate: false,
+    uploadedAt: '2026-12-08T09:18:00Z',
+    fileType: 'pdf',
+    checkCount: 2,
+    checks: [],
+    failureCode: null,
+  },
+  {
+    id: 23,
+    status: 'reading',
+    supplierName: null,
+    estimatedTotal: null,
+    date: '2026-12-08',
+    dateIsUploadDate: true,
+    uploadedAt: '2026-12-08T09:59:00Z',
+    fileType: 'pdf',
+    checkCount: 0,
+    checks: [],
+    failureCode: null,
+  },
+  {
+    id: 24,
+    status: 'failed',
+    supplierName: null,
+    estimatedTotal: null,
+    date: '2026-12-07',
+    dateIsUploadDate: true,
+    uploadedAt: '2026-12-07T16:02:00Z',
+    fileType: 'jpg',
+    checkCount: 0,
+    checks: [],
+    failureCode: 'unreadable',
+  },
+  {
+    id: 25,
+    status: 'failed',
+    supplierName: null,
+    estimatedTotal: null,
+    date: '2026-12-06',
+    dateIsUploadDate: true,
+    uploadedAt: '2026-12-06T11:40:00Z',
+    fileType: 'tiff',
+    checkCount: 0,
+    checks: [],
+    failureCode: 'unsupported-file',
+  },
+  {
+    id: 26,
+    status: 'to-review',
+    supplierName: 'דלק בדיקה בע״מ',
+    estimatedTotal: 243.13,
+    date: '2026-12-03',
+    dateIsUploadDate: false,
+    uploadedAt: '2026-12-04T07:30:00Z',
+    fileType: 'png',
+    checkCount: 1,
+    checks: [],
+    failureCode: null,
+  },
+];
+
+/** The longest names and amounts the phone layout has to hold. */
+const longSupplier = 'חברת השירותים המאוחדת לניהול ואחזקת מבנים';
+const longSummary = {
+  ...currentSummary,
+  total: 1234567.89,
+  preVat: 1046244.0,
+  vat: 188323.89,
+  suppliers: [
+    { supplierId: 1, supplierName: longSupplier, amount: 1234000, invoiceCount: 3 },
+    { supplierId: 3, supplierName: 'דלק בדיקה בע״מ', amount: 567.89, invoiceCount: 1 },
+  ],
 };
 
 const heading = (text: string) => (page: Page) =>
@@ -75,7 +324,11 @@ const openDialog = (name: string | RegExp) => async (page: Page) => {
 const phone = (combo: Combo) => combo.viewport === 'mobile';
 const notPhone = (combo: Combo) => combo.viewport !== 'mobile';
 
-const dashboardReady = text('הוצאות החודש');
+/** Home is ready once the period's total and the waiting list are in. */
+const periodReady = async (page: Page) => {
+  await expect(page.locator('.period-lead')).toBeVisible();
+  await expect(page.locator('.waiting-list')).toBeVisible();
+};
 const invoicesReady = text(/מציג \d+ מתוך \d+ חשבוניות/);
 const uploadReady = (page: Page) => expect(page.locator('#up-pending-title')).toBeVisible();
 const reviewReady = (page: Page) => expect(page.locator('app-document-viewer img')).toBeVisible();
@@ -192,24 +445,123 @@ export const SCENARIOS: Scenario[] = [
     },
   },
 
-  // ---- Home: today's dashboard at /home until R4.1 (D-23) ----
-  { name: 'dashboard', path: '/home', ready: dashboardReady },
+  // ---- Home: the period (R4.1–R4.3, D-23). "home" is the landing, so these are "period-*". ----
+  { name: 'period', path: '/home', ready: periodReady },
   {
-    name: 'dashboard-empty',
+    name: 'period-empty',
     path: '/home',
     overrides: {
-      [`GET ${url.hasInvoices}`]: { body: false },
-      [`GET ${url.monthInvoices}`]: { body: [] },
-      [`GET ${url.monthCategorySummary}`]: { body: [] },
-      [`GET ${url.trend}`]: { body: [] },
+      [`GET ${url.periods}`]: { body: [emptyPeriod] },
+      [`GET ${url.periodSummary}`]: { body: emptySummary },
+      [`GET ${url.waiting}`]: { body: [] },
     },
-    ready: text('העלאת חשבונית'),
+    ready: async (page) => {
+      await expect(page.locator('.period-empty')).toBeVisible();
+      await expect(page.locator('.waiting-empty')).toBeVisible();
+    },
   },
   {
-    name: 'dashboard-error',
+    // Areas 2–4 share the summary: each says it failed, with its own retry; area 1 still loads.
+    name: 'period-error',
     path: '/home',
-    overrides: { [`GET ${url.monthInvoices}`]: serverError },
-    ready: text('נסה שוב'),
+    overrides: { [`GET ${url.periodSummary}`]: serverError },
+    ready: async (page) => {
+      await expect(page.locator('.waiting-list')).toBeVisible();
+      // On a phone areas 3 and 4 are folded, so only area 2's retry shows.
+      const retries = page.getByRole('button', { name: 'נסה שוב' });
+      await expect(retries).toHaveCount(page.viewportSize()!.width < 768 ? 1 : 3);
+    },
+  },
+  {
+    // Six waiting rows: five, then "כל ה־6" opens the sixth in place.
+    name: 'period-waiting-6',
+    path: '/home',
+    overrides: { [`GET ${url.waiting}`]: { body: waitingSix } },
+    ready: async (page) => {
+      await periodReady(page);
+      await click('כל ה־6')(page);
+      await expect(page.locator('.waiting-list > li')).toHaveCount(6);
+    },
+  },
+  {
+    // An older period, exported and waiting to be marked sent, with one document left out.
+    name: 'period-older',
+    path: '/home?period=2026-11-01',
+    overrides: { 'GET /api/periods/2026-11-01/summary': { body: novemberSummary } },
+    ready: async (page) => {
+      await periodReady(page);
+      await text('(כל התקופות)')(page);
+    },
+  },
+  {
+    // Sent, then changed: the warn tag, and "מה השתנה" open with the VAT difference.
+    name: 'period-changed',
+    path: '/home?period=2026-10-01',
+    overrides: {
+      [`GET ${url.periods}`]: {
+        body: periods.map((p) => (p['start'] === '2026-10-01' ? octoberChanged : p)),
+      },
+      'GET /api/periods/2026-10-01/summary': { body: octoberSummary },
+    },
+    ready: async (page) => {
+      await periodReady(page);
+      await click('מה השתנה')(page);
+      await expect(page.locator('#period-changes')).toBeVisible();
+    },
+  },
+  {
+    name: 'period-picker',
+    path: '/home',
+    ready: periodReady,
+    open: async (page) => {
+      await page.locator('.picker-trigger').click();
+      // The menu from 768 up, the sheet on a phone: both are in the page, one is shown.
+      await expect(page.locator('.picker-item:visible').first()).toBeVisible();
+    },
+  },
+  {
+    name: 'period-export-confirm',
+    path: '/home',
+    ready: periodReady,
+    open: openDialog('ייצוא בכל זאת'),
+    only: (combo) => combo.viewport !== 'tablet',
+  },
+  {
+    name: 'period-mark-sent',
+    path: '/home?period=2026-11-01',
+    overrides: { 'GET /api/periods/2026-11-01/summary': { body: novemberSummary } },
+    ready: periodReady,
+    open: openDialog('סמן כנשלח'),
+    only: (combo) => combo.viewport !== 'tablet',
+  },
+  {
+    // On a phone areas 3 and 4 fold to one line each; here both are open.
+    name: 'period-phone-open',
+    path: '/home',
+    ready: async (page) => {
+      await periodReady(page);
+      await click('בהשוואה לתקופות קודמות')(page);
+      await click('לאן הלך הכסף')(page);
+      await expect(page.locator('.money-lists')).toBeVisible();
+    },
+    only: phone,
+  },
+  {
+    // A 40-character supplier and ₪1,234,567.89 on the narrowest layout.
+    name: 'period-long',
+    path: '/home',
+    overrides: {
+      [`GET ${url.periodSummary}`]: { body: longSummary },
+      [`GET ${url.waiting}`]: {
+        body: [{ ...waitingSix[1], supplierName: longSupplier, estimatedTotal: 123456.78 }],
+      },
+    },
+    ready: async (page) => {
+      await periodReady(page);
+      await click('לאן הלך הכסף')(page);
+      await expect(page.locator('.money-lists')).toBeVisible();
+    },
+    only: phone,
   },
 
   // ---- The shell (R3): top bar, tabs, avatar, capture, toast ----
@@ -231,7 +583,7 @@ export const SCENARIOS: Scenario[] = [
   {
     name: 'shell-avatar-menu',
     path: '/home',
-    ready: dashboardReady,
+    ready: periodReady,
     open: async (page) => {
       await page.getByRole('button', { name: 'תפריט החשבון' }).click();
       await expect(page.getByRole('menuitem', { name: 'הגדרות' })).toBeFocused();
@@ -241,7 +593,7 @@ export const SCENARIOS: Scenario[] = [
   {
     name: 'shell-avatar-sheet',
     path: '/home',
-    ready: dashboardReady,
+    ready: periodReady,
     open: async (page) => {
       await page.getByRole('button', { name: 'תפריט החשבון' }).click();
       await expect(page.getByRole('dialog', { name: 'תפריט החשבון' })).toBeVisible();
@@ -252,7 +604,7 @@ export const SCENARIOS: Scenario[] = [
     // Desktop: the arrow beside "העלה חשבוניות"; tablet: the button itself opens the menu.
     name: 'shell-capture-menu',
     path: '/home',
-    ready: dashboardReady,
+    ready: periodReady,
     open: async (page) => {
       const arrow = page.getByRole('button', { name: 'עוד דרכים להוסיף חשבונית' });
       if (await arrow.isVisible()) await arrow.click();
@@ -264,7 +616,7 @@ export const SCENARIOS: Scenario[] = [
   {
     name: 'shell-capture-sheet',
     path: '/home',
-    ready: dashboardReady,
+    ready: periodReady,
     open: async (page) => {
       await page.getByRole('button', { name: 'הוסף חשבונית' }).click();
       await expect(page.getByRole('dialog', { name: 'הוספת חשבונית' })).toBeVisible();
@@ -277,7 +629,7 @@ export const SCENARIOS: Scenario[] = [
     name: 'shell-upload-toast',
     path: '/home',
     overrides: { 'POST /api/upload': { body: { uploadedDocumentId: meta.reviewDocuments.clean } } },
-    ready: dashboardReady,
+    ready: periodReady,
     open: async (page) => {
       const uploaded = page.waitForResponse((res) => res.url().endsWith('/api/upload'));
       await page.locator('app-capture-button input[type=file][multiple]').setInputFiles({

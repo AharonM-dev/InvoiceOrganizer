@@ -1,0 +1,166 @@
+p {
+  margin: 0;
+}
+
+/* The lead figure (spec §6): 44/600, 38 at 390 and 34 at 360; the agorot half size, raised and
+   muted. A 7-digit amount stays on one line at 360: the size steps down, the line never wraps. */
+.period-lead {
+  --period-lead-size: var(--wf-font-size-lead);
+
+  font-size: var(--period-lead-size);
+  font-weight: var(--wf-weight-semibold);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+
+@media (max-width: 400px) {
+  .period-lead {
+    --period-lead-size: 38px;
+  }
+}
+
+@media (max-width: 370px) {
+  .period-lead {
+    --period-lead-size: 34px;
+  }
+}
+
+.period-agorot {
+  font-size: 0.5em;
+  color: var(--wf-text-muted);
+  vertical-align: 0.6em;
+}
+
+.period-lead-label {
+  margin-block-start: 4px;
+  font-size: var(--wf-font-size-md);
+  color: var(--wf-text-muted);
+}
+
+.period-split {
+  margin-block-start: 12px;
+  color: var(--wf-text-secondary);
+}
+
+.period-split .wf-num {
+  white-space: nowrap;
+}
+
+.period-pending {
+  margin-block-start: 8px;
+  color: var(--wf-text-secondary);
+}
+
+/* The state line: tag, sentence, one action (spec §5.2). */
+.period-line {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin-block-start: 20px;
+  padding-block-start: 20px;
+  border-block-start: 1px solid var(--wf-border);
+}
+
+.period-line-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.period-line-sentence {
+  font-weight: var(--wf-weight-medium);
+}
+
+.period-line-note {
+  font-size: var(--wf-font-size-md);
+  color: var(--wf-text-muted);
+}
+
+/* The period's action sits at the start side at its natural width, so the phone's floating
+   button keeps its side free (spec §4.1, R-1). */
+.period-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-block-start: 4px;
+}
+
+/* A text button with a 44px target: "מה השתנה" and "ביטול סימון" (spec §5.2). */
+.period-link-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--wf-button-h);
+  min-width: var(--wf-button-h);
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--wf-text);
+  font: inherit;
+  font-size: var(--wf-font-size-md);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.period-link-button > .pi {
+  font-size: var(--wf-font-size-sm);
+}
+
+.period-unmark {
+  color: var(--wf-text-muted);
+}
+
+.period-changes {
+  align-self: stretch;
+}
+
+.period-changes ul {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.period-changes li + li {
+  border-block-start: 1px solid var(--wf-border);
+}
+
+.period-change {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  min-height: var(--wf-button-h);
+  padding-block: 6px;
+  color: var(--wf-text);
+  text-decoration: none;
+}
+
+.period-change.is-link {
+  text-decoration: underline;
+  text-decoration-color: var(--wf-border-control);
+  text-underline-offset: 3px;
+}
+
+.period-change-vat {
+  font-size: var(--wf-font-size-md);
+  color: var(--wf-text-muted);
+}
+
+.period-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.period-empty-text {
+  color: var(--wf-text-secondary);
+}
+
+.period-sent-field {
+  margin-block-start: 4px;
+}

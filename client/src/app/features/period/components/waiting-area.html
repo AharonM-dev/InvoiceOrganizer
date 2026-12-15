@@ -1,0 +1,66 @@
+<app-collapsible-area [title]="copy.title" [titleNote]="olderPeriod() ? copy.allPeriods : ''">
+  @switch (load()) {
+    @case ('loading') {
+      <app-page-state state="loading" layout="row" />
+    }
+    @case ('error') {
+      <app-page-state state="error" layout="row" [message]="copy.loadFailed">
+        <button type="button" class="wf-btn wf-btn-ghost" (click)="retry()">
+          {{ retryLabel }}
+        </button>
+      </app-page-state>
+    }
+    @default {
+      @if (rows().length === 0) {
+        <div class="waiting-empty">
+          <app-empty-illustration name="tray" />
+          <p class="waiting-empty-title">{{ copy.upToDate }}</p>
+          <p class="waiting-empty-line">{{ copy.upToDateLine }}</p>
+        </div>
+      } @else {
+        <ul class="waiting-list" [id]="listId">
+          @for (row of visible(); track row.id) {
+            <li>
+              @if (row.link) {
+                <a class="waiting-row is-link" [routerLink]="row.link">
+                  <ng-container *ngTemplateOutlet="rowBody; context: { $implicit: row }" />
+                  <i class="pi pi-chevron-left waiting-go" aria-hidden="true"></i>
+                </a>
+              } @else {
+                <div class="waiting-row">
+                  <ng-container *ngTemplateOutlet="rowBody; context: { $implicit: row }" />
+                </div>
+              }
+            </li>
+          }
+        </ul>
+        @if (rows().length > maxRows) {
+          <button
+            type="button"
+            class="waiting-more"
+            [attr.aria-expanded]="expanded()"
+            [attr.aria-controls]="listId"
+            (click)="expanded.set(!expanded())"
+          >
+            {{ expanded() ? copy.showLess : copy.showAll(rows().length) }}
+          </button>
+        }
+      }
+    }
+  }
+</app-collapsible-area>
+
+<ng-template #rowBody let-row>
+  <span class="waiting-main">
+    <span class="waiting-name">{{ row.name }}</span>
+    <span class="waiting-status">
+      <app-status-pill [tone]="row.tone" [icon]="row.icon">{{ row.status }}</app-status-pill>
+      @if (row.reason) {
+        <span class="waiting-reason">{{ row.reason }}</span>
+      }
+    </span>
+  </span>
+  @if (row.amount) {
+    <span class="waiting-amount wf-num" dir="ltr">{{ row.amount }}</span>
+  }
+</ng-template>

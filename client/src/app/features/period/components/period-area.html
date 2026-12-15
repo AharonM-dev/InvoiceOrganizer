@@ -1,0 +1,199 @@
+<app-collapsible-area [title]="copy.title">
+  @switch (store.summaryLoad()) {
+    @case ('loading') {
+      <app-page-state state="loading" layout="row" />
+    }
+    @case ('error') {
+      <app-page-state state="error" layout="row" [message]="copy.loadFailed">
+        <button type="button" class="wf-btn wf-btn-ghost" (click)="store.retrySummary()">
+          {{ common.retry }}
+        </button>
+      </app-page-state>
+    }
+    @default {
+      @if (summary(); as s) {
+        @if (empty()) {
+          <div class="period-empty">
+            <p class="period-empty-text">{{ copy.empty }}</p>
+            <button type="button" class="wf-btn wf-btn-primary" (click)="capture(inputs)">
+              <i class="pi pi-plus" aria-hidden="true"></i>
+              <span>{{ device.phone() ? captureCopy.fab : captureCopy.upload }}</span>
+            </button>
+            <app-capture-inputs #inputs />
+          </div>
+        } @else {
+          <p class="period-lead wf-num">
+            <span dir="ltr"
+              >{{ lead().whole }}<span class="period-agorot">{{ lead().agorot }}</span></span
+            >
+          </p>
+          <p class="period-lead-label">{{ copy.totalLabel }}</p>
+          <p class="period-split">
+            {{ copy.preVat }} <span class="wf-num" dir="ltr">{{ format(s.preVat) }}</span> ·
+            {{ copy.vat }} <span class="wf-num" dir="ltr">{{ format(s.vat) }}</span>
+          </p>
+          @if (pendingLine(); as pending) {
+            <p class="period-pending">{{ pending }}</p>
+          }
+
+          @if (line(); as l) {
+            <div class="period-line">
+              @if (l.tag || l.changed) {
+                <div class="period-line-tags">
+                  @if (l.tag; as tag) {
+                    <app-status-pill
+                      [tone]="tag.tone"
+                      [icon]="tag.tone === 'success' ? 'pi-check' : 'pi-circle'"
+                      >{{ tag.text }}</app-status-pill
+                    >
+                  }
+                  @if (l.changed) {
+                    <app-status-pill tone="warn">{{ statusCopy.changed }}</app-status-pill>
+                  }
+                </div>
+              }
+              <p class="period-line-sentence">{{ l.sentence }}</p>
+              @for (note of l.notes; track note) {
+                <p class="period-line-note">{{ note }}</p>
+              }
+
+              @if (l.changed) {
+                <button
+                  type="button"
+                  class="period-link-button"
+                  [attr.aria-expanded]="changesOpen()"
+                  aria-controls="period-changes"
+                  (click)="changesOpen.set(!changesOpen())"
+                >
+                  {{ copy.line.showChanges }}
+                  <i
+                    class="pi"
+                    [class.pi-chevron-down]="!changesOpen()"
+                    [class.pi-chevron-up]="changesOpen()"
+                    aria-hidden="true"
+                  ></i>
+                </button>
+                <div id="period-changes" class="period-changes" [hidden]="!changesOpen()">
+                  <ul>
+                    @for (c of changes(); track c.invoiceId + c.kind) {
+                      <li>
+                        @if (c.kind === 'deleted') {
+                          <span class="period-change">
+                            <span>{{ changeKind(c) }}</span>
+                            <span class="wf-num" dir="ltr">{{ changeTotal(c) }}</span>
+                            <span class="period-change-vat">{{ changeVat(c) }}</span>
+                          </span>
+                        } @else {
+                          <a
+                            class="period-change is-link"
+                            [routerLink]="['/invoices', c.invoiceId]"
+                            [attr.aria-label]="
+                              copy.line.openInvoice(changeKind(c), changeTotal(c)) +
+                              ', ' +
+                              changeVat(c)
+                            "
+                          >
+                            <span>{{ changeKind(c) }}</span>
+                            <span class="wf-num" dir="ltr">{{ changeTotal(c) }}</span>
+                            <span class="period-change-vat">{{ changeVat(c) }}</span>
+                          </a>
+                        }
+                      </li>
+                    }
+                  </ul>
+                  <p class="period-line-note">{{ vatDifference() }}</p>
+                </div>
+              }
+
+              @if (l.primary || l.secondary) {
+                <div class="period-actions">
+                  @for (action of [l.primary, l.secondary]; track $index) {
+                    @if (action) {
+                      @if (action.kind === 'review') {
+                        <a
+                          class="wf-btn"
+                          [class.wf-btn-primary]="$first"
+                          [class.wf-btn-ghost]="!$first"
+                          [routerLink]="['/review', action.documentId]"
+                          >{{ action.label }}</a
+                        >
+                      } @else if (action.kind === 'unmark') {
+                        <button
+                          type="button"
+                          class="period-link-button period-unmark"
+                          (click)="run(action)"
+                        >
+                          {{ action.label }}
+                        </button>
+                      } @else {
+                        <button
+                          type="button"
+                          class="wf-btn"
+                          [class.wf-btn-primary]="$first"
+                          [class.wf-btn-ghost]="!$first"
+                          [disabled]="store.exporting() || store.marking()"
+                          (click)="run(action)"
+                        >
+                          {{ action.label }}
+                        </button>
+                      }
+                    }
+                  }
+                </div>
+              }
+            </div>
+          }
+        }
+      }
+    }
+  }
+</app-collapsible-area>
+
+<app-confirm-dialog
+  [open]="dialog() === 'export'"
+  [header]="copy.export.title"
+  [message]="exportMessage()"
+  [confirmLabel]="copy.export.confirm"
+  confirmIcon="pi pi-download"
+  [busy]="store.exporting()"
+  (confirmed)="confirmExport()"
+  (cancelled)="closeDialog()"
+/>
+
+<app-confirm-dialog
+  [open]="dialog() === 'mark-sent'"
+  [header]="copy.markSent.title"
+  [confirmLabel]="copy.line.markSent"
+  [busy]="store.marking()"
+  [confirmDisabled]="sentAtInvalid()"
+  (confirmed)="confirmMarkSent()"
+  (cancelled)="closeDialog()"
+>
+  <div class="wf-modal-field period-sent-field">
+    <label for="period-sent-at">{{ copy.markSent.dateLabel }}</label>
+    <input
+      id="period-sent-at"
+      class="wf-input"
+      type="date"
+      [max]="store.today"
+      [value]="sentAt()"
+      [attr.aria-invalid]="sentAtError() ? 'true' : null"
+      [attr.aria-describedby]="sentAtError() ? 'period-sent-at-error' : null"
+      (input)="onSentAtInput($any($event.target).value)"
+    />
+    @if (sentAtError(); as error) {
+      <p id="period-sent-at-error" class="wf-modal-error" role="alert">{{ error }}</p>
+    }
+  </div>
+</app-confirm-dialog>
+
+<app-confirm-dialog
+  [open]="dialog() === 'unmark'"
+  [header]="copy.unmark.title"
+  [message]="copy.unmark.message"
+  [confirmLabel]="copy.unmark.confirm"
+  confirmIcon="pi pi-undo"
+  [busy]="store.marking()"
+  (confirmed)="confirmUnmark()"
+  (cancelled)="closeDialog()"
+/>

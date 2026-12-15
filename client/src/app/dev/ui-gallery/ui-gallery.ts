@@ -23,11 +23,14 @@ import { Alert } from '../../shared/ui/alert/alert';
 import { BottomSheet } from '../../shared/ui/bottom-sheet/bottom-sheet';
 import { Brand } from '../../shared/ui/brand/brand';
 import { ChartComponent } from '../../shared/ui/chart/chart';
+import { CollapsibleArea } from '../../shared/ui/collapsible-area/collapsible-area';
 import { ConfirmDialog } from '../../shared/ui/confirm-dialog/confirm-dialog';
 import { WfDialog } from '../../shared/ui/dialog/wf-dialog';
+import { EmptyIllustration } from '../../shared/ui/empty-illustration/empty-illustration';
 import { KpiCard } from '../../shared/ui/kpi-card/kpi-card';
 import { Menu, MenuHeader, MenuItem } from '../../shared/ui/menu/menu';
 import { PageState, PageStateLayout } from '../../shared/ui/page-state/page-state';
+import { StatusPill } from '../../shared/ui/status-pill/status-pill';
 import { ToastHost } from '../../shared/ui/toast/toast-host';
 import { ToastService } from '../../shared/ui/toast/toast.service';
 
@@ -63,6 +66,9 @@ type ConfirmDemo = 'primary' | 'danger' | 'disabled';
     MenuItem,
     BottomSheet,
     ToastHost,
+    StatusPill,
+    CollapsibleArea,
+    EmptyIllustration,
   ],
   providers: [MessageService],
   templateUrl: './ui-gallery.html',
@@ -92,6 +98,9 @@ export class UiGallery {
     { id: 'menu', label: 'app-menu' },
     { id: 'bottom-sheet', label: 'app-bottom-sheet' },
     { id: 'toast', label: 'app-toast-host' },
+    { id: 'status-pill', label: 'app-status-pill' },
+    { id: 'collapsible-area', label: 'app-collapsible-area' },
+    { id: 'empty-illustration', label: 'app-empty-illustration' },
     { id: 'sr-only', label: '.sr-only' },
     { id: 'primeng', label: 'PrimeNG' },
   ];

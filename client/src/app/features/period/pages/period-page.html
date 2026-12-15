@@ -1,0 +1,33 @@
+<div class="wf-page home">
+  <header class="home-head">
+    @if (store.selected()) {
+      <app-period-picker (chosen)="show($event)" />
+    } @else {
+      <h1 class="home-title">{{ copy.pageTitle }}</h1>
+    }
+    @if (store.selected() && !store.isCurrent()) {
+      <p class="home-older">
+        <span>{{ copy.viewing(store.label()) }}</span>
+        <span aria-hidden="true">·</span>
+        <button type="button" class="home-back" (click)="show(null)">
+          {{ copy.backToCurrent }}
+        </button>
+      </p>
+    }
+  </header>
+
+  <div class="home-grid">
+    <section class="wf-surface home-area home-waiting">
+      <app-waiting-area [olderPeriod]="!!store.selected() && !store.isCurrent()" />
+    </section>
+    <section class="wf-surface home-area home-period">
+      <app-period-area />
+    </section>
+    <section class="wf-surface home-area home-comparison">
+      <app-comparison-area />
+    </section>
+    <section class="wf-surface home-area home-money">
+      <app-money-area />
+    </section>
+  </div>
+</div>

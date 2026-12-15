@@ -5,6 +5,7 @@ import { NavigationEnd, Router } from '@angular/router';
 import { Subject, catchError, filter, merge, of, switchMap } from 'rxjs';
 import { COPY } from '../../core/copy/he';
 import { environment } from '../../../environments/environment';
+import type { WaitingItem } from '../../features/period/data-access/period.models';
 import { OcrNotificationService } from '../../features/upload/data-access/ocr-notification.service';
 import { CaptureService } from '../capture/capture.service';
 import { Device } from './device';
@@ -17,20 +18,19 @@ export interface ShellBack {
   label: string;
 }
 
-/** A row of GET /api/documents/waiting (server: DTOs/Documents/WaitingItemDto); only its count is read here. */
-interface WaitingItem {
-  id: number;
-  status: 'reading' | 'to-review' | 'failed';
-}
+/** Where the waiting list stands: before its first answer, answered, or failed. */
+export type WaitingLoad = 'loading' | 'ready' | 'error';
 
 /**
  * State of the signed-in shell, shared by the top bar, the capture button and the main layout.
  * Provided by MainLayout, so it lives as long as the user is in the app.
  *
  * - Which tab is current, and the way back on an invoice screen, from the URL.
- * - The waiting count beside בית: the number of items of GET /api/documents/waiting, of any
- *   status. Read again on every navigation, after an upload and when the OCR hub reports
- *   `OcrFinished`. null (hidden) until it loads and whenever the call fails, with no message.
+ * - The waiting list, GET /api/documents/waiting, of any status: its items, which home's
+ *   "מחכה לך" shows, and their count beside בית. One request serves both, so the list and the
+ *   count always agree. Read again on every navigation, after an upload and when the OCR hub
+ *   reports `OcrFinished`. The count is null (hidden) until it loads and whenever the call fails,
+ *   with no message; home shows the failure in its own area.
  *   The shell never joins the hub itself: an upload does (the capture service, like the
  *   upload page), so a page that uploads nothing opens no socket. Until then, and after the
  *   upload page stops the hub, the count still follows every navigation.
@@ -50,9 +50,15 @@ export class ShellState {
   readonly section = computed<ShellSection | null>(() => sectionOf(this.path()));
   readonly back = computed<ShellBack | null>(() => backOf(this.path()));
 
-  private readonly waitingCount = signal<number | null>(null);
+  private readonly waitingList = signal<readonly WaitingItem[]>([]);
+  private readonly waitingLoadState = signal<WaitingLoad>('loading');
+  /** The waiting items, newest upload first; empty until loaded and after an error. */
+  readonly waitingItems = this.waitingList.asReadonly();
+  readonly waitingLoad = this.waitingLoadState.asReadonly();
   /** null while unknown or after an error; the tab hides 0 too. */
-  readonly waiting = this.waitingCount.asReadonly();
+  readonly waiting = computed(() =>
+    this.waitingLoadState() === 'ready' ? this.waitingList().length : null,
+  );
 
   /** Open sheets that cover the floating button (the avatar's and the capture one). */
   readonly avatarSheetOpen = signal(false);
@@ -85,7 +91,10 @@ export class ShellState {
         ),
         takeUntilDestroyed(destroyRef),
       )
-      .subscribe((items) => this.waitingCount.set(items ? items.length : null));
+      .subscribe((items) => {
+        this.waitingList.set(items ?? []);
+        this.waitingLoadState.set(items ? 'ready' : 'error');
+      });
 
     const navigated$ = this.router.events.pipe(filter((e) => e instanceof NavigationEnd));
     navigated$
@@ -99,7 +108,9 @@ export class ShellState {
     destroyRef.onDestroy(() => this.ocr.stopConnection());
   }
 
+  /** Reads the waiting list again. After a failure it shows as loading again (home's retry). */
   refresh(): void {
+    if (this.waitingLoadState() === 'error') this.waitingLoadState.set('loading');
     this.refresh$.next();
   }
 

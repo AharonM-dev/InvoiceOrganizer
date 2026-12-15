@@ -59,7 +59,11 @@ export function appUrls(meta: FixtureMeta) {
     categories: '/api/categories',
     suppliers: '/api/suppliers',
     hasInvoices: '/api/invoices/exists',
-    // Dashboard: the current month, and the 6-month trend (dashboard + reports)
+    // Home (the period): every period, newest first, and the current one's summary
+    periods: '/api/periods',
+    periodSummary: `/api/periods/${monthStart}/summary`,
+    // The old dashboard (no longer routed; removed in R8.1): the current month and 6-month trend
+
     monthInvoices: `/api/invoices?fromDate=${monthStart}&toDate=${monthEnd}`,
     monthCategorySummary: `/api/invoices/summary/by-category?year=${y}&month=${m}`,
     trend: `/api/invoices/summary/by-month?from=${trendFrom}&to=${today}`,

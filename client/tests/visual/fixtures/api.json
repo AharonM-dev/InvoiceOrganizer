@@ -583,5 +583,165 @@
       "סכום השורות (989.90) אינו תואם לסכום לפני מע״מ (999.90).",
       "מספר ח.פ / ע.מ של הספק (999999999) אינו תקין (ספרת ביקורת שגויה)."
     ]
+  },
+  "GET /api/periods": [
+    {
+      "pendingCount": 1,
+      "exportedAt": null,
+      "sentAt": null,
+      "previousSentAt": null,
+      "changed": false,
+      "vatDifference": 0,
+      "changes": [],
+      "start": "2026-12-01",
+      "end": "2026-12-31",
+      "state": "open",
+      "invoiceCount": 4
+    },
+    {
+      "pendingCount": 1,
+      "exportedAt": "2026-12-02T09:30:00Z",
+      "sentAt": null,
+      "previousSentAt": null,
+      "changed": false,
+      "vatDifference": 0,
+      "changes": [],
+      "start": "2026-11-01",
+      "end": "2026-11-30",
+      "state": "awaiting-send",
+      "invoiceCount": 3
+    },
+    {
+      "pendingCount": 0,
+      "exportedAt": "2026-11-03T08:15:00Z",
+      "sentAt": "2026-11-04",
+      "previousSentAt": null,
+      "changed": false,
+      "vatDifference": 0,
+      "changes": [],
+      "start": "2026-10-01",
+      "end": "2026-10-31",
+      "state": "sent",
+      "invoiceCount": 3
+    },
+    {
+      "pendingCount": 0,
+      "exportedAt": null,
+      "sentAt": null,
+      "previousSentAt": null,
+      "changed": false,
+      "vatDifference": 0,
+      "changes": [],
+      "start": "2026-09-01",
+      "end": "2026-09-30",
+      "state": "ready",
+      "invoiceCount": 3
+    }
+  ],
+  "GET /api/periods/2026-12-01/summary": {
+    "period": {
+      "pendingCount": 1,
+      "exportedAt": null,
+      "sentAt": null,
+      "previousSentAt": null,
+      "changed": false,
+      "vatDifference": 0,
+      "changes": [],
+      "start": "2026-12-01",
+      "end": "2026-12-31",
+      "state": "open",
+      "invoiceCount": 4
+    },
+    "total": 1529.79,
+    "preVat": 1296.43,
+    "vat": 233.36,
+    "pending": {
+      "count": 1,
+      "estimatedCount": 1,
+      "estimate": 837.8
+    },
+    "comparison": {
+      "days": 8,
+      "partial": true,
+      "current": 1529.79,
+      "average": 761.4,
+      "periodsUsed": 3,
+      "bars": [
+        {
+          "start": "2026-09-01",
+          "end": "2026-09-30",
+          "total": 3132.69,
+          "partial": false
+        },
+        {
+          "start": "2026-10-01",
+          "end": "2026-10-31",
+          "total": 798.12,
+          "partial": false
+        },
+        {
+          "start": "2026-11-01",
+          "end": "2026-11-30",
+          "total": 3380.3,
+          "partial": false
+        },
+        {
+          "start": "2026-12-01",
+          "end": "2026-12-31",
+          "total": 1529.79,
+          "partial": true
+        }
+      ]
+    },
+    "categories": [
+      {
+        "kind": "uncategorized",
+        "categoryId": null,
+        "categoryName": null,
+        "amount": 837.8,
+        "invoiceCount": 1
+      },
+      {
+        "kind": "category",
+        "categoryId": 3,
+        "categoryName": "דלק ותחבורה",
+        "amount": 243.13,
+        "invoiceCount": 1
+      },
+      {
+        "kind": "category",
+        "categoryId": 2,
+        "categoryName": "ציוד משרדי",
+        "amount": 229.29,
+        "invoiceCount": 1
+      },
+      {
+        "kind": "category",
+        "categoryId": 5,
+        "categoryName": "תוכנה ומנויים",
+        "amount": 219.57,
+        "invoiceCount": 1
+      }
+    ],
+    "suppliers": [
+      {
+        "supplierId": 1,
+        "supplierName": "ספק לדוגמה בע״מ",
+        "amount": 1057.37,
+        "invoiceCount": 2
+      },
+      {
+        "supplierId": 3,
+        "supplierName": "דלק בדיקה בע״מ",
+        "amount": 243.13,
+        "invoiceCount": 1
+      },
+      {
+        "supplierId": 2,
+        "supplierName": "משרדיה לדוגמה בע״מ",
+        "amount": 229.29,
+        "invoiceCount": 1
+      }
+    ]
   }
 }
