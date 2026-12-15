@@ -145,7 +145,7 @@
           <div class="rv-pick">
             <p-select
               [ngModel]="selectedSupplierId()"
-              (ngModelChange)="selectedSupplierId.set($event)"
+              (ngModelChange)="selectSupplier($event)"
               [options]="suppliers()"
               optionLabel="name"
               optionValue="id"

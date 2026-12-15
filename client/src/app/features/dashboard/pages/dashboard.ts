@@ -26,7 +26,10 @@ import { ChartComponent } from '../../../shared/ui/chart/chart';
 import { KpiCard } from '../../../shared/ui/kpi-card/kpi-card';
 import { PageState } from '../../../shared/ui/page-state/page-state';
 import { ReportTrendBuilder } from '../../../shared/analytics/report-trend';
-import { CategorySummaryDto } from '../../../shared/data-access/invoices/invoice.model';
+import {
+  CategorySummaryDto,
+  countedInvoices,
+} from '../../../shared/data-access/invoices/invoice.model';
 
 type LoadState = 'loading' | 'error' | 'empty' | 'ready';
 
@@ -73,7 +76,7 @@ export class DashboardComponent implements OnInit {
   /* ---- State ---- */
 
   readonly state = signal<LoadState>('loading');
-  /** Invoices of the current calendar month (the request is scoped to it), newest first. */
+  /** Approved invoices of the current calendar month (the request is scoped to it), newest first. */
   readonly expenses = signal<Expense[]>([]);
   private readonly categorySummary = signal<CategorySummaryDto[]>([]);
   readonly monthlyBudget = signal(0);
@@ -166,12 +169,13 @@ export class DashboardComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (response) => {
+          // The month's figures count approved invoices only, at the server's amount (spec §5.1).
           this.expenses.set(
-            (response.invoices ?? []).map((inv) => ({
+            countedInvoices(response.invoices ?? []).map((inv) => ({
               id: inv.id,
               vendor: inv.supplierName ?? '',
               date: inv.invoiceDate,
-              amount: inv.itemsTotal,
+              amount: inv.amount,
             })),
           );
           this.monthlyBudget.set(response.profile?.budget ?? 0);

@@ -42,7 +42,7 @@ export interface InvoiceDetailDto {
   supplierId: number;
   supplierName: string | null;
   categoryId: number | null;
-  /** Σ unit price × quantity of the lines: what reports and KPIs count. */
+  /** Σ unit price × quantity of the lines. Not summed: sums use `amount`. */
   itemsTotal: number;
   subtotal: number | null;
   vatAmount: number | null;
@@ -132,15 +132,28 @@ export interface InvoiceListDto {
   invoiceNumber: string;
   invoiceDate: string;
   status: InvoiceStatus;
-  /** Σ unit price × quantity of the lines: what reports and KPIs count. */
+  /** Σ unit price × quantity of the lines. Not summed: sums use `amount`. */
   itemsTotal: number;
   /** Total including VAT as printed on the document; null when unknown. */
   total: number | null;
+  /**
+   * The amount summed for this invoice, including VAT, computed by the server (InvoiceAmounts):
+   * the document total, else subtotal + VAT, else the lines.
+   */
+  amount: number;
   currency: string;
   supplierName: string | null;
   dueDate: string | null;
   isPaid: boolean;
   hasFile: boolean;
+}
+
+/**
+ * The invoices that count in a summed figure: approved ones only (spec §5.1), the same rule the
+ * server's summaries use (InvoiceAmounts.WhereCounted).
+ */
+export function countedInvoices<T extends { status: InvoiceStatus }>(invoices: T[]): T[] {
+  return invoices.filter((i) => i.status === 'Approved');
 }
 
 /** Spending per category; a line without a category counts under its invoice's category. */

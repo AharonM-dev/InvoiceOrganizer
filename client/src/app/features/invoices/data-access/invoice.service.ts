@@ -50,8 +50,8 @@ export class InvoiceService {
   }
 
   /* List endpoint mapper. Reads ONLY fields present on InvoiceListDto:
-       id, invoiceNumber, invoiceDate, itemsTotal, supplierName, hasFile.
-     `amount` is the line total (itemsTotal), the same figure reports and KPIs sum.
+       id, invoiceNumber, invoiceDate, amount, supplierName, hasFile.
+     `amount` is the server's document total including VAT, the same figure reports and KPIs sum.
      No invented status / category / currency / timestamps. */
   private mapListItem(b: any): Invoice {
     return {
@@ -59,7 +59,7 @@ export class InvoiceService {
       invoiceNumber: b.invoiceNumber != null ? String(b.invoiceNumber) : '',
       vendor: b.supplierName ?? '',
       date: b.invoiceDate,
-      amount: b.itemsTotal,
+      amount: b.amount,
       hasFile: b.hasFile === true,
     };
   }

@@ -2,16 +2,22 @@ import {
   CategorySummaryDto,
   InvoiceListDto,
 } from '../../../shared/data-access/invoices/invoice.model';
-import { calculateReportKpis } from './report-kpis';
+import { calculateReportKpis, topSuppliers } from './report-kpis';
 
 // Only the fields the KPIs read; the file field (filePath / hasFile) is irrelevant here.
-function invoice(invoiceDate: string, itemsTotal: number): InvoiceListDto {
+function invoice(
+  invoiceDate: string,
+  amount: number,
+  overrides: Partial<InvoiceListDto> = {},
+): InvoiceListDto {
   return {
     id: 0,
     invoiceNumber: 'T-1',
     invoiceDate,
-    itemsTotal,
+    status: 'Approved',
+    amount,
     supplierName: 'ספק',
+    ...overrides,
   } as InvoiceListDto;
 }
 
@@ -155,5 +161,55 @@ describe('calculateReportKpis', () => {
 
     expect(kpis.totalSpend).toBe(40);
     expect(kpis.budget?.spent).toBe(40);
+  });
+
+  it("sums the server's amount (the document total), not the lines", () => {
+    // Lines 100 before VAT; the document total including VAT is 118.
+    const kpis = calculateReportKpis(
+      [invoice('2026-12-02', 118, { itemsTotal: 100, total: 118 })],
+      [],
+      1000,
+      null,
+      today,
+    );
+
+    expect(kpis.totalSpend).toBe(118);
+    expect(kpis.budget?.spent).toBe(118);
+  });
+
+  it('counts approved invoices only', () => {
+    const pending = invoice('2026-12-05', 500, { status: 'PendingReview' });
+
+    const kpis = calculateReportKpis([...invoices, pending], [], 1000, null, today);
+
+    expect(kpis.totalSpend).toBe(600); // the 500 pending is left out
+    expect(kpis.averageMonths).toBe(4);
+    expect(kpis.budget?.spent).toBe(300);
+  });
+});
+
+describe('topSuppliers', () => {
+  it('ranks suppliers by the amount of their approved invoices', () => {
+    const rows = topSuppliers([
+      invoice('2026-12-01', 100, { supplierName: 'א', itemsTotal: 900 }),
+      invoice('2026-12-02', 50, { supplierName: 'א' }),
+      invoice('2026-12-03', 300, { supplierName: 'ב' }),
+      invoice('2026-12-04', 1000, { supplierName: 'ג', status: 'PendingReview' }),
+      invoice('2026-12-05', 30, { supplierName: null }),
+    ]);
+
+    expect(rows).toEqual([
+      { name: 'ב', value: 300, pct: 100 },
+      { name: 'א', value: 150, pct: 50 },
+      { name: 'ללא ספק', value: 30, pct: 10 },
+    ]);
+  });
+
+  it('keeps the first five', () => {
+    const many = ['א', 'ב', 'ג', 'ד', 'ה', 'ו'].map((name, i) =>
+      invoice('2026-12-01', 10 * (i + 1), { supplierName: name }),
+    );
+
+    expect(topSuppliers(many).map((r) => r.name)).toEqual(['ו', 'ה', 'ד', 'ג', 'ב']);
   });
 });

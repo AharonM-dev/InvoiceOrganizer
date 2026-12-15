@@ -25,6 +25,9 @@ public class InvoiceDetailDto
     public decimal? VatAmount { get; set; }
     public decimal? Total { get; set; }
 
+    /// <summary>The amount summed for this invoice, including VAT: see <c>InvoiceAmounts.Total</c>.</summary>
+    public decimal Amount { get; set; }
+
     public string Currency { get; set; } = Invoice.DefaultCurrency;
     public string? AllocationNumber { get; set; }
     public DateOnly? DueDate { get; set; }

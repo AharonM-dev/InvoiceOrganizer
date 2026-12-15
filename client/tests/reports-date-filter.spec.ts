@@ -29,9 +29,11 @@ test('reports date range filter', async ({ page }) => {
   await day(today.getDate()).click();
   // Expected total: the invoices the page itself received for the range. (Other e2e tests add
   // invoices to this month in parallel, so a total read before this point can be stale.)
-  // The KPI sums itemsTotal (the lines), not the document's printed total.
-  const inRange: { itemsTotal: number }[] = await (await filtered).json();
-  const expectedTotal = Math.round(inRange.reduce((sum, inv) => sum + inv.itemsTotal, 0));
+  // The KPI sums the server's amount (the document total) of approved invoices only.
+  const inRange: { status: string; amount: number }[] = await (await filtered).json();
+  const expectedTotal = Math.round(
+    inRange.filter((inv) => inv.status === 'Approved').reduce((sum, inv) => sum + inv.amount, 0),
+  );
 
   await expect(
     page.getByRole('heading', { name: `מגמת הוצאות — ${dmy(from)} עד ${dmy(today)}` }),
