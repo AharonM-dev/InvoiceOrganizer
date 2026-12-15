@@ -37,8 +37,14 @@ const staticServer = {
 };
 
 const toHaveScreenshot = {
-  // Exact match: the baselines and the runs come from the same Docker image.
+  // No pixel may differ (maxDiffPixels: 0), and a pixel differs once its colour moves by more than
+  // `threshold` (pixelmatch's YIQ distance, 0 to 1). Playwright's default, 0.2, let a faint 1px
+  // input shadow (3 to 9 of 255 per channel) pass unseen for weeks (PR #51 review, R0.1).
+  // 0 is flaky even in one Docker image: dialogs and overlays repaint 1 to 2 of 255 differently
+  // from run to run (0.004 to 0.008 on this scale). 0.01 is about 2.6 of 255 in grey: above that
+  // noise, below the 3-of-255 shadow.
   maxDiffPixels: 0,
+  threshold: 0.01,
   animations: 'disabled',
   caret: 'hide',
   scale: 'css',

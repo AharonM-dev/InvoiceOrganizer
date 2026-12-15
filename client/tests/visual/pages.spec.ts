@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test';
+import { Page, expect, test } from '@playwright/test';
 import { mockApp } from './support/mock-api';
-import { SCENARIOS, VIEWPORTS, combosFor } from './support/scenarios';
+import { Combo, SCENARIOS, Scenario, VIEWPORTS, combosFor } from './support/scenarios';
 import { fitViewportToContent, settle } from './support/stable';
 
 /*
@@ -8,33 +8,60 @@ import { fitViewportToContent, settle } from './support/stable';
  * is mocked from captured fixtures and the clock is frozen, so a diff means the rendering changed. Baselines are rendered in the Playwright Docker
  * image: `npm run test:visual:docker` (compare) and `npm run test:visual:update` (re-baseline).
  */
+
+/** Renders a scenario at a combo's viewport and compares it with that combo's baseline. */
+async function shoot(
+  page: Page,
+  scenario: Scenario,
+  combo: Combo,
+  colorScheme: 'light' | 'dark' = 'light',
+): Promise<void> {
+  await page.setViewportSize(VIEWPORTS[combo.viewport]);
+  await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+  const log = await mockApp(page, { auth: scenario.auth, overrides: scenario.overrides });
+
+  await page.goto(scenario.path);
+  await scenario.ready(page);
+  await settle(page);
+
+  if (scenario.open) {
+    await scenario.open(page);
+    await settle(page);
+  } else {
+    await fitViewportToContent(page);
+  }
+
+  await expect(page).toHaveScreenshot([scenario.name, `${combo.name}.png`], {
+    fullPage: !scenario.open,
+  });
+
+  expect(log.unmatched, 'API requests without a fixture').toEqual([]);
+  expect(log.blocked, 'requests that tried to leave the dev server').toEqual([]);
+}
+
 for (const scenario of SCENARIOS) {
   test.describe(scenario.name, () => {
     for (const combo of combosFor(scenario)) {
       test(combo.name, async ({ page }) => {
         test.skip(!!scenario.skip, scenario.skip);
-        await page.setViewportSize(VIEWPORTS[combo.viewport]);
-        await page.emulateMedia({ reducedMotion: 'reduce' });
-        const log = await mockApp(page, { auth: scenario.auth, overrides: scenario.overrides });
-
-        await page.goto(scenario.path);
-        await scenario.ready(page);
-        await settle(page);
-
-        if (scenario.open) {
-          await scenario.open(page);
-          await settle(page);
-        } else {
-          await fitViewportToContent(page);
-        }
-
-        await expect(page).toHaveScreenshot([scenario.name, `${combo.name}.png`], {
-          fullPage: !scenario.open,
-        });
-
-        expect(log.unmatched, 'API requests without a fixture').toEqual([]);
-        expect(log.blocked, 'requests that tried to leave the dev server').toEqual([]);
+        await shoot(page, scenario, combo);
       });
     }
   });
 }
+
+/*
+ * The app is light only (G3-05): a dark OS must render the same pixels. The Reports datepicker is a
+ * PrimeNG overlay, where a dark colour scheme would show first. It is compared with the light
+ * baseline and never written: under --update-snapshots it is skipped, so a dark render cannot
+ * replace the light baseline.
+ */
+test('dark OS renders the light reports-datepicker', async ({ page }, testInfo) => {
+  test.skip(
+    testInfo.config.updateSnapshots === 'all' || testInfo.config.updateSnapshots === 'changed',
+    'compares with the light baseline only',
+  );
+  const scenario = SCENARIOS.find((s) => s.name === 'reports-datepicker')!;
+  const desktop = combosFor(scenario).find((c) => c.viewport === 'desktop')!;
+  await shoot(page, scenario, desktop, 'dark');
+});

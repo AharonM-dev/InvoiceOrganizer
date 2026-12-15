@@ -54,3 +54,16 @@ theme axis.
 
 Page shots grow the viewport to the full height of the app's scroll container; overlay shots
 (dialogs, pickers, drawer, mobile menu) are taken at the viewport size.
+
+## Comparison
+
+`playwright.config.ts`, `toHaveScreenshot`: `maxDiffPixels: 0` and `threshold: 0.01`. No pixel may
+differ, and a pixel differs once its colour moves by more than about 2.6 of 255 (in grey).
+
+- **Why not Playwright's default (0.2):** it let a faint 1px input shadow (3 to 9 of 255) pass
+  for weeks in the supplier and settings baselines.
+- **Why not 0:** dialogs and overlays repaint 1 to 2 of 255 differently from run to run, even in
+  the same Docker image, so 0 fails at random.
+
+A diff at this setting is a real change: look at it, then re-baseline with
+`npm run test:visual:update`.
