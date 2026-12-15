@@ -1,4 +1,5 @@
 import { booleanAttribute, ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { COPY } from '../../../core/copy/he';
 
 export type AlertSeverity = 'error' | 'success';
 
@@ -30,7 +31,7 @@ export class Alert {
   /** Show the close button; it emits `closed`. */
   readonly dismissible = input(false, { transform: booleanAttribute });
   /** Accessible name of the close button. */
-  readonly closeLabel = input('סגור');
+  readonly closeLabel = input<string>(COPY.common.dismiss);
 
   readonly closed = output<void>();
 }

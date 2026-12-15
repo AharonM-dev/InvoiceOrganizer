@@ -4,7 +4,7 @@
   (click)="toggleSidebar()"
   [attr.aria-expanded]="isOpen()"
   aria-controls="sidebar-nav"
-  [attr.aria-label]="isOpen() ? 'סגור תפריט' : 'פתח תפריט'"
+  [attr.aria-label]="isOpen() ? copy.closeMenu : copy.openMenu"
 >
   <i class="pi" [ngClass]="isOpen() ? 'pi-times' : 'pi-bars'"></i>
 </button>
@@ -12,7 +12,12 @@
 <div class="wf-side-overlay" [class.show]="isOpen()" (click)="closeSidebar()"></div>
 
 <nav id="sidebar-nav" class="wf-side" [class.open]="isOpen()" [class.is-collapsed]="isCollapsed()">
-  <button class="wf-side-close" type="button" (click)="closeSidebar()" aria-label="סגור תפריט">
+  <button
+    class="wf-side-close"
+    type="button"
+    (click)="closeSidebar()"
+    [attr.aria-label]="copy.closeMenu"
+  >
     <i class="pi pi-times"></i>
   </button>
 
@@ -23,14 +28,14 @@
       class="wf-side-collapse-btn"
       (click)="toggleCollapsed()"
       [attr.aria-pressed]="isCollapsed()"
-      [attr.aria-label]="isCollapsed() ? 'הרחב תפריט' : 'כווץ תפריט'"
-      [attr.title]="isCollapsed() ? 'הרחב תפריט' : 'כווץ תפריט'"
+      [attr.aria-label]="isCollapsed() ? copy.expandMenu : copy.collapseMenu"
+      [attr.title]="isCollapsed() ? copy.expandMenu : copy.collapseMenu"
     >
       <i class="pi" [ngClass]="isCollapsed() ? 'pi-angle-left' : 'pi-angle-right'"></i>
     </button>
   </div>
 
-  <div class="wf-side-section-label">תפריט</div>
+  <div class="wf-side-section-label">{{ copy.menuSection }}</div>
 
   <div class="wf-side-list">
     <a
@@ -51,11 +56,11 @@
       class="wf-side-logout"
       type="button"
       (click)="logout()"
-      [attr.title]="isCollapsed() ? 'יציאה' : null"
-      [attr.aria-label]="'יציאה'"
+      [attr.title]="isCollapsed() ? copy.logout : null"
+      [attr.aria-label]="copy.logout"
     >
       <i class="pi pi-sign-out"></i>
-      <span class="wf-side-logout-label">יציאה</span>
+      <span class="wf-side-logout-label">{{ copy.logout }}</span>
     </button>
 
     <div class="wf-side-divider"></div>

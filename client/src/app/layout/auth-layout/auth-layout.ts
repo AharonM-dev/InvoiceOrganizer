@@ -1,4 +1,5 @@
 import { booleanAttribute, ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { COPY } from '../../core/copy/he';
 import { Brand } from '../../shared/ui/brand/brand';
 
 /**
@@ -19,4 +20,6 @@ import { Brand } from '../../shared/ui/brand/brand';
 })
 export class AuthLayout {
   readonly compact = input(false, { transform: booleanAttribute });
+
+  protected readonly copy = COPY.layout.authLayout;
 }

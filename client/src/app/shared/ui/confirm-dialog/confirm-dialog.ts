@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { COPY } from '../../../core/copy/he';
 import { WfDialog } from '../dialog/wf-dialog';
 
 /**
@@ -26,7 +27,7 @@ export class ConfirmDialog {
   /** PrimeIcons class of the confirm button, e.g. `pi pi-trash`. */
   readonly confirmIcon = input('pi pi-check');
   readonly confirmSeverity = input<'primary' | 'danger'>('primary');
-  readonly cancelLabel = input('ביטול');
+  readonly cancelLabel = input<string>(COPY.common.cancel);
   /** The action is running: spinner on confirm, everything that closes or confirms is blocked. */
   readonly busy = input(false);
   /** Confirm is not allowed yet (e.g. a required field is empty). */

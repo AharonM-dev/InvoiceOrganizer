@@ -10,8 +10,8 @@
             class="dv-tool"
             (click)="zoomOut()"
             [disabled]="zoom() <= 25"
-            aria-label="הקטנה"
-            title="הקטנה"
+            [attr.aria-label]="copy.zoomOut"
+            [title]="copy.zoomOut"
           >
             <i class="pi pi-minus"></i>
           </button>
@@ -19,8 +19,8 @@
             type="button"
             class="dv-tool dv-zoom-value wf-num"
             (click)="resetZoom()"
-            aria-label="איפוס זום"
-            title="איפוס זום"
+            [attr.aria-label]="copy.resetZoom"
+            [title]="copy.resetZoom"
           >
             {{ zoom() }}%
           </button>
@@ -29,8 +29,8 @@
             class="dv-tool"
             (click)="zoomIn()"
             [disabled]="zoom() >= 300"
-            aria-label="הגדלה"
-            title="הגדלה"
+            [attr.aria-label]="copy.zoomIn"
+            [title]="copy.zoomIn"
           >
             <i class="pi pi-plus"></i>
           </button>
@@ -38,8 +38,8 @@
             type="button"
             class="dv-tool"
             (click)="rotate()"
-            aria-label="סיבוב 90°"
-            title="סיבוב 90°"
+            [attr.aria-label]="copy.rotate"
+            [title]="copy.rotate"
           >
             <i class="pi pi-refresh"></i>
           </button>
@@ -48,8 +48,8 @@
           class="dv-tool"
           [href]="downloadUrl()"
           [attr.download]="downloadName()"
-          aria-label="הורדת הקובץ"
-          title="הורדת הקובץ"
+          [attr.aria-label]="common.downloadFile"
+          [title]="common.downloadFile"
         >
           <i class="pi pi-download"></i>
         </a>
@@ -60,7 +60,7 @@
   <div class="dv-body" [class.dv-body-pdf]="state() === 'ready' && kind() === 'pdf'">
     @switch (state()) {
       @case ('loading') {
-        <app-page-state class="dv-state" state="loading" layout="stack" message="טוען את המסמך…" />
+        <app-page-state class="dv-state" state="loading" layout="stack" [message]="copy.loading" />
       }
       @case ('not-found') {
         <app-page-state
@@ -68,26 +68,25 @@
           state="empty"
           layout="stack"
           icon="pi-file-excel"
-          message="הקובץ המקורי לא נמצא."
+          [message]="copy.notFound"
         />
       }
       @case ('error') {
-        <app-page-state
-          class="dv-state"
-          state="error"
-          layout="stack"
-          message="לא ניתן לטעון את המסמך."
-        >
+        <app-page-state class="dv-state" state="error" layout="stack" [message]="copy.loadFailed">
           <button type="button" class="wf-btn wf-btn-ghost" (click)="reload()">
             <i class="pi pi-refresh"></i>
-            <span>נסה שוב</span>
+            <span>{{ common.retry }}</span>
           </button>
         </app-page-state>
       }
       @case ('ready') {
         @switch (kind()) {
           @case ('pdf') {
-            <iframe class="dv-pdf" [src]="resourceUrl()" [title]="label() || 'מסמך'"></iframe>
+            <iframe
+              class="dv-pdf"
+              [src]="resourceUrl()"
+              [title]="label() || copy.document"
+            ></iframe>
           }
           @case ('image') {
             <div class="dv-image-scroll">
@@ -101,7 +100,7 @@
                   [class.dv-image-sideways]="isSideways()"
                   [src]="downloadUrl()"
                   [style.transform]="'translate(-50%, -50%) ' + imageTransform()"
-                  [alt]="label() || 'מסמך'"
+                  [alt]="label() || copy.document"
                   (load)="onImageLoad($event)"
                   (error)="onImageError()"
                 />
@@ -114,7 +113,7 @@
               state="empty"
               layout="stack"
               icon="pi-eye-slash"
-              message="תצוגה מקדימה לא זמינה לסוג הקובץ הזה."
+              [message]="copy.noPreview"
             >
               <a
                 class="wf-btn wf-btn-ghost"
@@ -122,7 +121,7 @@
                 [attr.download]="downloadName()"
               >
                 <i class="pi pi-download"></i>
-                <span>הורדת הקובץ</span>
+                <span>{{ common.downloadFile }}</span>
               </a>
             </app-page-state>
           }

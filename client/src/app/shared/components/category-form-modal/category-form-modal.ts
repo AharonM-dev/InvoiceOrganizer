@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { COPY } from '../../../core/copy/he';
 import { WfDialog } from '../../ui/dialog/wf-dialog';
 import { Category, CreateCategoryDto } from '../../data-access/categories/category.model';
 import { CategoryService } from '../../data-access/categories/category.service';
@@ -23,6 +24,9 @@ export class CategoryFormModal implements OnChanges {
   @Input() visible = false;
   @Output() saved = new EventEmitter<Category>();
   @Output() cancelled = new EventEmitter<void>();
+
+  protected readonly copy = COPY.categoryForm;
+  protected readonly common = COPY.common;
 
   form: FormGroup;
   // Signals: set from HTTP callbacks, which don't trigger change detection in a zoneless app.
@@ -67,9 +71,9 @@ export class CategoryFormModal implements OnChanges {
       error: (err) => {
         this.isSaving.set(false);
         if (err?.status === 409) {
-          this.errorMessage.set(err?.error?.message ?? 'קטגוריה בשם זה כבר קיימת.');
+          this.errorMessage.set(err?.error?.message ?? this.copy.duplicate);
         } else {
-          this.errorMessage.set('שמירת הקטגוריה נכשלה. נסה שוב.');
+          this.errorMessage.set(this.copy.saveFailed);
         }
       },
     });

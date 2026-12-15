@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { COPY } from '../../../../core/copy/he';
 import { authErrorMessage } from '../../data-access/auth-error-message';
 import { AuthLayout } from '../../../../layout/auth-layout/auth-layout';
 import { Alert } from '../../../../shared/ui/alert/alert';
@@ -19,6 +20,9 @@ export class RegisterComponent {
   private fb = inject(FormBuilder);
   private authService = inject(AuthService);
 
+  protected readonly copy = COPY.auth.register;
+  protected readonly common = COPY.common;
+
   // Signals so the template updates from async callbacks (the app is zoneless).
   errorMessage = signal<string | null>(null);
   successMessage = signal('');
@@ -33,7 +37,7 @@ export class RegisterComponent {
     this.errorMessage.set(null);
     this.successMessage.set('');
     if (this.registerForm.invalid) {
-      this.errorMessage.set('אנא בדוק את הטופס, נראה שיש שדות חסרים או לא תקינים.');
+      this.errorMessage.set(this.copy.formInvalid);
       this.registerForm.markAllAsTouched();
       return;
     }
@@ -41,7 +45,7 @@ export class RegisterComponent {
       const { username, email, password } = this.registerForm.value;
       this.authService.register(username!, email!, password!).subscribe({
         next: (_data: any) => {
-          this.successMessage.set('ההרשמה בוצעה בהצלחה! מועבר למערכת...');
+          this.successMessage.set(this.copy.success);
           setTimeout(() => {
             this.router.navigate(['/dashboard']);
           }, 1500);

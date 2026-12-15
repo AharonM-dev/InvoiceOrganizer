@@ -1,8 +1,8 @@
 <app-auth-layout compact>
   <div class="auth-heading">
-    <span class="wf-mono">חשבון חדש</span>
-    <h2>בוא נתחיל.</h2>
-    <p>הצטרף למהפכת הניהול הפיננסי החכם.</p>
+    <span class="wf-mono">{{ copy.eyebrow }}</span>
+    <h2>{{ copy.title }}</h2>
+    <p>{{ copy.lead }}</p>
   </div>
 
   @if (errorMessage()) {
@@ -13,25 +13,25 @@
 
   <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="auth-fields" novalidate>
     <div class="auth-field">
-      <label for="reg-username" class="wf-mono">שם משתמש</label>
+      <label for="reg-username" class="wf-mono">{{ copy.username }}</label>
       <input
         id="reg-username"
         class="wf-input"
         type="text"
         formControlName="username"
-        placeholder="שם משתמש"
+        [placeholder]="copy.usernamePlaceholder"
         [class.is-invalid]="
           registerForm.get('username')?.invalid && registerForm.get('username')?.touched
         "
       />
 
       @if (registerForm.get('username')?.invalid && registerForm.get('username')?.touched) {
-        <span class="auth-field-hint"> שדה שם משתמש הוא חובה </span>
+        <span class="auth-field-hint"> {{ copy.usernameRequired }} </span>
       }
     </div>
 
     <div class="auth-field">
-      <label for="reg-email" class="wf-mono">אימייל</label>
+      <label for="reg-email" class="wf-mono">{{ common.email }}</label>
       <input
         id="reg-email"
         class="wf-input"
@@ -45,12 +45,12 @@
         "
       />
       @if (registerForm.get('email')?.invalid && registerForm.get('email')?.touched) {
-        <span class="auth-field-hint"> כתובת אימייל חובה ותקינה </span>
+        <span class="auth-field-hint"> {{ copy.emailInvalid }} </span>
       }
     </div>
 
     <div class="auth-field">
-      <label for="reg-password" class="wf-mono">סיסמה</label>
+      <label for="reg-password" class="wf-mono">{{ common.password }}</label>
       <input
         id="reg-password"
         class="wf-input"
@@ -64,18 +64,18 @@
         "
       />
       @if (!(registerForm.get('password')?.invalid && registerForm.get('password')?.touched)) {
-        <span class="auth-field-hint auth-field-hint-muted"> לפחות 6 תווים </span>
+        <span class="auth-field-hint auth-field-hint-muted"> {{ copy.passwordHint }} </span>
       }
       @if (registerForm.get('password')?.invalid && registerForm.get('password')?.touched) {
-        <span class="auth-field-hint"> סיסמה חובה (לפחות 6 תווים) </span>
+        <span class="auth-field-hint"> {{ copy.passwordInvalid }} </span>
       }
     </div>
 
-    <button type="submit" class="wf-btn wf-btn-primary auth-submit">ליצירת חשבון חינם</button>
+    <button type="submit" class="wf-btn wf-btn-primary auth-submit">{{ copy.submit }}</button>
   </form>
 
   <div class="auth-foot">
-    כבר רשום במערכת?
-    <a routerLink="/login" class="auth-foot-link">התחבר כאן</a>
+    {{ copy.haveAccount }}
+    <a routerLink="/login" class="auth-foot-link">{{ copy.loginLink }}</a>
   </div>
 </app-auth-layout>

@@ -17,6 +17,7 @@ import {
   Supplier,
 } from '../../data-access/suppliers/supplier.model';
 import { Category } from '../../data-access/categories/category.model';
+import { COPY } from '../../../core/copy/he';
 import { WfDialog } from '../../ui/dialog/wf-dialog';
 import { SupplierService } from '../../../shared/data-access/suppliers/supplier.service';
 
@@ -46,6 +47,9 @@ export class SupplierFormModal implements OnChanges {
    */
   @Output() existing = new EventEmitter<Supplier>();
 
+  protected readonly copy = COPY.supplierForm;
+  protected readonly common = COPY.common;
+
   readonly dealerTypes = Object.entries(DEALER_TYPE_LABELS) as [DealerType, string][];
 
   form: FormGroup;
@@ -70,7 +74,7 @@ export class SupplierFormModal implements OnChanges {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    // איפוס הטופס בכל פעם שהמודאל נפתח מחדש
+    // Reset the form every time the modal opens again.
     if (changes['visible']?.currentValue === true) {
       this.form.reset();
       this.errorMessage.set('');
@@ -143,10 +147,10 @@ export class SupplierFormModal implements OnChanges {
             this.existing.emit(existing);
             return;
           }
-          this.errorMessage.set(err.error?.detail || 'ספק עם ח.פ זה כבר קיים ברשימה.');
+          this.errorMessage.set(err.error?.detail || this.copy.duplicate);
           return;
         }
-        this.errorMessage.set('שמירת הספק נכשלה. בדוק את הנתונים ונסה שוב.');
+        this.errorMessage.set(this.copy.saveFailed);
       },
     });
   }

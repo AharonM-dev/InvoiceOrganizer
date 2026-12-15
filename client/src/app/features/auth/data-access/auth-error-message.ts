@@ -1,23 +1,26 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { COPY } from '../../../core/copy/he';
 
 export type AuthAction = 'login' | 'register';
 
+const ERRORS = COPY.auth.errors;
+
 // Known server messages (plain strings, `message`, or ProblemDetails `title`/`detail`).
 const KNOWN_MESSAGES: Record<string, string> = {
-  'invalid credentials': 'אימייל או סיסמה שגויים',
-  'email is already in use': 'כתובת האימייל כבר קיימת במערכת',
-  'username is required': 'יש להזין שם משתמש',
+  'invalid credentials': ERRORS.badCredentials,
+  'email is already in use': ERRORS.emailInUse,
+  'username is required': ERRORS.usernameRequired,
 };
 
 // One readable message per invalid field in a ValidationProblemDetails `errors` map.
 const FIELD_MESSAGES: Record<string, string> = {
-  email: 'כתובת האימייל אינה תקינה',
-  password: 'הסיסמה חייבת להכיל לפחות 6 תווים',
-  username: 'יש להזין שם משתמש',
+  email: ERRORS.emailInvalid,
+  password: ERRORS.passwordTooShort,
+  username: ERRORS.usernameRequired,
 };
 
 /**
- * Turns an HTTP error from the account endpoints into a Hebrew message.
+ * Turns an HTTP error from the account endpoints into a Hebrew message (COPY.auth.errors).
  * Handles plain-string bodies, `{ message }`, ProblemDetails and
  * ValidationProblemDetails, and never returns raw server objects.
  */
@@ -27,7 +30,7 @@ export function authErrorMessage(error: unknown, action: AuthAction): string {
   }
 
   if (error.status === 0) {
-    return 'לא ניתן להתחבר לשרת. בדוק את החיבור ונסה שנית.';
+    return ERRORS.network;
   }
 
   const body = error.error;
@@ -43,19 +46,19 @@ export function authErrorMessage(error: unknown, action: AuthAction): string {
   }
 
   if (error.status === 401 && action === 'login') {
-    return 'אימייל או סיסמה שגויים';
+    return ERRORS.badCredentials;
   }
   if (error.status === 400 || error.status === 422) {
-    return 'הנתונים שהוזנו אינם תקינים. בדוק את הטופס ונסה שנית.';
+    return ERRORS.invalidInput;
   }
   if (error.status === 429) {
-    return 'יותר מדי ניסיונות. המתן מעט ונסה שנית.';
+    return ERRORS.tooManyAttempts;
   }
   return genericMessage(action);
 }
 
 function genericMessage(action: AuthAction): string {
-  return action === 'login' ? 'אירעה שגיאה בהתחברות. נסה שנית' : 'אירעה שגיאה ברישום. נסה שנית';
+  return action === 'login' ? ERRORS.loginFailed : ERRORS.registerFailed;
 }
 
 function candidateTexts(body: unknown): string[] {
@@ -76,7 +79,7 @@ function validationMessages(body: unknown): string[] {
   for (const key of Object.keys(errors)) {
     // Keys may be "Email", "email" or "$.email" depending on the binder.
     const field = key.replace(/^\$\./, '').toLowerCase();
-    messages.add(FIELD_MESSAGES[field] ?? 'הנתונים שהוזנו אינם תקינים');
+    messages.add(FIELD_MESSAGES[field] ?? ERRORS.invalidField);
   }
   return [...messages];
 }

@@ -1,0 +1,198 @@
+/**
+ * User-facing wording of the client, in one place (Q-10). Templates and components read their text
+ * from here instead of writing Hebrew inline; a lint check in eslint.config.js warns about Hebrew
+ * left in templates.
+ *
+ * Grouped by area. The text is today's, unchanged: the approved wording of REDESIGN_SPEC.md §7
+ * arrives with the screens that show it. Where two places word the same thing differently today
+ * (e.g. `errors.network` and `auth.errors.network`), both are kept, so nothing on screen changes;
+ * each carries a "Same thing, worded differently" comment naming the other. They are an open
+ * wording item in the plan: one text per pair is chosen when the new screens use it.
+ *
+ * `as const`, so each value is its literal type: an input that takes a default from here and also
+ * accepts other text needs an explicit type, e.g. `input<string>(COPY.common.cancel)`.
+ *
+ * Screens that are deleted or rebuilt in later phases (upload, reports, dashboard, home, review,
+ * invoices, invoice form, settings) still hold their own text until they go.
+ */
+export const COPY = {
+  /** Actions and words used by several areas. */
+  common: {
+    cancel: 'ביטול',
+    /**
+     * Accessible name of a dialog's close button. Same thing, worded differently: `common.dismiss`.
+     */
+    close: 'סגירה',
+    /**
+     * Accessible name of an alert's close button. Same thing, worded differently: `common.close`.
+     */
+    dismiss: 'סגור',
+    retry: 'נסה שוב',
+    downloadFile: 'הורדת הקובץ',
+    email: 'אימייל',
+    password: 'סיסמה',
+  },
+
+  /** Navigation labels, shared by the sidebar and anything that names a section. */
+  nav: {
+    dashboard: 'דשבורד',
+    invoices: 'חשבוניות',
+    upload: 'העלאת חשבונית',
+    reports: 'דוחות',
+    settings: 'הגדרות',
+  },
+
+  layout: {
+    sidebar: {
+      openMenu: 'פתח תפריט',
+      closeMenu: 'סגור תפריט',
+      expandMenu: 'הרחב תפריט',
+      collapseMenu: 'כווץ תפריט',
+      menuSection: 'תפריט',
+      logout: 'יציאה',
+    },
+    /** The "how it works" pane beside the login and register forms. */
+    authLayout: {
+      eyebrow: 'איך זה עובד',
+      title: 'כל חשבונית ספק, מאומתת ומסודרת.',
+      upload: {
+        title: 'העלאה',
+        text: 'PDF או תמונה של החשבונית. הנתונים מחולצים ברקע.',
+      },
+      verify: {
+        title: 'אימות מול המקור',
+        text: 'המסמך מוצג ליד השדות, ומתקנים מה שצריך לפני השמירה.',
+      },
+      organized: {
+        title: 'מסודר לרואה החשבון',
+        text: 'דשבורד, דוחות לפי תקופה וייצוא ל-Excel.',
+      },
+    },
+  },
+
+  auth: {
+    login: {
+      eyebrow: 'כניסה לחשבון',
+      title: 'ברוך שובך.',
+      lead: 'המשך מהמקום שעצרת.',
+      submit: 'כניסה',
+      noAccount: 'אין לך חשבון?',
+      registerLink: 'הרשמה',
+    },
+    register: {
+      eyebrow: 'חשבון חדש',
+      title: 'בוא נתחיל.',
+      lead: 'הצטרף למהפכת הניהול הפיננסי החכם.',
+      username: 'שם משתמש',
+      usernamePlaceholder: 'שם משתמש',
+      /** Same thing, worded differently: `auth.errors.usernameRequired`. */
+      usernameRequired: 'שדה שם משתמש הוא חובה',
+      /**
+       * Also says the field is required. Same thing, worded differently:
+       * `auth.errors.emailInvalid`, `supplierForm.emailInvalid`.
+       */
+      emailInvalid: 'כתובת אימייל חובה ותקינה',
+      passwordHint: 'לפחות 6 תווים',
+      /** Same thing, worded differently: `auth.errors.passwordTooShort`. */
+      passwordInvalid: 'סיסמה חובה (לפחות 6 תווים)',
+      submit: 'ליצירת חשבון חינם',
+      haveAccount: 'כבר רשום במערכת?',
+      loginLink: 'התחבר כאן',
+      /** Same thing, worded differently: `auth.errors.invalidInput`. */
+      formInvalid: 'אנא בדוק את הטופס, נראה שיש שדות חסרים או לא תקינים.',
+      success: 'ההרשמה בוצעה בהצלחה! מועבר למערכת...',
+    },
+    /** Messages for errors from the account endpoints (see auth-error-message.ts). */
+    errors: {
+      /** Same thing, worded differently: `errors.network`. */
+      network: 'לא ניתן להתחבר לשרת. בדוק את החיבור ונסה שנית.',
+      badCredentials: 'אימייל או סיסמה שגויים',
+      emailInUse: 'כתובת האימייל כבר קיימת במערכת',
+      /** Same thing, worded differently: `auth.register.usernameRequired`. */
+      usernameRequired: 'יש להזין שם משתמש',
+      /**
+       * Same thing, worded differently: `supplierForm.emailInvalid`, `auth.register.emailInvalid`.
+       */
+      emailInvalid: 'כתובת האימייל אינה תקינה',
+      /** Same thing, worded differently: `auth.register.passwordInvalid`. */
+      passwordTooShort: 'הסיסמה חייבת להכיל לפחות 6 תווים',
+      /** One invalid field the client has no message of its own for. */
+      invalidField: 'הנתונים שהוזנו אינם תקינים',
+      /** Same thing, worded differently: `auth.register.formInvalid`. */
+      invalidInput: 'הנתונים שהוזנו אינם תקינים. בדוק את הטופס ונסה שנית.',
+      tooManyAttempts: 'יותר מדי ניסיונות. המתן מעט ונסה שנית.',
+      loginFailed: 'אירעה שגיאה בהתחברות. נסה שנית',
+      registerFailed: 'אירעה שגיאה ברישום. נסה שנית',
+    },
+  },
+
+  /** Labels of the server's DocumentType enum. */
+  documentTypes: {
+    TaxInvoice: 'חשבונית מס',
+    Receipt: 'קבלה',
+    TaxInvoiceReceipt: 'חשבונית מס / קבלה',
+  },
+
+  /** Labels of the server's DealerType enum. */
+  dealerTypes: {
+    Licensed: 'עוסק מורשה',
+    Exempt: 'עוסק פטור',
+    Company: 'חברה',
+  },
+
+  supplierForm: {
+    addTitle: 'הוספת ספק חדש',
+    editTitle: 'עריכת ספק',
+    name: 'שם ספק',
+    namePlaceholder: 'לדוגמה: חברת א\' בע"מ',
+    nameRequired: 'שם ספק הוא שדה חובה (לפחות 2 תווים)',
+    taxId: 'מספר ספק / ח.פ',
+    taxIdPlaceholder: 'לדוגמה: 512345678',
+    taxIdRequired: 'מספר ספק הוא שדה חובה',
+    taxIdPattern: 'יש להזין עד 9 ספרות בלבד',
+    dealerType: 'סוג עוסק',
+    dealerTypeNone: 'לא צוין',
+    defaultCategory: 'קטגוריית ברירת מחדל',
+    defaultCategoryNone: 'ללא',
+    /** Same thing, worded differently: `auth.errors.emailInvalid`, `auth.register.emailInvalid`. */
+    emailInvalid: 'כתובת אימייל לא תקינה',
+    phone: 'טלפון',
+    address: 'כתובת',
+    addressPlaceholder: 'רחוב, עיר',
+    save: 'שמור ספק',
+    duplicate: 'ספק עם ח.פ זה כבר קיים ברשימה.',
+    saveFailed: 'שמירת הספק נכשלה. בדוק את הנתונים ונסה שוב.',
+  },
+
+  categoryForm: {
+    title: 'הוספת קטגוריה חדשה',
+    name: 'שם קטגוריה',
+    namePlaceholder: 'לדוגמה: מזון, תחבורה',
+    nameRequired: 'שם קטגוריה הוא שדה חובה (לפחות 2 תווים)',
+    save: 'שמור קטגוריה',
+    duplicate: 'קטגוריה בשם זה כבר קיימת.',
+    saveFailed: 'שמירת הקטגוריה נכשלה. נסה שוב.',
+  },
+
+  documentViewer: {
+    /** Name of the file when the viewer has no label of its own. */
+    document: 'מסמך',
+    zoomOut: 'הקטנה',
+    resetZoom: 'איפוס זום',
+    zoomIn: 'הגדלה',
+    rotate: 'סיבוב 90°',
+    loading: 'טוען את המסמך…',
+    notFound: 'הקובץ המקורי לא נמצא.',
+    loadFailed: 'לא ניתן לטעון את המסמך.',
+    noPreview: 'תצוגה מקדימה לא זמינה לסוג הקובץ הזה.',
+  },
+
+  /** Generic error messages for any screen. */
+  errors: {
+    /**
+     * The server could not be reached (status 0). Same thing, worded differently:
+     * `auth.errors.network`.
+     */
+    network: 'לא ניתן להתחבר לשרת. בדוק את החיבור ונסה שוב.',
+  },
+} as const;

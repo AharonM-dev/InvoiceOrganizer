@@ -1,13 +1,13 @@
 <app-auth-layout>
   <div class="auth-heading">
-    <span class="wf-mono">כניסה לחשבון</span>
-    <h2>ברוך שובך.</h2>
-    <p>המשך מהמקום שעצרת.</p>
+    <span class="wf-mono">{{ copy.eyebrow }}</span>
+    <h2>{{ copy.title }}</h2>
+    <p>{{ copy.lead }}</p>
   </div>
 
   <form [formGroup]="loggingForm" (ngSubmit)="onSubmit()" class="auth-fields" novalidate>
     <div class="auth-field">
-      <label for="login-email" class="wf-mono">אימייל</label>
+      <label for="login-email" class="wf-mono">{{ common.email }}</label>
       <input
         data-testid="login-email"
         id="login-email"
@@ -21,7 +21,7 @@
     </div>
 
     <div class="auth-field">
-      <label for="login-password" class="wf-mono">סיסמה</label>
+      <label for="login-password" class="wf-mono">{{ common.password }}</label>
       <input
         data-testid="login-password"
         id="login-password"
@@ -39,12 +39,12 @@
     }
 
     <button data-testid="login-submit" type="submit" class="wf-btn wf-btn-primary auth-submit">
-      כניסה
+      {{ copy.submit }}
     </button>
   </form>
 
   <div class="auth-foot">
-    אין לך חשבון?
-    <a routerLink="/register" class="auth-foot-link">הרשמה</a>
+    {{ copy.noAccount }}
+    <a routerLink="/register" class="auth-foot-link">{{ copy.registerLink }}</a>
   </div>
 </app-auth-layout>
