@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using API.Services.Extraction;
+using API.Tests.Infrastructure;
 using API.Services.Extraction.Gemini;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -39,7 +40,7 @@ public class GeminiExtractorTests
         Assert.Empty(data.Warnings);
 
         // The fixture is internally consistent, so validation adds nothing.
-        Assert.Empty(ExtractedDataValidator.Validate(data, new DateOnly(2026, 12, 8)));
+        Assert.Empty(ExtractedDataValidator.Validate(data, new DateOnly(2026, 12, 8), TestRules.Allocation));
     }
 
     [Fact]

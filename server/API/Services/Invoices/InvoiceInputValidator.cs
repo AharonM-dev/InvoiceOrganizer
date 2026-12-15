@@ -6,6 +6,7 @@ namespace API.Services.Invoices;
 /// Rules every saved invoice must meet, whatever screen it comes from. Pure: ownership of the
 /// supplier and categories is checked by the caller against the database.
 /// Error keys are the field names the client maps to labels; messages are user-facing (Hebrew).
+/// Lines and category are optional (D-29, spec §4.3 and §5.3); an invoice with no lines needs its document total.
 /// </summary>
 public static class InvoiceInputValidator
 {
@@ -36,15 +37,17 @@ public static class InvoiceInputValidator
 
         var items = input.Items;
         if (items.Count == 0)
-            errors.AddModelError(nameof(InvoiceInput.Items), "יש לכלול לפחות פריט אחד.");
+        {
+            // With no lines, the period sums the printed total (InvoiceAmounts, D-2), so one must be there.
+            if (input.Total == null && (input.Subtotal == null || input.VatAmount == null))
+                errors.AddModelError(nameof(InvoiceInput.Total), "בחשבונית בלי פריטים יש להזין סכום כולל, או סכום לפני מע״מ ומע״מ.");
+        }
         else if (items.Any(i => string.IsNullOrWhiteSpace(i.Name)))
             errors.AddModelError(nameof(InvoiceInput.Items), "יש להזין שם לכל פריט.");
         else if (items.Any(i => i.UnitPrice == null))
             errors.AddModelError(nameof(InvoiceInput.Items), "יש להזין מחיר ליחידה לכל פריט.");
         else if (items.Any(i => i.Quantity is not > 0))
             errors.AddModelError(nameof(InvoiceInput.Items), "הכמות בכל פריט חייבת להיות גדולה מ-0.");
-        else if (input.CategoryId == null && items.Any(i => i.CategoryId == null))
-            errors.AddModelError(nameof(InvoiceInput.Items), "יש לבחור קטגוריה לכל פריט, או קטגוריה לחשבונית כולה.");
 
         return errors;
     }

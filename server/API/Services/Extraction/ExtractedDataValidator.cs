@@ -1,5 +1,7 @@
 using System.Globalization;
 using API.DTOs.Ocr;
+using API.Entities;
+using API.Services.Invoices;
 
 namespace API.Services.Extraction;
 
@@ -19,14 +21,30 @@ public static class ExtractedDataValidator
     /// Checks the draft, stores the findings in <see cref="ExtractedData.Checks"/> and returns them as Hebrew
     /// warnings for today's review screen.
     /// </summary>
-    public static List<string> Validate(ExtractedData data, DateOnly today)
+    public static List<string> Validate(ExtractedData data, DateOnly today, AllocationNumberOptions allocation)
     {
-        data.Checks = Check(data, today);
+        data.Checks = Check(data, today, allocation);
         return data.Checks.Select(Message).ToList();
     }
 
+    /// <summary>
+    /// Checks a stored draft again, against today and the current schedule, as the waiting list does: replaces
+    /// <see cref="ExtractedData.Checks"/>, and in <see cref="ExtractedData.Warnings"/> replaces the text of the
+    /// stored checks with the text of the new ones. The extractor's own warnings stay.
+    /// </summary>
+    public static void Recheck(ExtractedData data, DateOnly today, AllocationNumberOptions allocation)
+    {
+        var stale = data.Checks.Select(MessageOrNull).OfType<string>().ToHashSet();
+        var checks = Check(data, today, allocation);
+        var messages = checks.Select(Message).ToList();
+
+        // Drafts stored before codes existed have no stored checks: dropping the new texts too avoids doubles.
+        data.Warnings = data.Warnings.Where(w => !stale.Contains(w) && !messages.Contains(w)).Concat(messages).ToList();
+        data.Checks = checks;
+    }
+
     /// <summary>The findings for a draft, as codes. Pure.</summary>
-    public static List<ExtractionCheck> Check(ExtractedData data, DateOnly today)
+    public static List<ExtractionCheck> Check(ExtractedData data, DateOnly today, AllocationNumberOptions allocation)
     {
         var checks = new List<ExtractionCheck>();
 
@@ -34,6 +52,7 @@ public static class ExtractedDataValidator
         CheckTotals(data, checks);
         CheckTaxId(data.SupplierTaxId, checks);
         CheckDate(data.InvoiceDate, today, checks);
+        CheckAllocationNumber(data, allocation, checks);
 
         return checks;
     }
@@ -110,6 +129,24 @@ public static class ExtractedDataValidator
     }
 
     /// <summary>
+    /// Spec §5.2a: above the threshold in force on the invoice date, before VAT, an invoice needs an allocation
+    /// number. A receipt isn't a tax invoice, so it never needs one. A missing document type is checked like an
+    /// invoice: most drafts have none yet, and the warning never blocks a save.
+    /// </summary>
+    private static void CheckAllocationNumber(ExtractedData data, AllocationNumberOptions allocation, List<ExtractionCheck> checks)
+    {
+        if (data.DocumentType == DocumentType.Receipt || !string.IsNullOrWhiteSpace(data.AllocationNumber))
+            return;
+
+        if (data.InvoiceDate is not { } date || allocation.ThresholdOn(date) is not { } threshold)
+            return;
+
+        var preVat = data.Subtotal ?? (data.Total is { } total && data.VatAmount is { } vat ? total - vat : null);
+        if (preVat > threshold)
+            checks.Add(new ExtractionCheck { Code = CheckCodes.AllocationMissing, Threshold = threshold });
+    }
+
+    /// <summary>
     /// Today's Hebrew text for a finding. Kept word for word: the current review screen groups warnings by it.
     /// R5.1 moves the wording to the client.
     /// </summary>
@@ -126,8 +163,13 @@ public static class ExtractedDataValidator
         CheckCodes.NoDate => "לא זוהה תאריך חשבונית.",
         CheckCodes.FutureDate => $"תאריך החשבונית ({c.Date:dd/MM/yyyy}) הוא בעתיד.",
         CheckCodes.OldDate => $"תאריך החשבונית ({c.Date:dd/MM/yyyy}) ישן מ-{c.Years} שנים. ייתכן שהשנה זוהתה בטעות.",
+        CheckCodes.AllocationMissing =>
+            $"הסכום לפני מע״מ גבוה מ-{Money(c.Threshold)} ואין מספר הקצאה. בלי מספר הקצאה לא ניתן לקזז את המע״מ.",
         _ => throw new ArgumentOutOfRangeException(nameof(c), c.Code, "Unknown check code."),
     };
+
+    /// <summary>The text of a stored finding, or null for a code this version doesn't know.</summary>
+    private static string? MessageOrNull(ExtractionCheck c) => CheckCodes.All.Contains(c.Code) ? Message(c) : null;
 
     /// <summary>
     /// Israeli ID / company (ח.פ) / licensed dealer (ע.מ) number check: up to 9 digits, left-padded

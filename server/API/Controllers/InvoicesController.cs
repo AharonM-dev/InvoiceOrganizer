@@ -12,13 +12,13 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 
 namespace API.Controllers;
 
 // Invoices are created by the review flow (OcrController) or by manual entry here (POST), and edited here (PUT).
-// Create and edit share InvoiceInputValidator with the review flow, so every path enforces the same rules.
+// Create and edit share InvoiceInputValidator and SupplierResolver with the review flow, so every path enforces the
+// same rules and a first save never fails for lack of a supplier (Q-09).
 // Summaries count approved invoices only and sum the document's total including VAT, never the lines
 // (spec §5.1). The rule lives in InvoiceAmounts; the category breakdown uses the invoice's category.
 // Date-range contract: every `from`/`to` (and `fromDate`/`toDate`) bound is inclusive.
@@ -26,7 +26,10 @@ namespace API.Controllers;
 [Authorize]
 [ApiController]
 [Route("api/[controller]")]
-public class InvoicesController(AppDbContext db, CategoryAuthorization categoryAuthorization) : ControllerBase
+public class InvoicesController(
+    AppDbContext db,
+    CategoryAuthorization categoryAuthorization,
+    SupplierResolver supplierResolver) : ControllerBase
 {
     private static readonly Expression<Func<Invoice, InvoiceListDto>> ToListDto = WithAmount(i => new InvoiceListDto
     {
@@ -265,7 +268,10 @@ public class InvoicesController(AppDbContext db, CategoryAuthorization categoryA
         return FieldSources.Compare(invoice, supplierTaxId, extracted);
     }
 
-    /// <summary>Manual entry: an invoice without a file. Saved as approved, like a reviewed upload.</summary>
+    /// <summary>
+    /// Manual entry: an invoice without a file. Saved as approved, like a reviewed upload. With no <c>supplierId</c>,
+    /// the supplier is matched by tax id, then by name, or created with the invoice.
+    /// </summary>
     [HttpPost]
     [ProducesResponseType<InvoiceDetailDto>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
@@ -274,23 +280,24 @@ public class InvoicesController(AppDbContext db, CategoryAuthorization categoryA
         var userId = User.GetUserId();
         var input = request.ToInput();
 
-        var errors = await ValidateAsync(userId, request.SupplierId, input);
-        if (errors.ErrorCount > 0)
-            return ValidationProblem(errors);
+        var (supplier, problem) = await ValidateAsync(userId, request, input);
+        if (problem is not null)
+            return problem;
 
         var invoice = new Invoice
         {
             UserId = userId,
-            SupplierId = request.SupplierId!.Value,
+            // The navigation, not the id: a supplier created on this save has no id yet.
+            Supplier = supplier!,
             Status = InvoiceStatus.Approved,
         };
         input.ApplyTo(invoice);
 
+        // One SaveChanges inserts a new supplier together with the invoice.
         db.Invoices.Add(invoice);
         await db.SaveChangesAsync();
 
-        var created = await FindDetailAsync(invoice.Id, userId);
-        return CreatedAtAction(nameof(GetOne), new { id = invoice.Id }, created);
+        return CreatedAtAction(nameof(GetOne), new { id = invoice.Id }, await FindSavedAsync(invoice.Id, userId));
     }
 
     /// <summary>Edits an invoice: header fields, supplier and lines (the lines are replaced).
@@ -309,15 +316,15 @@ public class InvoicesController(AppDbContext db, CategoryAuthorization categoryA
             return NotFound();
 
         var input = request.ToInput();
-        var errors = await ValidateAsync(userId, request.SupplierId, input);
-        if (errors.ErrorCount > 0)
-            return ValidationProblem(errors);
+        var (supplier, problem) = await ValidateAsync(userId, request, input);
+        if (problem is not null)
+            return problem;
 
-        invoice.SupplierId = request.SupplierId!.Value;
+        invoice.Supplier = supplier!;
         input.ApplyTo(invoice);
         await db.SaveChangesAsync();
 
-        return Ok(await FindDetailAsync(id, userId));
+        return Ok(await FindSavedAsync(id, userId));
     }
 
     private Task<InvoiceDetailDto?> FindDetailAsync(int id, string userId) =>
@@ -326,16 +333,28 @@ public class InvoicesController(AppDbContext db, CategoryAuthorization categoryA
             .Select(ToDetailDto)
             .FirstOrDefaultAsync();
 
-    /// <summary>The shared input rules, plus ownership of the supplier and of every category.</summary>
-    private async Task<ModelStateDictionary> ValidateAsync(
-        string userId, int? supplierId, InvoiceInput input)
+    /// <summary>The invoice just saved, as <see cref="GetOne"/> returns it (with its field sources).</summary>
+    private async Task<InvoiceDetailDto> FindSavedAsync(int id, string userId)
+    {
+        var saved = (await FindDetailAsync(id, userId))!;
+        saved.FieldSources = await FieldSourcesOfAsync(saved, userId);
+        return saved;
+    }
+
+    /// <summary>
+    /// The shared input rules, the supplier (chosen, matched or created, as the review flow does) and ownership of
+    /// every category. Field errors come back together, in one 400; a supplier error carries its <c>code</c>.
+    /// </summary>
+    private async Task<(Supplier? Supplier, ActionResult? Problem)> ValidateAsync(
+        string userId, SaveInvoiceRequest request, InvoiceInput input)
     {
         var errors = InvoiceInputValidator.Validate(input);
 
-        if (supplierId is null)
-            errors.AddModelError("Supplier", "יש לבחור ספק.");
-        else if (!await db.Suppliers.AnyAsync(s => s.Id == supplierId && s.UserId == userId))
-            errors.AddModelError("Supplier", "הספק שנבחר לא נמצא או אינו שייך למשתמש זה.");
+        // A created supplier is only added to the context: nothing is written unless the save goes ahead.
+        var resolution = await supplierResolver.ResolveOrCreateAsync(
+            userId, request.SupplierId, request.SupplierTaxId, request.SupplierName);
+        if (resolution.Supplier is not { } supplier)
+            return (null, this.SupplierProblem(errors, resolution.ErrorCode!));
 
         if (errors.ErrorCount == 0)
         {
@@ -344,7 +363,12 @@ public class InvoicesController(AppDbContext db, CategoryAuthorization categoryA
                 errors.AddModelError(nameof(InvoiceInput.Items), $"קטגוריות לא זמינות: {string.Join(", ", forbidden)}");
         }
 
-        return errors;
+        if (errors.ErrorCount > 0)
+            return (null, ValidationProblem(errors));
+
+        // The first category saved with a supplier becomes its default (spec §5.3).
+        SupplierResolver.RememberFirstCategory(supplier, input.CategoryId);
+        return (supplier, null);
     }
 
     [HttpDelete("{id:int}")]

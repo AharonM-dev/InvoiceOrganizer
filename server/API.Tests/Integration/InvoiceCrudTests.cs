@@ -108,11 +108,13 @@ public class InvoiceCrudTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Superset(new HashSet<string> { "Supplier", "InvoiceNumber", "InvoiceDate", "Currency", "Items" },
             problem.Errors.Keys.ToHashSet());
 
-        // A line without a category is fine only when the invoice has one.
+        // A line still needs a name (lines and category are optional since D-29, a nameless line is not).
         request = ManualInvoice(supplierId, categoryId: 0);
         request.Items.ForEach(i => i.CategoryId = null);
+        request.Items[0].Name = " ";
         response = await user.Client.PostAsJsonAsync("/api/invoices", request);
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("Items", (await response.Content.ReadFromJsonAsync<ValidationProblemDetails>())!.Errors.Keys);
 
         Assert.Empty((await user.Client.GetFromJsonAsync<List<InvoiceListDto>>("/api/invoices"))!);
     }

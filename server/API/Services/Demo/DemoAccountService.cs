@@ -23,6 +23,7 @@ public class DemoAccountService(
     TimeProvider time,
     IWebHostEnvironment env,
     IOptions<DemoOptions> options,
+    IOptions<AllocationNumberOptions> allocation,
     AccountDeletion deletion,
     ILogger<DemoAccountService> logger)
 {
@@ -144,7 +145,7 @@ public class DemoAccountService(
             draft.Items.ForEach(i => i.CategoryId = null);
             // Before the validator, so its warnings match the stored date.
             draft.InvoiceDate = DraftDateFor(draft.InvoiceDate, today, user.ReportingPeriod);
-            draft.Warnings.AddRange(ExtractedDataValidator.Validate(draft, today));
+            draft.Warnings.AddRange(ExtractedDataValidator.Validate(draft, today, allocation.Value));
             document.ExtractedJson = JsonSerializer.Serialize(draft);
         }
     }
