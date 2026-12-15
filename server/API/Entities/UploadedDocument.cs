@@ -14,4 +14,7 @@ public class UploadedDocument
     public string? ExtractedJson { get; set; }
     public DateTime? ProcessedAt { get; set; }
     public string? ProcessingError { get; set; }
+
+    /// <summary>Why extraction failed, one of <c>FailureCodes</c>; null unless the document failed.</summary>
+    public string? FailureCode { get; set; }
 }

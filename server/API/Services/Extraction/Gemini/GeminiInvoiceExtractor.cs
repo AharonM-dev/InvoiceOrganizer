@@ -1,4 +1,6 @@
+using System.Net;
 using System.Net.Http.Json;
+using API.DTOs.Documents;
 using API.DTOs.Ocr;
 using Microsoft.Extensions.Options;
 
@@ -30,6 +32,7 @@ public class GeminiInvoiceExtractor : IInvoiceExtractor
         {
             throw new InvoiceExtractionException(
                 $"Mime type '{mimeType}' is not supported by Gemini.",
+                FailureCodes.UnsupportedFile,
                 "סוג הקובץ אינו נתמך בחילוץ האוטומטי. יש להעלות PDF, JPG או PNG.");
         }
 
@@ -51,6 +54,7 @@ public class GeminiInvoiceExtractor : IInvoiceExtractor
             // Network failure, resilience timeout or open circuit breaker, after retries.
             throw new InvoiceExtractionException(
                 "Gemini request failed or timed out.",
+                FailureCodes.ServiceUnavailable,
                 "שירות החילוץ האוטומטי אינו זמין כרגע. נסה שוב בעוד כמה דקות.",
                 ex);
         }
@@ -63,12 +67,22 @@ public class GeminiInvoiceExtractor : IInvoiceExtractor
             {
                 _logger.LogWarning("Gemini returned {StatusCode}: {Body}",
                     (int)response.StatusCode, Truncate(body, MaxLoggedErrorBodyLength));
-                throw new InvoiceExtractionException($"Gemini returned HTTP {(int)response.StatusCode}.");
+                throw new InvoiceExtractionException($"Gemini returned HTTP {(int)response.StatusCode}.",
+                    FailureCodeOf(response.StatusCode));
             }
 
             return GeminiResponseParser.Parse(body);
         }
     }
+
+    /// <summary>
+    /// Too many requests (429) or a server error (5xx) is Gemini being unavailable, so retrying later may work;
+    /// any other refusal (a bad request, a bad key) won't get better by retrying.
+    /// </summary>
+    private static string FailureCodeOf(HttpStatusCode status) =>
+        status == HttpStatusCode.TooManyRequests || (int)status >= 500
+            ? FailureCodes.ServiceUnavailable
+            : FailureCodes.Unreadable;
 
     private static string Truncate(string value, int max) => value.Length <= max ? value : value[..max] + "…";
 }

@@ -66,6 +66,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
                 .OnDelete(DeleteBehavior.Restrict);
         });
 
+        modelBuilder.Entity<UploadedDocument>()
+            .Property(d => d.FailureCode).HasMaxLength(40);
+
         modelBuilder.Entity<InvoiceItem>()
             .HasOne(ii => ii.Category)
             .WithMany()

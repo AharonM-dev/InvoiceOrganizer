@@ -1,3 +1,4 @@
+using API.DTOs.Documents;
 using API.DTOs.Ocr;
 
 namespace API.Services.Extraction;
@@ -13,18 +14,24 @@ public interface IInvoiceExtractor
 }
 
 /// <summary>
-/// An expected extraction failure. <see cref="UserMessage"/> is safe to show to the end user
-/// (Hebrew, no internals); the exception message and inner exception are for logs only.
+/// An expected extraction failure. <see cref="FailureCode"/> says why, as a code the client words (Q-10);
+/// <see cref="UserMessage"/> is safe to show to the end user (Hebrew, no internals); the exception message and
+/// inner exception are for logs only.
 /// </summary>
 public class InvoiceExtractionException : Exception
 {
     public const string DefaultUserMessage = "לא ניתן היה לעבד את המסמך. נסה שוב מאוחר יותר או הזן את הנתונים ידנית.";
 
+    /// <summary>One of <see cref="FailureCodes"/>.</summary>
+    public string FailureCode { get; }
+
     public string UserMessage { get; }
 
-    public InvoiceExtractionException(string message, string? userMessage = null, Exception? inner = null)
+    /// <param name="failureCode">One of <see cref="FailureCodes"/>: every failure says why it happened.</param>
+    public InvoiceExtractionException(string message, string failureCode, string? userMessage = null, Exception? inner = null)
         : base(message, inner)
     {
+        FailureCode = failureCode;
         UserMessage = userMessage ?? DefaultUserMessage;
     }
 }
