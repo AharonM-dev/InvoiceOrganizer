@@ -87,7 +87,32 @@ export const SCENARIOS: Scenario[] = [
     name: 'home',
     path: '/',
     auth: false,
-    ready: (page) => expect(page.locator('app-home')).toBeVisible(),
+    // Reduced motion: the document is one still picture with all four tags on it. Checked on the
+    // computed style, since the screenshot itself jumps any animation to its end.
+    ready: async (page) => {
+      const tags = page.locator('app-home .doc-tag');
+      await expect(tags).toHaveCount(4);
+      for (const tag of await tags.all()) {
+        await expect(tag).toHaveCSS('animation-name', 'none');
+        await expect(tag).toHaveCSS('opacity', '1');
+      }
+      await expect(page.locator('app-home .doc-scan')).toBeHidden();
+    },
+  },
+  {
+    name: 'home-demo-limit',
+    path: '/',
+    auth: false,
+    overrides: {
+      'POST /api/account/demo': {
+        status: 429,
+        body: { title: 'Too Many Requests', status: 429, detail: 'Demo limit reached' },
+      },
+    },
+    ready: async (page) => {
+      await page.getByTestId('landing-demo').click();
+      await text(/נכנסו להדגמה יותר מדי פעמים/)(page);
+    },
   },
   {
     name: 'login',
@@ -113,6 +138,18 @@ export const SCENARIOS: Scenario[] = [
     path: '/register',
     auth: false,
     ready: (page) => expect(page.locator('app-register form')).toBeVisible(),
+  },
+  {
+    name: 'register-username-blank',
+    path: '/register',
+    auth: false,
+    ready: async (page) => {
+      await page.locator('#reg-username').fill('   ');
+      await page.locator('#reg-email').fill(meta.user.email);
+      await page.locator('#reg-password').fill('password1');
+      await page.getByRole('button', { name: 'ליצירת חשבון חינם' }).click();
+      await expect(page.locator('#reg-username-error')).toBeVisible();
+    },
   },
 
   // ---- Dashboard ----

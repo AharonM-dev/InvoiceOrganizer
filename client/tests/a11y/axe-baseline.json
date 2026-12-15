@@ -1,27 +1,7 @@
 [
   { "page": "home", "violations": [] },
-  {
-    "page": "login",
-    "violations": [
-      {
-        "id": "link-in-text-block",
-        "impact": "serious",
-        "help": "Links must be distinguishable without relying on color",
-        "nodes": ["a"]
-      }
-    ]
-  },
-  {
-    "page": "register",
-    "violations": [
-      {
-        "id": "link-in-text-block",
-        "impact": "serious",
-        "help": "Links must be distinguishable without relying on color",
-        "nodes": ["a"]
-      }
-    ]
-  },
+  { "page": "login", "violations": [] },
+  { "page": "register", "violations": [] },
   { "page": "dashboard", "violations": [] },
   { "page": "upload", "violations": [] },
   {

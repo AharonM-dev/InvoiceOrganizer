@@ -32,7 +32,7 @@ export interface ProfileDto {
 }
 
 @Injectable({
-  providedIn: 'root'
+  providedIn: 'root',
 })
 export class AuthService {
   private http = inject(HttpClient);
@@ -43,17 +43,25 @@ export class AuthService {
   public currentUser$ = this.currentUserSubject.asObservable();
 
   login(email: string, password: string): Observable<UserDto> {
-    return this.http.post<UserDto>(`${this.apiUrl}/login`, { email, password })
-      .pipe(
-        tap(user => this.setCurrentUser(user))
-      );
+    return this.http
+      .post<UserDto>(`${this.apiUrl}/login`, { email, password })
+      .pipe(tap((user) => this.setCurrentUser(user)));
   }
 
   register(username: string, email: string, password: string): Observable<UserDto> {
-    return this.http.post<UserDto>(`${this.apiUrl}/register`, { username, email, password })
-      .pipe(
-        tap(user => this.setCurrentUser(user))
-      );
+    return this.http
+      .post<UserDto>(`${this.apiUrl}/register`, { username, email, password })
+      .pipe(tap((user) => this.setCurrentUser(user)));
+  }
+
+  /**
+   * Makes a new demo account with ready data on the server and signs it in (same response and
+   * storage as login). Rate limited per connection on the server: 429 when over the limit.
+   */
+  enterDemo(): Observable<UserDto> {
+    return this.http
+      .post<UserDto>(`${this.apiUrl}/demo`, null)
+      .pipe(tap((user) => this.setCurrentUser(user)));
   }
 
   logout(): void {
@@ -77,8 +85,9 @@ export class AuthService {
    * subscribers (e.g. sidebar) stay in sync.
    */
   getProfile(): Observable<ProfileDto> {
-    return this.http.get<ProfileDto>(`${this.apiUrl}/profile`)
-      .pipe(tap(profile => this.mergeProfileIntoStoredUser(profile)));
+    return this.http
+      .get<ProfileDto>(`${this.apiUrl}/profile`)
+      .pipe(tap((profile) => this.mergeProfileIntoStoredUser(profile)));
   }
 
   /**
@@ -86,8 +95,9 @@ export class AuthService {
    * the new name appears everywhere it's bound without needing a logout.
    */
   updateProfile(username: string, budget: number): Observable<ProfileDto> {
-    return this.http.put<ProfileDto>(`${this.apiUrl}/profile`, { username, budget })
-      .pipe(tap(profile => this.mergeProfileIntoStoredUser(profile)));
+    return this.http
+      .put<ProfileDto>(`${this.apiUrl}/profile`, { username, budget })
+      .pipe(tap((profile) => this.mergeProfileIntoStoredUser(profile)));
   }
 
   private setCurrentUser(user: UserDto): void {
@@ -96,7 +106,7 @@ export class AuthService {
       email: user.email,
       username: user.username,
       token: user.token,
-      isAdmin: user.isAdmin
+      isAdmin: user.isAdmin,
     };
     localStorage.setItem('user', JSON.stringify(loggedUser));
     this.currentUserSubject.next(loggedUser);
@@ -117,8 +127,8 @@ export class AuthService {
   }
 
   getCurrentUserId(): string | null {
-  const user = this.getCurrentUser();
-  return user ? user.id : null;
+    const user = this.getCurrentUser();
+    return user ? user.id : null;
   }
   private getUserFromStorage(): StoredUser | null {
     const userJson = localStorage.getItem('user');

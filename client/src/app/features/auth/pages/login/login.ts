@@ -12,7 +12,7 @@ import { Alert } from '../../../../shared/ui/alert/alert';
   selector: 'app-login',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule, RouterLink, AuthLayout, Alert],
-  styleUrls: ['./login.css'],
+  styleUrls: ['../auth-form.css'],
   templateUrl: './login.html',
 })
 export class LoginComponent {

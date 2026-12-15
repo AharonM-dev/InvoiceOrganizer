@@ -6,8 +6,8 @@ mocked API. Report only; nothing fails on these yet.
 | Page             | Violations (nodes)                                                                   |
 | ---------------- | ------------------------------------------------------------------------------------ |
 | home             | none                                                                                 |
-| login            | `link-in-text-block` serious (1)                                                     |
-| register         | `link-in-text-block` serious (1)                                                     |
+| login            | none                                                                                 |
+| register         | none                                                                                 |
 | dashboard        | none                                                                                 |
 | upload           | none                                                                                 |
 | review           | `label-content-name-mismatch` serious (1), `scrollable-region-focusable` serious (1) |
@@ -20,5 +20,4 @@ mocked API. Report only; nothing fails on these yet.
 ## Rules
 
 - `label-content-name-mismatch`: Elements must have their visible text as part of their accessible name
-- `link-in-text-block`: Links must be distinguishable without relying on color
 - `scrollable-region-focusable`: Scrollable region must have keyboard access

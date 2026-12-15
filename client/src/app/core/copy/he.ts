@@ -51,28 +51,63 @@ export const COPY = {
       menuSection: 'תפריט',
       logout: 'יציאה',
     },
-    /** The "how it works" pane beside the login and register forms. */
+    /** The one-column shell of the login and register forms. */
     authLayout: {
-      eyebrow: 'איך זה עובד',
-      title: 'כל חשבונית ספק, מאומתת ומסודרת.',
-      upload: {
-        title: 'העלאה',
-        text: 'PDF או תמונה של החשבונית. הנתונים מחולצים ברקע.',
-      },
-      verify: {
-        title: 'אימות מול המקור',
-        text: 'המסמך מוצג ליד השדות, ומתקנים מה שצריך לפני השמירה.',
-      },
-      organized: {
-        title: 'מסודר לרואה החשבון',
-        text: 'דשבורד, דוחות לפי תקופה וייצוא ל-Excel.',
+      /** Accessible name of the brand link at the top, which goes back to the landing page. */
+      homeLink: 'Invoice Organizer, לדף הבית',
+    },
+  },
+
+  /** The landing page a guest sees at `/` (REDESIGN_SPEC §4.6). */
+  landing: {
+    /** Accessible name of the top bar. */
+    nav: 'ראשי',
+    login: 'כניסה',
+    title: 'חשבוניות הספקים שלך, מסודרות לרו״ח',
+    lead: 'לעצמאים ולעסקים קטנים. צלם חשבונית, המערכת קוראת אותה, ואתה רק בודק ומאשר.',
+    register: 'הרשמה',
+    /** The sample document beside the headline: synthetic, no real business. */
+    document: {
+      /** What the picture shows, for a screen reader (the figure is one image). */
+      label: 'דוגמה לחשבונית שהמערכת קראה: הספק, ה־ח.פ., התאריך והסכום לתשלום מסומנים על המסמך.',
+      supplier: 'ספק לדוגמה בע״מ',
+      taxIdLabel: 'ח.פ.',
+      taxId: '999999998',
+      address: 'רחוב הדוגמה 1, עיר לדוגמה',
+      title: 'חשבונית מס',
+      number: 'DEMO-1001',
+      dateLabel: 'תאריך',
+      date: '12/11/2026',
+      lines: [
+        { description: 'מנוי חודשי לתוכנה', amount: '120.00' },
+        { description: 'שעת ייעוץ טכני', amount: '500.00' },
+        { description: 'נייר מדפסת A4', amount: '90.00' },
+      ],
+      vatLabel: 'מע״מ 18%',
+      vat: '127.80',
+      totalLabel: 'סה״כ לתשלום',
+      total: '837.80',
+      /** The tags the extraction puts on the document. */
+      tags: {
+        supplier: 'ספק',
+        taxId: 'ח.פ.',
+        date: 'תאריך',
+        total: 'סכום',
       },
     },
   },
 
   auth: {
+    /** The demo entry on the landing page (POST /api/account/demo). */
+    demo: {
+      enter: 'כניסה להדגמה',
+      /** The button's text while the demo account is being made. */
+      loading: 'מכין את ההדגמה…',
+      /** 429: the per-connection limit of the demo endpoint. Never the server's own text (Q-10). */
+      tooMany: 'נכנסו להדגמה יותר מדי פעמים מהחיבור הזה. נסה שוב מאוחר יותר, או הירשם בחינם.',
+      failed: 'לא הצלחנו להכין את ההדגמה. נסה שוב.',
+    },
     login: {
-      eyebrow: 'כניסה לחשבון',
       title: 'ברוך שובך.',
       lead: 'המשך מהמקום שעצרת.',
       submit: 'כניסה',
@@ -80,7 +115,6 @@ export const COPY = {
       registerLink: 'הרשמה',
     },
     register: {
-      eyebrow: 'חשבון חדש',
       title: 'בוא נתחיל.',
       lead: 'הצטרף למהפכת הניהול הפיננסי החכם.',
       username: 'שם משתמש',
