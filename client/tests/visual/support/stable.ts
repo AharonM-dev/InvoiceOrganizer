@@ -81,32 +81,101 @@ async function nextFrames(page: Page): Promise<void> {
 }
 
 /**
- * The app shell is 100vh with its own scroller (main.wf-shell-main), so a "full page" screenshot
+ * The app shell is 100dvh with its own scroller (main.wf-shell-main), so a "full page" screenshot
  * would stop at the fold. Grow the viewport until that scroller has nothing left to scroll, then
  * let the page settle again (charts redraw on resize). Pages that scroll the document itself
  * (home, auth) are covered by fullPage screenshots instead.
+ *
+ * Some pages have parts sized in vh (the invoice form, review), so they grow with the viewport
+ * and never fit: they stop after the fourth step. Their baselines are the result of exactly these
+ * steps, so keep the step count and the grow-only rule as they are.
  */
 export async function fitViewportToContent(page: Page, maxHeight = 6000): Promise<void> {
   const viewport = page.viewportSize();
   if (!viewport) return;
 
   for (let i = 0; i < 4; i++) {
-    // The target comes from one snapshot of the page, never from page.viewportSize() plus a
-    // separate reading: right after a resize the page can still report the old clientHeight,
-    // and adding that stale overflow to the new size counted it twice (CI: 844 + 2 x 214).
-    const target = await page.evaluate(() => {
-      const main = document.querySelector<HTMLElement>('main.wf-shell-main');
-      return main ? window.innerHeight - main.clientHeight + main.scrollHeight : 0;
-    });
-    const height = Math.min(target, maxHeight);
-    if (height <= page.viewportSize()!.height) break;
+    const current = page.viewportSize()!.height;
+    const height = Math.min(await heightToFit(page, current), maxHeight);
+    if (height <= current) break;
     await page.setViewportSize({ width: viewport.width, height });
-    // Measure again only once the page itself has taken the new size.
-    await expect
-      .poll(() => page.evaluate(() => window.innerHeight), {
-        message: `viewport did not reach ${height}px`,
-      })
-      .toBe(height);
+    // Settle only once the layout has the new size: a page that stops at the fourth step is
+    // shot right after this, and charts must redraw at the size they will be shot at.
+    await waitForLayout(page, height);
     await settle(page);
   }
+}
+
+/*
+ * Right after a resize, window.innerHeight already has the new size while the shell can still be
+ * laid out at the old one. A reading of main then adds its old overflow to the new height:
+ * 959 + 115 for settings-profile on a phone, where it should be 959 (CI, after #68). Waiting for
+ * innerHeight alone doesn't cover it, so the layout counts as resized only when innerHeight is
+ * the size that was set and the shell is as tall as innerHeight.
+ */
+
+interface ShellReading {
+  /** innerHeight and the shell both have the viewport's height (true on pages without the shell). */
+  laidOut: boolean;
+  /** The viewport height at which main has nothing left to scroll (0 without the shell). */
+  target: number;
+}
+
+/** One snapshot of the shell, taken in an animation frame. */
+function readShell(page: Page, viewportHeight: number): Promise<ShellReading> {
+  return page.evaluate(
+    (expected) =>
+      new Promise<ShellReading>((resolve) =>
+        requestAnimationFrame(() => {
+          const shell = document.querySelector<HTMLElement>('.wf-shell');
+          const main = document.querySelector<HTMLElement>('main.wf-shell-main');
+          if (!shell || !main) {
+            resolve({ laidOut: true, target: 0 });
+            return;
+          }
+          resolve({
+            laidOut:
+              window.innerHeight === expected &&
+              Math.round(shell.getBoundingClientRect().height) === expected,
+            target: window.innerHeight - main.clientHeight + main.scrollHeight,
+          });
+        }),
+      ),
+    viewportHeight,
+  );
+}
+
+/** Waits until the shell is laid out at the viewport's height. */
+async function waitForLayout(page: Page, viewportHeight: number): Promise<void> {
+  await expect
+    .poll(async () => (await readShell(page, viewportHeight)).laidOut, {
+      intervals: [50],
+      message: `the shell did not take the ${viewportHeight}px viewport`,
+    })
+    .toBe(true);
+}
+
+/**
+ * The viewport height at which main has nothing left to scroll. It counts only when it is read
+ * from a laid-out shell and comes out the same on two readings in a row.
+ */
+async function heightToFit(page: Page, viewportHeight: number): Promise<number> {
+  let previous: number | null = null;
+  let target = 0;
+  await expect
+    .poll(
+      async () => {
+        const reading = await readShell(page, viewportHeight);
+        const stable = reading.laidOut && reading.target === previous;
+        previous = reading.laidOut ? reading.target : null;
+        target = reading.target;
+        return stable;
+      },
+      {
+        intervals: [50],
+        message: `the shell did not take the ${viewportHeight}px viewport, or main kept changing height`,
+      },
+    )
+    .toBe(true);
+  return target;
 }
