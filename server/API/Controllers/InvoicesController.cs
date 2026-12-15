@@ -7,6 +7,7 @@ using API.Entities;
 using API.Extensions;
 using API.Services;
 using API.Services.Invoices;
+using API.Services.Periods;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -37,6 +38,24 @@ public class InvoicesController(AppDbContext db, CategoryAuthorization categoryA
         Total = i.Total,
         Currency = i.Currency,
         SupplierName = i.Supplier != null ? i.Supplier.Name : null,
+        DueDate = i.DueDate,
+        IsPaid = i.IsPaid,
+        HasFile = i.FilePath != null
+    }, dto => dto.Amount);
+
+    private static readonly Expression<Func<Invoice, InvoiceSearchRowDto>> ToSearchRow = WithAmount(i => new InvoiceSearchRowDto
+    {
+        Id = i.Id,
+        InvoiceNumber = i.InvoiceNumber,
+        InvoiceDate = i.InvoiceDate,
+        Status = i.Status,
+        ItemsTotal = i.ItemsTotal,
+        Total = i.Total,
+        Currency = i.Currency,
+        SupplierId = i.SupplierId,
+        SupplierName = i.Supplier.Name,
+        CategoryId = i.CategoryId,
+        CategoryName = i.Category != null ? i.Category.Name : null,
         DueDate = i.DueDate,
         IsPaid = i.IsPaid,
         HasFile = i.FilePath != null
@@ -112,6 +131,79 @@ public class InvoicesController(AppDbContext db, CategoryAuthorization categoryA
             .Select(ToListDto)
             .ToListAsync();
         return Ok(data);
+    }
+
+    /// <summary>
+    /// Searches every period (spec §4.2): text or amount, period, supplier, category, dates. Returns 20 rows per
+    /// request and one summary over all the matching rows, on the same basis as home.
+    /// </summary>
+    /// <remarks>
+    /// Paging is by offset: the screen only ever adds the next 20 ("עוד 20") and starts again from 0 when a filter
+    /// changes, and a user's own archive changes only by their own edits, after which the list is read again.
+    /// A supplier or category id that isn't the user's simply matches nothing.
+    /// </remarks>
+    [HttpGet("search")]
+    [ProducesResponseType<InvoiceSearchResultDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<InvoiceSearchResultDto>> Search([FromQuery] InvoiceSearchQuery query)
+    {
+        var userId = User.GetUserId();
+
+        if (query.From > query.To)
+        {
+            ModelState.AddModelError(nameof(query.To), "תאריך הסיום מוקדם מתאריך ההתחלה.");
+            return ValidationProblem(ModelState);
+        }
+
+        PeriodSpan? period = null;
+        if (query.Period is { } start)
+        {
+            var length = await db.Users.Where(u => u.Id == userId)
+                .Select(u => (ReportingPeriodLength?)u.ReportingPeriod).FirstOrDefaultAsync();
+            if (length is null)
+                return NotFound();
+            if (!PeriodCalendar.IsStart(start, length.Value))
+            {
+                ModelState.AddModelError(nameof(query.Period), "זה לא היום הראשון של תקופה.");
+                return ValidationProblem(ModelState);
+            }
+            period = PeriodCalendar.For(start, length.Value);
+        }
+
+        var matching = db.Invoices.AsNoTracking().Where(i => i.UserId == userId).Matching(query, period);
+
+        // One row more than a page tells whether there is a next one.
+        var rows = await matching
+            .OrderByDescending(i => i.InvoiceDate)
+            .ThenByDescending(i => i.Id)
+            .Skip(query.Offset)
+            .Take(InvoiceSearch.PageSize + 1)
+            .Select(ToSearchRow)
+            .ToListAsync();
+        var hasMore = rows.Count > InvoiceSearch.PageSize;
+
+        var byStatus = await matching.GroupBy(i => i.Status)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
+            .ToListAsync();
+        var rowCount = byStatus.Sum(s => s.Count);
+        var counted = byStatus.Where(s => s.Status == InvoiceStatus.Approved).Sum(s => s.Count);
+        var total = await matching.WhereCounted().Select(InvoiceAmounts.Total).SumAsync();
+        var vat = await matching.WhereCounted().Select(InvoiceAmounts.Vat).SumAsync();
+
+        return Ok(new InvoiceSearchResultDto
+        {
+            Items = rows.Take(InvoiceSearch.PageSize).ToList(),
+            RowCount = rowCount,
+            NextOffset = hasMore ? query.Offset + InvoiceSearch.PageSize : null,
+            Summary = new InvoiceSearchSummaryDto
+            {
+                Count = counted,
+                Total = total,
+                PreVat = total - vat,
+                Vat = vat,
+                NotCounted = rowCount - counted,
+            },
+        });
     }
 
     [HttpGet("exists")]
