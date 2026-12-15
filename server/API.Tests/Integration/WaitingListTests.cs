@@ -5,7 +5,10 @@ using API.DTOs.Documents;
 using API.DTOs.Ocr;
 using API.Entities;
 using API.Services.Extraction;
+using API.Services.Extraction.Gemini;
 using API.Tests.Infrastructure;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 
 namespace API.Tests.Integration;
 
@@ -95,19 +98,54 @@ public class WaitingListTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal((118m, new DateOnly(2025, 5, 20)), (item.EstimatedTotal, item.Date));
     }
 
+    /// <summary>
+    /// The message the real extractor gives the user for a failure, as the worker stores it. Taken from the extractor,
+    /// not copied, so rewording a message there fails this test instead of quietly turning its code into "unreadable".
+    /// </summary>
+    private static async Task<string> ExtractorMessageAsync(string failure)
+    {
+        var extractor = new GeminiInvoiceExtractor(
+            new HttpClient(new ThrowingHandler()) { BaseAddress = new Uri("https://gemini.test/v1beta/") },
+            Options.Create(new GeminiOptions { ApiKey = "test-key", Model = "test-model" }),
+            NullLogger<GeminiInvoiceExtractor>.Instance);
+        var mimeType = failure == FailureCodes.UnsupportedFile ? "text/plain" : "image/png";
+
+        var ex = await Assert.ThrowsAsync<InvoiceExtractionException>(() => extractor.ExtractAsync([1, 2, 3], mimeType, CancellationToken.None));
+        return ex.UserMessage;
+    }
+
+    /// <summary>The network is down: every request fails as it would after the retries.</summary>
+    private sealed class ThrowingHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
+            throw new HttpRequestException("No network in tests.");
+    }
+
     [Theory]
-    [InlineData("סוג הקובץ אינו נתמך בחילוץ האוטומטי. יש להעלות PDF, JPG או PNG.", FailureCodes.UnsupportedFile)]
-    [InlineData("שירות החילוץ האוטומטי אינו זמין כרגע. נסה שוב בעוד כמה דקות.", FailureCodes.ServiceUnavailable)]
-    [InlineData("Gemini returned HTTP 500.", FailureCodes.Unreadable)] // raw text from older rows
-    [InlineData(null, FailureCodes.Unreadable)]
-    public async Task A_failed_document_carries_a_failure_code(string? error, string code)
+    [InlineData(FailureCodes.UnsupportedFile)]
+    [InlineData(FailureCodes.ServiceUnavailable)]
+    public async Task A_failure_the_extractor_reports_keeps_its_code(string code)
+    {
+        var user = await factory.RegisterUserAsync("waiting");
+        await AddDocumentAsync(user, OcrStatuses.Failed, Base, error: await ExtractorMessageAsync(code));
+
+        var item = Assert.Single(await WaitingAsync(user));
+
+        Assert.Equal((WaitingStatus.Failed, code), (item.Status, item.FailureCode));
+    }
+
+    [Theory]
+    [InlineData("Gemini returned HTTP 500.")] // raw text from older rows
+    [InlineData(InvoiceExtractionException.DefaultUserMessage)]
+    [InlineData(null)]
+    public async Task Any_other_failure_is_unreadable(string? error)
     {
         var user = await factory.RegisterUserAsync("waiting");
         await AddDocumentAsync(user, OcrStatuses.Failed, Base, error: error);
 
         var item = Assert.Single(await WaitingAsync(user));
 
-        Assert.Equal((WaitingStatus.Failed, code), (item.Status, item.FailureCode));
+        Assert.Equal((WaitingStatus.Failed, FailureCodes.Unreadable), (item.Status, item.FailureCode));
     }
 
     [Fact]
