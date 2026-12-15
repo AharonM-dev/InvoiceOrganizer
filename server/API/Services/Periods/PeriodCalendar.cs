@@ -22,7 +22,11 @@ public static class PeriodCalendar
         var months = Months(length);
         var startMonth = (date.Month - 1) / months * months + 1;
         var start = new DateOnly(date.Year, startMonth, 1);
-        return new PeriodSpan(start, start.AddMonths(months).AddDays(-1));
+        // December 9999 has no next month: its period ends on the last day there is.
+        var end = date.Year == DateOnly.MaxValue.Year && startMonth + months > 12
+            ? DateOnly.MaxValue
+            : start.AddMonths(months).AddDays(-1);
+        return new PeriodSpan(start, end);
     }
 
     /// <summary>True when <paramref name="start"/> is the first day of a period for this length.</summary>
