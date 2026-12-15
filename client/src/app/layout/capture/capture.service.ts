@@ -138,6 +138,12 @@ export class CaptureService {
       this.uploadedSubject.next(documentId);
       void this.announce(file.name, documentId, live, session);
     } catch (err) {
+      // A 401 has already signed out (auth.interceptor), so the session check below would hide
+      // why. Say so, without the file name: the next sign-in clears the toast (reset()).
+      if (err instanceof HttpErrorResponse && err.status === 401) {
+        this.toasts.show({ text: COPY.capture.errors.sessionExpired, tone: 'error' });
+        return;
+      }
       if (session !== this.session) return;
       this.toasts.show({ text: uploadErrorMessage(err), detail: file.name, tone: 'error' });
     }

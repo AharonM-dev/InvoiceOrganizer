@@ -237,11 +237,15 @@ describe('CaptureService', () => {
 
 /** The real AuthService and interceptor: a 401 on any request signs out and clears capture too. */
 describe('CaptureService and a 401 sign-out', () => {
-  afterEach(() => localStorage.removeItem('user'));
+  let service: CaptureService;
+  let toasts: ToastService;
+  let http: HttpClient;
+  let backend: HttpTestingController;
+  let ocrResult$: Subject<OcrNotification>;
 
-  it('clears the toasts and the pending announcement', async () => {
+  beforeEach(() => {
     localStorage.setItem('user', JSON.stringify({ id: 'a', email: 'a@x.test', token: 't' }));
-    const ocrResult$ = new Subject<OcrNotification>();
+    ocrResult$ = new Subject<OcrNotification>();
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([authInterceptor])),
@@ -253,11 +257,19 @@ describe('CaptureService and a 401 sign-out', () => {
         { provide: Router, useValue: { navigate: () => Promise.resolve(true) } },
       ],
     });
-    const service = TestBed.inject(CaptureService);
-    const toasts = TestBed.inject(ToastService);
-    const http = TestBed.inject(HttpClient);
-    const backend = TestBed.inject(HttpTestingController);
+    service = TestBed.inject(CaptureService);
+    toasts = TestBed.inject(ToastService);
+    http = TestBed.inject(HttpClient);
+    backend = TestBed.inject(HttpTestingController);
+  });
 
+  afterEach(() => {
+    backend.verify();
+    toasts.clear();
+    localStorage.removeItem('user');
+  });
+
+  it('clears the toasts and the pending announcement', async () => {
     const done = service.uploadFiles([file('notes.docx'), file('a.pdf')]);
     await settle();
     backend.expectOne(`${environment.apiUrl}/upload`).flush({ uploadedDocumentId: 3 });
@@ -274,6 +286,20 @@ describe('CaptureService and a 401 sign-out', () => {
     ocrResult$.next({ documentId: 3, status: 'PendingValidation' });
     await settle();
     expect(toasts.toasts()).toEqual([]);
-    backend.verify();
+  });
+
+  it('a 401 on the upload itself says the session expired, without the file name', async () => {
+    const done = service.uploadFiles([file('a.pdf'), file('b.pdf')]);
+    await settle();
+    backend.expectOne(`${environment.apiUrl}/upload`).flush(null, {
+      status: 401,
+      statusText: 'Unauthorized',
+    });
+    await done;
+
+    // Signed out by the interceptor: the queued b.pdf isn't sent (backend.verify in afterEach).
+    expect(toasts.toasts().map((t) => [t.text, t.detail, t.tone])).toEqual([
+      [COPY.capture.errors.sessionExpired, undefined, 'error'],
+    ]);
   });
 });
