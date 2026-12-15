@@ -9,8 +9,8 @@ export async function settle(page: Page): Promise<void> {
 
   await page.evaluate(() => document.fonts.ready);
   await expect
-    .poll(() => page.evaluate(() => document.fonts.check('400 16px Heebo', 'אבג')), {
-      message: 'Heebo (Hebrew) is not loaded',
+    .poll(() => page.evaluate(() => document.fonts.check('400 16px Rubik', 'אבג')), {
+      message: 'Rubik (Hebrew) is not loaded',
     })
     .toBe(true);
 

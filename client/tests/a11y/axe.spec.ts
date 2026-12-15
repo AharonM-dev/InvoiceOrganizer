@@ -76,7 +76,10 @@ test.afterAll(async () => {
  * with any unrelated edit, so the baseline diff would show every node as new.
  */
 function stableSelector(selector: string): string {
-  return selector.replace(/\[(?:_ngcontent|_nghost)-[\w-]+(?:="[^"]*")?\]|\[pc\d+(?:="[^"]*")?\]/g, '');
+  return selector.replace(
+    /\[(?:_ngcontent|_nghost)-[\w-]+(?:="[^"]*")?\]|\[pc\d+(?:="[^"]*")?\]/g,
+    '',
+  );
 }
 
 /** Written through Prettier, so the committed files pass format:check and a rerun adds no noise. */

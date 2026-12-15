@@ -49,7 +49,7 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  font-size: var(--wf-font-size-sm);
+  font-size: var(--wf-font-size-md);
   text-decoration: none;
   box-sizing: border-box;
   transition:
@@ -68,12 +68,12 @@
   cursor: not-allowed;
 }
 .dv-tool .pi {
-  font-size: var(--wf-font-size-sm);
+  font-size: var(--wf-font-size-md);
 }
 .dv-zoom-value {
   min-width: 52px;
-  font-family: var(--wf-mono);
-  font-size: var(--wf-font-size-xs);
+  font-family: var(--wf-sans);
+  font-size: var(--wf-font-size-sm);
 }
 
 .dv-body {
@@ -128,7 +128,7 @@
   object-fit: contain;
   transform-origin: center;
   background: var(--wf-surface); /* the page behind a transparent image */
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+  box-shadow: var(--wf-shadow-card);
   transition: transform var(--wf-duration-fast) var(--wf-ease);
 }
 .dv-image-sideways {

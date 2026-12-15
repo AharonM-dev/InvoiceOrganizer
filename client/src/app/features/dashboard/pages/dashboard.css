@@ -16,7 +16,7 @@
 /* KPI strip */
 .dash-kpi-note {
   margin: 0;
-  font-size: var(--wf-font-size-sm);
+  font-size: var(--wf-font-size-md);
   color: var(--wf-text-muted);
 }
 
@@ -45,7 +45,7 @@
   align-self: flex-start;
 }
 .dash-budget-over {
-  font-size: var(--wf-font-size-sm);
+  font-size: var(--wf-font-size-md);
   font-weight: var(--wf-weight-semibold);
   color: var(--wf-danger);
 }
@@ -61,6 +61,11 @@
   display: grid;
   grid-template-columns: 2fr 1fr;
   gap: var(--wf-gap-grid);
+}
+
+/* A chart canvas has a minimum width; without this a card grows past a 360px screen. */
+.dash-grid > * {
+  min-width: 0;
 }
 
 .dash-chart-card,
@@ -80,7 +85,7 @@
 
 .dash-chart-note {
   margin: 10px 0 0;
-  font-size: var(--wf-font-size-sm);
+  font-size: var(--wf-font-size-md);
   color: var(--wf-text-muted);
   text-align: center;
 }
@@ -102,11 +107,11 @@
   color: var(--wf-text-muted);
 }
 .dash-donut-empty .pi {
-  font-size: 28px;
+  font-size: 28px; /* empty-state icon, one-off */
 }
 .dash-donut-empty p {
   margin: 0;
-  font-size: var(--wf-font-size-sm);
+  font-size: var(--wf-font-size-md);
   max-width: 240px;
 }
 
@@ -127,12 +132,12 @@
 .dash-legend-dot {
   width: 8px;
   height: 8px;
-  border-radius: 2px;
+  border-radius: 2px; /* legend swatch, one-off */
   flex-shrink: 0;
 }
 .dash-legend-label {
   flex: 1;
-  font-size: var(--wf-font-size-sm);
+  font-size: var(--wf-font-size-md);
   color: var(--wf-text-secondary);
   min-width: 0;
   overflow: hidden;
@@ -140,7 +145,7 @@
   white-space: nowrap;
 }
 .dash-legend-amount {
-  font-size: var(--wf-font-size-sm);
+  font-size: var(--wf-font-size-md);
   color: var(--wf-text-secondary);
   flex-shrink: 0;
   white-space: nowrap;
@@ -176,12 +181,12 @@
   white-space: nowrap;
 }
 
-/* Bordered box around the table; scrolls sideways on narrow screens */
+/* Card around the table; scrolls sideways on narrow screens */
 .dash-table-scroll {
   overflow: auto;
   background: var(--wf-surface);
-  border: 1px solid var(--wf-border);
-  border-radius: var(--wf-radius-lg);
+  border-radius: var(--wf-radius-xl);
+  box-shadow: var(--wf-shadow-card);
 }
 .dash-table {
   min-width: 560px;
@@ -195,16 +200,16 @@
   justify-content: center;
   width: 26px;
   height: 26px;
-  font-size: var(--wf-font-size-xs);
+  font-size: var(--wf-font-size-sm);
   border: 1px solid var(--wf-border);
-  border-radius: 50%;
+  border-radius: var(--wf-radius-pill);
   background: var(--p-content-border-color);
   color: var(--p-content-color);
 }
 .dash-avatar .pi {
   width: 1rem;
   height: 1rem;
-  font-size: 1rem;
+  font-size: 1rem; /* avatar icon, one-off */
 }
 
 /* Responsive */

@@ -15,14 +15,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--wf-font-size-sm);
+  font-size: var(--wf-font-size-md);
   font-weight: var(--wf-weight-bold);
-  font-family: var(--wf-mono);
+  font-family: var(--wf-sans);
 }
 
 .brand-name {
   display: var(--app-brand-name-display, block);
-  font-size: var(--wf-font-size-lg);
+  font-size: var(--wf-font-size-body);
   font-weight: var(--wf-weight-semibold);
   color: var(--wf-text);
 }
@@ -38,7 +38,7 @@
 }
 
 :host([data-size='sm']) .brand-name {
-  font-size: var(--wf-font-size-md);
+  font-size: var(--wf-font-size-body);
   white-space: nowrap;
   min-width: 0;
   overflow: hidden;

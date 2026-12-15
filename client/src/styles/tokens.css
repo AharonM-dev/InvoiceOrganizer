@@ -50,28 +50,26 @@
   /* Overlays */
   --wf-scrim: rgb(22 24 29 / 40%); /* behind a modal dialog or the mobile menu */
 
-  --wf-sans: 'Heebo', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --wf-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  /* Rubik only, with tabular figures (V-07). The .wf-mono labels and the .wf-num figures read
+     --wf-sans too; base.css sets tabular figures for the whole page. */
+  --wf-sans: 'Rubik', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   /* Radius */
-  --wf-radius-xs: 6px;
-  --wf-radius-sm: 8px; /* buttons, inputs */
-  --wf-radius-md: 10px; /* callouts, lists, overlays */
-  --wf-radius-lg: 12px;
-  --wf-radius-xl: 14px; /* .wf-surface cards */
-  --wf-radius-pill: 999px;
+  --wf-radius-xs: 6px; /* small inner elements: icon buttons, list options; no Soft role */
+  --wf-radius-sm: 12px; /* buttons, fields */
+  --wf-radius-md: 10px; /* quantity tile, callouts, lists */
+  --wf-radius-lg: 12px; /* toasts, inner boxes; the same as a button */
+  --wf-radius-xl: 16px; /* cards, document stage, dialogs */
+  --wf-radius-pill: 999px; /* pills, chips, search, segmented tabs */
 
-  /* Font size */
-  --wf-font-size-2xs: 10px;
-  --wf-font-size-xs: 11px; /* mono labels, table heads */
-  --wf-font-size-sm: 12px;
-  --wf-font-size-md: 13px; /* body and control text */
-  --wf-font-size-lg: 14px;
-  --wf-font-size-xl: 18px;
-  --wf-font-size-body: 13px; /* body text, as --wf-font-size-md today; not used yet */
-  --wf-font-size-2xl: 16px; /* screen title, as the top bar title today; not used yet */
+  /* Font size: the Soft scale */
+  --wf-font-size-sm: 12px; /* micro: field marks, chart labels, mono labels, table heads */
+  --wf-font-size-md: 13px; /* small: secondary text and labels */
+  --wf-font-size-body: 15px; /* body and control text */
+  --wf-font-size-xl: 17px; /* card title, dialog title */
+  --wf-font-size-2xl: 24px; /* screen title */
   --wf-font-size-total: 30px; /* amount in a list (no such figure today); not used yet */
-  --wf-font-size-lead: 24px; /* lead figure, as the dashboard KPI value today; not used yet */
+  --wf-font-size-lead: 44px; /* lead figure (no such figure today); not used yet */
 
   /* Font weight */
   --wf-weight-regular: 400;
@@ -88,25 +86,29 @@
   --wf-ease-out: ease-out; /* entering content; not used yet */
   --wf-duration-count: 400ms; /* counting up an amount; not used yet */
 
-  /* Elevation */
-  --wf-shadow-card: none; /* cards: none today, not used yet */
+  /* Elevation. Cards have a shadow and no border. */
+  --wf-shadow-card: 0 1px 2px rgb(20 20 30 / 5%), 0 6px 18px rgb(20 20 30 / 5%);
   --wf-shadow-fab: 0 8px 20px rgb(22 24 29 / 25%); /* floating action button; not used yet */
-  --wf-shadow-sheet:
-    0 20px 25px -5px rgb(0 0 0 / 10%), 0 8px 10px -6px rgb(0 0 0 / 10%); /* side or bottom sheet, as wf-dialog's sheet today; not used yet */
+  --wf-shadow-sheet: 0 -8px 28px rgb(20 20 30 / 12%); /* bottom sheet; not used yet */
+  /* Dialogs, the side sheet, the mobile menu and toasts. Soft gives no value for these; this one
+     sits between the card and the bottom sheet. */
+  --wf-shadow-overlay: 0 12px 32px rgb(20 20 30 / 14%);
 
   /* Layout spacing (D2) */
   --wf-space-page: 24px; /* page gutter */
   --wf-space-page-compact: 16px; /* page gutter, narrow screens */
-  --wf-space-card: 20px;
-  --wf-space-card-compact: 16px; /* KPI cards; cards on narrow screens */
-  --wf-gap-section: 14px; /* between the sections of a page */
-  --wf-gap-grid: 12px; /* between the cards of a grid */
-  --wf-space-input: 10px 12px; /* text inputs */
-  --wf-space-button: 8px 14px;
+  --wf-space-card: 24px;
+  --wf-space-card-compact: 18px; /* KPI cards; cards on narrow screens */
+  --wf-gap-section: 20px; /* between the sections of a page */
+  --wf-gap-grid: 20px; /* between the cards of a grid */
+  --wf-space-input: 10px 14px; /* text inputs; the height comes from --wf-control-h */
+  --wf-space-button: 8px 16px; /* the height comes from --wf-button-h */
 
   /* Layout sizes */
-  --wf-content-max: none; /* content width cap (none today); not used yet */
-  --wf-topbar-h: auto; /* top bar height (sized by its content today); not used yet */
-  --wf-control-h: auto; /* field and button height (sized by --wf-space-input/-button today); not used yet */
-  --wf-chip-h: 38px; /* filter chip (no chips today); not used yet */
+  --wf-content-max: 1240px; /* content width cap of the new shell; not used yet */
+  --wf-topbar-h: 76px; /* top bar of the new shell (60 on a phone); not used yet */
+  --wf-control-h: 48px; /* field height */
+  --wf-control-h-compact: 44px; /* field height on the desktop review screen */
+  --wf-button-h: 44px; /* button height */
+  --wf-chip-h: 38px; /* filter chip (40 on a phone; no chips today); not used yet */
 }

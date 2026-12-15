@@ -10,7 +10,21 @@ body {
   font-family: var(--wf-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  font-feature-settings: 'ss01', 'kern';
+  /* Tabular figures everywhere (V-07): amounts, dates and counts line up in columns. */
+  font-variant-numeric: tabular-nums;
+}
+
+/* Body text (rem stays 16px on <html>). */
+body {
+  font-size: var(--wf-font-size-body);
+}
+
+/* The browser's `font` on form controls resets the figures; reset.css inherits the rest. */
+button,
+input,
+select,
+textarea {
+  font-variant-numeric: inherit;
 }
 
 *,

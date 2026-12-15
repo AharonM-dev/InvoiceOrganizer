@@ -3,9 +3,11 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  PendingTasks,
   afterRenderEffect,
   inject,
   input,
+  signal,
   viewChild,
 } from '@angular/core';
 import {
@@ -24,6 +26,7 @@ import {
   PointElement,
   Tooltip,
 } from 'chart.js';
+import { chartFont } from '../../../core/theme/chart-theme';
 
 /*
  * The only place that imports chart.js at runtime (FRONTEND_DESIGN_PLAN.md section 4.3).
@@ -43,9 +46,40 @@ Chart.register(
   Tooltip,
 );
 
+/** Longest wait for the chart font before drawing with the fallback font anyway. */
+export const CHART_FONT_TIMEOUT_MS = 1500;
+/** Hebrew, digits and the shekel sign, so every subset (unicode-range) the labels use loads. */
+const CHART_FONT_SAMPLE = 'אבג 0123456789 ₪';
+let chartFontLoad: Promise<void> | undefined;
+
 /**
- * A Chart.js chart on a responsive canvas. The chart is created after the first render and
- * updated in place (`chart.update()`) when `data` or `options` change; only a new `type`
+ * Settles once the chart font (chart-theme: the app family at the micro size, regular for labels
+ * and bold for tooltip titles) is loaded, or after CHART_FONT_TIMEOUT_MS, so a font that fails
+ * never blocks a chart. Chart.js measures label text when it creates a chart and keeps those
+ * widths, so a chart drawn before the web font loads keeps the fallback font's layout. Waiting
+ * on `document.fonts.ready` is not enough: it only covers loads already in progress, and the
+ * chart may be the font's first user. `document.fonts.load()` starts the load. Charts created
+ * while it is in progress share one wait.
+ */
+export function chartFontReady(): Promise<void> {
+  const { family, size } = chartFont();
+  const fonts = [`400 ${size}px ${family}`, `700 ${size}px ${family}`];
+  if (fonts.every((font) => document.fonts.check(font, CHART_FONT_SAMPLE))) {
+    return Promise.resolve();
+  }
+  chartFontLoad ??= Promise.race([
+    Promise.all(fonts.map((font) => document.fonts.load(font, CHART_FONT_SAMPLE))).then(
+      () => undefined,
+      () => undefined,
+    ),
+    new Promise<void>((resolve) => setTimeout(resolve, CHART_FONT_TIMEOUT_MS)),
+  ]).finally(() => (chartFontLoad = undefined));
+  return chartFontLoad;
+}
+
+/**
+ * A Chart.js chart on a responsive canvas. The chart is created after the first render once the
+ * chart font is loaded (`chartFontReady`), and updated in place (`chart.update()`) when `data` or `options` change; only a new `type`
  * re-creates it. Styling comes from the caller (see core/theme/chart-theme.ts).
  *
  * The host is a positioned block, sized by `height` (or by CSS), that Chart.js fills.
@@ -77,8 +111,22 @@ export class ChartComponent<TType extends ChartType = ChartType> {
   /** The type and options object the chart currently holds. */
   private drawn?: { type: TType; options: ChartOptions<TType> };
 
+  /** True once the chart font has loaded (or the wait timed out). */
+  private readonly fontReady = signal(false);
+
   constructor() {
-    afterRenderEffect(() => this.render(this.type(), this.data(), this.options()));
+    afterRenderEffect(() => {
+      if (this.fontReady()) this.render(this.type(), this.data(), this.options());
+    });
+
+    // The app is not stable while a chart waits for its font (tests and whenStable() see it).
+    const taskDone = inject(PendingTasks).add();
+    void chartFontReady().then(() => {
+      this.fontReady.set(true);
+      taskDone();
+    });
+
+    // A component destroyed while waiting creates nothing: its render effect is gone with it.
     inject(DestroyRef).onDestroy(() => {
       this.chart?.destroy();
       this.chart = undefined;

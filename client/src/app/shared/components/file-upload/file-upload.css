@@ -38,7 +38,7 @@
   align-items: center;
   justify-content: center;
   color: var(--wf-text-muted);
-  font-size: 20px;
+  font-size: 20px; /* drop-zone icon, one-off */
 }
 
 .fu-dropzone-title {
@@ -50,7 +50,7 @@
 
 .fu-dropzone-sub {
   margin: 4px 0 0;
-  font-size: var(--wf-font-size-md);
+  font-size: var(--wf-font-size-body);
   color: var(--wf-text-muted);
   line-height: 1.6;
 }
@@ -117,7 +117,7 @@
 }
 
 .fu-file-name {
-  font-size: var(--wf-font-size-md);
+  font-size: var(--wf-font-size-body);
   font-weight: var(--wf-weight-medium);
   color: var(--wf-text);
   white-space: nowrap;
@@ -126,7 +126,7 @@
 }
 
 .fu-file-size {
-  font-size: var(--wf-font-size-xs);
+  font-size: var(--wf-font-size-sm);
   color: var(--wf-text-muted);
 }
 
@@ -165,7 +165,7 @@
   }
 
   .fu-dropzone-title {
-    font-size: 16px;
+    font-size: var(--wf-font-size-body);
   }
 
   .fu-dropzone-ctas .wf-btn {

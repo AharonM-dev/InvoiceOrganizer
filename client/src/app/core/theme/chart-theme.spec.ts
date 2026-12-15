@@ -7,6 +7,7 @@ import {
   categoryDoughnutData,
   categoryDoughnutOptions,
   categoryPalette,
+  chartFont,
   detailedTrendOptions,
   overviewTrendOptions,
   readChartColors,
@@ -144,19 +145,29 @@ describe('chart theme', () => {
   describe('trend options', () => {
     const translucentBorder = 'rgba(64, 80, 96, 0.6)';
 
-    it('overview: legend top-end, muted 11px ticks, horizontal grid only', () => {
+    const font = {
+      family: getComputedStyle(document.documentElement).getPropertyValue('--wf-sans').trim(),
+      size: 12,
+    };
+
+    it('draws its text in the app family at the micro size', () => {
+      expect(font.family).toContain('Rubik');
+      expect(chartFont()).toEqual(font);
+    });
+
+    it('overview: legend top-end, muted micro ticks, horizontal grid only', () => {
       const options = overviewTrendOptions(COLORS);
 
       expect(options.plugins?.legend).toEqual({
         position: 'top',
         align: 'end',
-        labels: { usePointStyle: true, color: COLORS.textSecondary, font: { size: 11 } },
+        labels: { usePointStyle: true, color: COLORS.textSecondary, font },
       });
       expect(options.scales).toEqual({
-        x: { grid: { display: false }, ticks: { color: COLORS.textMuted, font: { size: 11 } } },
+        x: { grid: { display: false }, ticks: { color: COLORS.textMuted, font } },
         y: {
           grid: { color: translucentBorder },
-          ticks: { color: COLORS.textMuted, font: { size: 11 } },
+          ticks: { color: COLORS.textMuted, font },
         },
       });
       expect(options.scales?.['x']?.ticks).not.toBe(options.scales?.['y']?.ticks);
@@ -172,6 +183,8 @@ describe('chart theme', () => {
           titleColor: COLORS.text,
           bodyColor: COLORS.textSecondary,
           borderColor: COLORS.border,
+          titleFont: font,
+          bodyFont: font,
         }),
       );
       expect(options.scales?.['x']?.grid).toEqual({ color: translucentBorder, tickLength: 0 });

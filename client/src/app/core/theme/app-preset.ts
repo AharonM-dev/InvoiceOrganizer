@@ -84,7 +84,7 @@ const wfScheme = {
 const toastMessage = {
   background: 'var(--wf-surface)',
   color: 'var(--wf-text)',
-  shadow: '0 16px 40px rgba(0, 0, 0, 0.5)',
+  shadow: 'var(--wf-shadow-overlay)',
 };
 
 /** Toast severities differ only by the border colour: the fill of their status pair (spec §5.4). */

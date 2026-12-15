@@ -96,9 +96,17 @@ export type LineChartData = ChartData<'line'>;
 export type LineDataset = ChartDataset<'line'>;
 type LineStyle = Omit<LineDataset, 'data'>;
 
-/** Axis tick labels: muted, 11px. A fresh object per axis. */
+/**
+ * Chart text: the app's family (Chart.js otherwise draws in its own default) at the micro size,
+ * 12px (spec §6: chart labels). Read at call time, like the colours. A fresh object per use.
+ */
+export function chartFont() {
+  return { family: cssVar('--wf-sans'), size: 12 };
+}
+
+/** Axis tick labels: muted, micro. A fresh object per axis. */
 function axisTicks(c: ChartColors) {
-  return { color: c.textMuted, font: { size: 11 } };
+  return { color: c.textMuted, font: chartFont() };
 }
 
 /** Filled accent line without points (dashboard overview). */
@@ -155,7 +163,7 @@ export function overviewTrendOptions(c: ChartColors): ChartOptions<'line'> {
       legend: {
         position: 'top',
         align: 'end',
-        labels: { usePointStyle: true, color: c.textSecondary, font: { size: 11 } },
+        labels: { usePointStyle: true, color: c.textSecondary, font: chartFont() },
       },
     },
     scales: {
@@ -182,6 +190,8 @@ export function detailedTrendOptions(c: ChartColors): ChartOptions<'line'> {
         borderColor: c.border,
         borderWidth: 1,
         padding: 10,
+        titleFont: chartFont(),
+        bodyFont: chartFont(),
         displayColors: false,
       },
     },

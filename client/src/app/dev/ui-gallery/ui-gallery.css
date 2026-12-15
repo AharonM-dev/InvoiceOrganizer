@@ -95,7 +95,7 @@ p-datepicker {
 .gal-text {
   margin: 0;
   color: var(--wf-text-secondary);
-  font-size: var(--wf-font-size-sm);
+  font-size: var(--wf-font-size-md);
 }
 
 .gal-scroll {

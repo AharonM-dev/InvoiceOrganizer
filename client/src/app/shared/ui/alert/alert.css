@@ -5,7 +5,7 @@
   padding: 10px 12px;
   border: 1px solid;
   border-radius: var(--wf-radius-sm);
-  font-size: var(--wf-font-size-sm);
+  font-size: var(--wf-font-size-md);
 }
 
 :host([data-severity='error']) {

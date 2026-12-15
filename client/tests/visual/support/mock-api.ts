@@ -165,15 +165,11 @@ const FONTSOURCE_DIR = path.resolve(__dirname, '../../../node_modules/@fontsourc
 let fontCss: string | undefined;
 
 /**
- * The families and weights index.html asks Google Fonts for (Heebo 300–700, JetBrains Mono
- * 400–500), from the @fontsource packages, so the rendering never depends on the network or on
- * Google updating the font files.
+ * The family and weights index.html asks Google Fonts for (Rubik 400–700), from the @fontsource
+ * package, so the rendering never depends on the network or on Google updating the font files.
  */
 function localFontCss(): string {
-  fontCss ??= [
-    ...[300, 400, 500, 600, 700].map((w) => ['heebo', w] as const),
-    ...[400, 500].map((w) => ['jetbrains-mono', w] as const),
-  ]
+  fontCss ??= [...[400, 500, 600, 700].map((w) => ['rubik', w] as const)]
     .map(([pkg, weight]) =>
       fs
         .readFileSync(fontFile(pkg, `${weight}.css`), 'utf8')
