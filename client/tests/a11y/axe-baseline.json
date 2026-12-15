@@ -34,5 +34,5 @@
       }
     ]
   },
-  { "page": "settings-profile", "violations": [] }
+  { "page": "settings", "violations": [] }
 ]

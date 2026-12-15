@@ -1,0 +1,19 @@
+/* The bottom-sheet look of the form ([sheet]): a title, the fields, then full-width actions. The
+   dialog look comes from wf-dialog and the global .wf-modal-* classes. */
+.form-sheet-title {
+  margin: 4px 0 8px;
+  font-size: var(--wf-font-size-xl);
+  font-weight: var(--wf-weight-semibold);
+}
+
+.form-sheet-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-block-start: 16px;
+}
+
+.form-sheet-actions .wf-btn {
+  justify-content: center;
+  inline-size: 100%;
+}

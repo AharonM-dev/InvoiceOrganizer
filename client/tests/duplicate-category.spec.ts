@@ -18,7 +18,6 @@ test('adding a duplicate category shows the banner, without console errors', asy
 
   await loginAsSeedUser(page);
   await page.goto('/settings');
-  await page.getByRole('button', { name: 'קטגוריות' }).click();
   await page.getByRole('button', { name: 'הוסף קטגוריה' }).click();
 
   const dialog = page.getByRole('dialog');

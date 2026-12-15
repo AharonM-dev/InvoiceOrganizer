@@ -248,7 +248,6 @@ test.describe('settings form modals', () => {
 
   const cases = [
     {
-      tab: 'ספקים',
       open: 'הוסף ספק',
       title: 'הוספת ספק חדש',
       save: 'שמור ספק',
@@ -260,7 +259,6 @@ test.describe('settings form modals', () => {
       error: 'שמירת הספק נכשלה. בדוק את הנתונים ונסה שוב.',
     },
     {
-      tab: 'קטגוריות',
       open: 'הוסף קטגוריה',
       title: 'הוספת קטגוריה חדשה',
       save: 'שמור קטגוריה',
@@ -278,10 +276,9 @@ test.describe('settings form modals', () => {
     }) => {
       await loginAsSeedUser(page);
       await page.goto('/settings');
-      // The tabs answer clicks once the page has rendered; the danger zone is the profile tab's
-      // last card (as in tests/visual/support/scenarios.ts).
-      await expect(page.getByRole('heading', { name: 'אזור מסוכן' })).toBeVisible();
-      await page.getByRole('button', { name: c.tab }).click();
+      // Settings is one screen: click once its last section has rendered (as settingsReady in
+      // tests/visual/support/scenarios.ts does).
+      await expect(page.getByRole('heading', { name: 'מחיקת חשבון' })).toBeVisible();
       const trigger = page.getByRole('button', { name: c.open });
       const dialog = page.getByRole('dialog', { name: c.title });
 

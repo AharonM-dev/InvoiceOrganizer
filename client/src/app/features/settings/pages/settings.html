@@ -1,304 +1,421 @@
-<app-top-bar breadcrumb="הגדרות" title="הגדרות חשבון"></app-top-bar>
+<app-top-bar [title]="copy.title"></app-top-bar>
 
 <div class="wf-page st">
-  <div class="st-grid">
-    <!-- Sub-nav -->
-    <nav class="st-subnav" aria-label="הגדרות">
-      <button
-        type="button"
-        class="st-subnav-item"
-        [class.is-active]="activeTab() === 'profile'"
-        (click)="setTab('profile')"
-      >
-        <span>פרופיל</span>
-      </button>
-      <button
-        type="button"
-        class="st-subnav-item"
-        [class.is-active]="activeTab() === 'categories'"
-        (click)="setTab('categories')"
-      >
-        <span>קטגוריות</span>
-      </button>
-      <button
-        type="button"
-        class="st-subnav-item"
-        [class.is-active]="activeTab() === 'suppliers'"
-        (click)="setTab('suppliers')"
-      >
-        <span>ספקים</span>
-      </button>
-    </nav>
+  <!-- Links to the sections: a short list on top (phone, tablet), a fixed table of contents at
+       the inline start (desktop). -->
+  <nav class="st-toc" [attr.aria-label]="copy.sectionsNav">
+    <ul class="st-toc-list">
+      @for (section of sections; track section.id) {
+        <li>
+          <a
+            class="st-toc-link"
+            [href]="'/settings#' + section.id"
+            (click)="jumpTo($event, section.id)"
+          >
+            {{ section.label }}
+          </a>
+        </li>
+      }
+    </ul>
+  </nav>
 
-    <!-- Main panel -->
-    <div class="st-main">
-      <!-- Profile -->
-      <ng-container *ngIf="activeTab() === 'profile'">
-        <section class="wf-surface st-card">
-          <header class="wf-card-head st-card-head">
-            <div>
-              <h3 class="wf-card-title">פרטים אישיים</h3>
-              <p class="wf-card-sub">פרטי הקשר שלך במערכת</p>
-            </div>
-          </header>
+  <div class="st-sections">
+    <!-- 1. Profile -->
+    <section id="st-profile" class="wf-surface st-card" aria-labelledby="st-profile-title">
+      <h2 id="st-profile-title" class="wf-card-title st-title" tabindex="-1">
+        {{ copy.sections.profile }}
+      </h2>
 
-          <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" class="st-form">
-            <div class="st-form-grid">
-              <div class="st-field">
-                <label for="set-username" class="wf-mono">שם משתמש</label>
-                @let usernameControl = profileForm.get('username');
-                @let usernameError =
-                  usernameControl?.invalid && (usernameControl?.touched || usernameControl?.dirty);
-                <input
-                  id="set-username"
-                  class="wf-input"
-                  formControlName="username"
-                  placeholder="הכנס שם משתמש"
-                  autocomplete="username"
-                  [attr.aria-invalid]="usernameError ? 'true' : null"
-                  [attr.aria-describedby]="usernameError ? 'set-username-error' : null"
-                />
-                @if (usernameError) {
-                  <span id="set-username-error" class="st-field-error">
-                    <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
-                    יש למלא שם משתמש תקין
-                  </span>
-                }
-              </div>
-              <div class="st-field">
-                <label for="set-budget" class="wf-mono">תקציב יעד חודשי (₪)</label>
-                <input
-                  id="set-budget"
-                  class="wf-input"
-                  type="number"
-                  min="0"
-                  formControlName="budget"
-                  placeholder="לדוגמה: 5000"
-                  [attr.aria-invalid]="profileForm.get('budget')?.invalid ? 'true' : null"
-                  [attr.aria-describedby]="
-                    profileForm.get('budget')?.invalid ? 'set-budget-hint' : null
-                  "
-                />
-                <span
-                  id="set-budget-hint"
-                  class="st-field-error"
-                  *ngIf="profileForm.get('budget')?.invalid"
-                >
+      @if (profileStatus() === 'error') {
+        <ng-container *ngTemplateOutlet="profileError" />
+      } @else {
+        <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" class="st-form" novalidate>
+          <div class="st-form-grid">
+            <div class="st-field">
+              <label for="set-username" class="wf-mono">{{ copy.profile.username }}</label>
+              @let usernameControl = profileForm.controls.username;
+              @let usernameError =
+                usernameControl.invalid && (usernameControl.touched || usernameControl.dirty);
+              <input
+                id="set-username"
+                class="wf-input"
+                formControlName="username"
+                [placeholder]="copy.profile.usernamePlaceholder"
+                autocomplete="username"
+                [attr.aria-invalid]="usernameError ? 'true' : null"
+                [attr.aria-describedby]="usernameError ? 'set-username-error' : null"
+              />
+              @if (usernameError) {
+                <span id="set-username-error" class="st-field-error">
                   <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
-                  ערך חייב להיות 0 ומעלה
+                  {{ copy.profile.usernameRequired }}
                 </span>
-              </div>
-              <div class="st-field">
-                <label for="set-email" class="wf-mono">אימייל</label>
-                <input
-                  id="set-email"
-                  class="wf-input"
-                  [value]="profileEmail()"
-                  dir="ltr"
-                  readonly
-                  aria-readonly="true"
-                  aria-describedby="set-email-hint"
-                />
-                <span id="set-email-hint" class="st-field-hint wf-mono"
-                  >לקריאה בלבד · לא ניתן לשינוי דרך מסך זה</span
-                >
-              </div>
+              }
             </div>
+            <div class="st-field">
+              <label for="set-email" class="wf-mono">{{ copy.profile.email }}</label>
+              <input
+                id="set-email"
+                class="wf-input"
+                [value]="profileEmail()"
+                dir="ltr"
+                readonly
+                aria-describedby="set-email-hint"
+              />
+              <span id="set-email-hint" class="st-field-hint">{{ copy.profile.emailHint }}</span>
+            </div>
+          </div>
 
-            <div class="st-form-actions">
-              <button type="submit" class="wf-btn wf-btn-primary" [disabled]="isSavingProfile()">
-                <i *ngIf="isSavingProfile()" class="pi pi-spin pi-spinner"></i>
-                <i *ngIf="!isSavingProfile()" class="pi pi-check"></i>
-                <span>{{ isSavingProfile() ? 'שומר…' : 'שמור שינויים' }}</span>
-              </button>
-            </div>
-          </form>
-        </section>
-
-        <!-- Danger zone — opens a confirmation dialog (DELETE /api/account). -->
-        <section class="wf-surface st-card st-danger">
-          <div class="st-danger-row">
-            <div>
-              <h3 class="wf-card-title">אזור מסוכן</h3>
-              <p class="wf-card-sub">מחיקת החשבון וכל הנתונים שלו. פעולה בלתי הפיכה.</p>
-            </div>
-            <button type="button" class="wf-btn wf-btn-danger" (click)="openDeleteDialog()">
-              <i class="pi pi-trash"></i>
-              <span>מחק חשבון</span>
+          <div class="st-form-actions">
+            <button
+              type="submit"
+              class="wf-btn wf-btn-primary"
+              [disabled]="isSavingProfile() || isSavingPeriod() || profileStatus() !== 'ready'"
+            >
+              <i
+                [class]="isSavingProfile() ? 'pi pi-spin pi-spinner' : 'pi pi-check'"
+                aria-hidden="true"
+              ></i>
+              <span>{{ isSavingProfile() ? copy.profile.saving : copy.profile.save }}</span>
             </button>
           </div>
-        </section>
-      </ng-container>
+        </form>
+      }
+    </section>
 
-      <!-- Categories -->
-      <ng-container *ngIf="activeTab() === 'categories'">
-        <section class="wf-surface st-card">
-          <header class="wf-card-head st-card-head">
-            <div>
-              <h3 class="wf-card-title">ניהול קטגוריות</h3>
-              <p class="wf-card-sub">קטגוריות שמוגדרות כאן יהיו זמינות לבחירה בעת אישור חשבוניות</p>
-            </div>
-            <button type="button" class="wf-btn wf-btn-ghost" (click)="showCategoryModal.set(true)">
-              <i class="pi pi-plus"></i>
-              <span>הוסף קטגוריה</span>
-            </button>
-          </header>
+    <!-- 2. Reporting period: saved on choice -->
+    <section id="st-period" class="wf-surface st-card" aria-labelledby="st-period-title">
+      <h2 id="st-period-title" class="wf-card-title st-title" tabindex="-1">
+        {{ copy.sections.period }}
+      </h2>
+      <p class="wf-card-sub st-sub">{{ copy.period.sub }}</p>
 
-          @if (categoriesStatus() === 'loading') {
-            <app-page-state class="st-empty" state="loading" layout="stack" message="טוען…" />
-          } @else if (categoriesStatus() === 'error') {
-            <app-page-state
-              class="st-empty"
-              state="error"
-              layout="stack"
-              message="טעינת הקטגוריות נכשלה"
-            >
-              <button type="button" class="wf-btn wf-btn-ghost" (click)="loadCategories()">
-                <i class="pi pi-refresh"></i>
-                <span>נסה שוב</span>
-              </button>
-            </app-page-state>
-          } @else if (categories().length === 0) {
-            <app-page-state
-              class="st-empty"
-              state="empty"
-              layout="stack"
-              icon="pi-tags"
-              message="לא הוגדרו קטגוריות עדיין"
-            />
+      @if (profileStatus() === 'error') {
+        <ng-container *ngTemplateOutlet="profileError" />
+      } @else {
+        <!-- A row of options on a desktop (the segmented control); 48px rows below. -->
+        <fieldset
+          class="st-period"
+          [class.wf-segmented]="device.desktop()"
+          [class.wf-segmented-inset]="device.desktop()"
+          [class.st-period-rows]="!device.desktop()"
+          [attr.aria-busy]="isSavingPeriod() || null"
+        >
+          <legend class="sr-only">{{ copy.period.legend }}</legend>
+          @for (option of periodOptions; track option.value) {
+            <label [class]="device.desktop() ? 'wf-segmented-option' : 'st-period-option'">
+              <input
+                type="radio"
+                name="st-period"
+                [value]="option.value"
+                [checked]="period() === option.value"
+                [disabled]="profileStatus() !== 'ready'"
+                (change)="choosePeriod(option.value)"
+              />
+              <span>{{ option.label }}</span>
+            </label>
           }
+        </fieldset>
+        <p class="st-note">
+          <i class="pi pi-info-circle" aria-hidden="true"></i>
+          <span>{{ copy.period.keptNote }}</span>
+        </p>
+      }
+    </section>
 
-          <ul *ngIf="categoriesStatus() === 'ready' && categories().length > 0" class="st-list">
-            <li *ngFor="let cat of categories()" class="st-list-row">
-              <div class="st-list-info">
-                <span class="st-list-name">{{ cat.name }}</span>
-                <span *ngIf="cat.isGlobal" class="wf-tag">ברירת מחדל</span>
+    <!-- 3. Suppliers -->
+    <section id="st-suppliers" class="wf-surface st-card" aria-labelledby="st-suppliers-title">
+      <header class="wf-card-head st-card-head">
+        <div>
+          <h2 id="st-suppliers-title" class="wf-card-title st-title" tabindex="-1">
+            {{ copy.sections.suppliers }}
+          </h2>
+          <p class="wf-card-sub">{{ copy.suppliers.sub }}</p>
+        </div>
+        <button type="button" class="wf-btn wf-btn-ghost" (click)="openSupplierModal(null)">
+          <i class="pi pi-plus" aria-hidden="true"></i>
+          <span>{{ copy.suppliers.add }}</span>
+        </button>
+      </header>
+
+      @if (suppliersStatus() === 'loading') {
+        <app-page-state class="st-empty" state="loading" layout="stack" [message]="copy.loading" />
+      } @else if (suppliersStatus() === 'error') {
+        <app-page-state
+          class="st-empty"
+          state="error"
+          layout="stack"
+          [message]="copy.suppliers.loadFailed"
+        >
+          <button type="button" class="wf-btn wf-btn-ghost" (click)="loadSuppliers()">
+            <i class="pi pi-refresh" aria-hidden="true"></i>
+            <span>{{ retryLabel }}</span>
+          </button>
+        </app-page-state>
+      } @else if (suppliers().length === 0) {
+        <app-page-state
+          class="st-empty"
+          state="empty"
+          layout="stack"
+          icon="pi-building"
+          [message]="copy.suppliers.empty"
+        />
+      } @else if (device.phone()) {
+        <!-- Two-line rows: name and ח.פ., the default category below (B3 §7). -->
+        <ul class="st-rows">
+          @for (s of suppliers(); track s.id) {
+            <li class="st-row">
+              <div class="st-row-text">
+                <span class="st-row-line">
+                  <span class="st-row-name">{{ s.name }}</span>
+                  <span class="st-row-meta">
+                    {{ copy.suppliers.taxId }}
+                    <span class="wf-num" dir="ltr">{{ s.taxId ?? '—' }}</span>
+                  </span>
+                </span>
+                <span class="st-row-sub">{{ categoryLabel(s) }}</span>
               </div>
-              <button
-                *ngIf="!cat.isGlobal"
-                type="button"
-                class="st-list-action"
-                [disabled]="isDeletingCategoryId() !== null"
-                (click)="deleteCategory(cat)"
-                [attr.aria-label]="'מחק ' + cat.name"
-              >
-                <i *ngIf="isDeletingCategoryId() === cat.id" class="pi pi-spin pi-spinner"></i>
-                <i *ngIf="isDeletingCategoryId() !== cat.id" class="pi pi-trash"></i>
-              </button>
+              <ng-container
+                *ngTemplateOutlet="supplierActions; context: { $implicit: s, sheet: true }"
+              />
             </li>
-          </ul>
-        </section>
-      </ng-container>
-
-      <!-- Suppliers -->
-      <ng-container *ngIf="activeTab() === 'suppliers'">
-        <section class="wf-surface st-card">
-          <header class="wf-card-head st-card-head">
-            <div>
-              <h3 class="wf-card-title">ניהול ספקים</h3>
-              <p class="wf-card-sub">ספקים שמוגדרים כאן יהיו זמינים לבחירה בעת אישור חשבוניות</p>
-            </div>
-            <button type="button" class="wf-btn wf-btn-ghost" (click)="openSupplierModal(null)">
-              <i class="pi pi-plus"></i>
-              <span>הוסף ספק</span>
-            </button>
-          </header>
-
-          @if (suppliersStatus() === 'loading') {
-            <app-page-state class="st-empty" state="loading" layout="stack" message="טוען…" />
-          } @else if (suppliersStatus() === 'error') {
-            <app-page-state
-              class="st-empty"
-              state="error"
-              layout="stack"
-              message="טעינת רשימת הספקים נכשלה"
-            >
-              <button type="button" class="wf-btn wf-btn-ghost" (click)="loadSuppliers()">
-                <i class="pi pi-refresh"></i>
-                <span>נסה שוב</span>
-              </button>
-            </app-page-state>
-          } @else if (suppliers().length === 0) {
-            <app-page-state
-              class="st-empty"
-              state="empty"
-              layout="stack"
-              icon="pi-building"
-              message="לא הוגדרו ספקים עדיין"
-            />
           }
+        </ul>
+      } @else {
+        <table class="wf-table st-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ copy.suppliers.name }}</th>
+              <th scope="col">{{ copy.suppliers.taxId }}</th>
+              <th scope="col">{{ copy.suppliers.defaultCategory }}</th>
+              <th scope="col" class="st-col-actions">
+                <span class="sr-only">{{ copy.suppliers.actions }}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (s of suppliers(); track s.id) {
+              <tr>
+                <td class="st-cell-name">{{ s.name }}</td>
+                <td class="wf-num" dir="ltr">{{ s.taxId ?? '—' }}</td>
+                <td>{{ categoryLabel(s) }}</td>
+                <td class="st-col-actions">
+                  <ng-container
+                    *ngTemplateOutlet="supplierActions; context: { $implicit: s, sheet: false }"
+                  />
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
 
-          <ul *ngIf="suppliersStatus() === 'ready' && suppliers().length > 0" class="st-list">
-            <li *ngFor="let s of suppliers()" class="st-list-row">
-              <div class="st-list-info">
-                <span class="st-list-name">{{ s.name }}</span>
-                <span class="st-list-sub wf-num">ח.פ {{ s.taxId ?? '—' }}</span>
+    <!-- 4. Categories -->
+    <section id="st-categories" class="wf-surface st-card" aria-labelledby="st-categories-title">
+      <header class="wf-card-head st-card-head">
+        <div>
+          <h2 id="st-categories-title" class="wf-card-title st-title" tabindex="-1">
+            {{ copy.sections.categories }}
+          </h2>
+          <p class="wf-card-sub">{{ copy.categories.sub }}</p>
+        </div>
+        <button type="button" class="wf-btn wf-btn-ghost" (click)="openCategoryModal(null)">
+          <i class="pi pi-plus" aria-hidden="true"></i>
+          <span>{{ copy.categories.add }}</span>
+        </button>
+      </header>
+
+      @if (categoriesStatus() === 'loading') {
+        <app-page-state class="st-empty" state="loading" layout="stack" [message]="copy.loading" />
+      } @else if (categoriesStatus() === 'error') {
+        <app-page-state
+          class="st-empty"
+          state="error"
+          layout="stack"
+          [message]="copy.categories.loadFailed"
+        >
+          <button type="button" class="wf-btn wf-btn-ghost" (click)="loadCategories()">
+            <i class="pi pi-refresh" aria-hidden="true"></i>
+            <span>{{ retryLabel }}</span>
+          </button>
+        </app-page-state>
+      } @else if (categories().length === 0) {
+        <app-page-state
+          class="st-empty"
+          state="empty"
+          layout="stack"
+          icon="pi-tags"
+          [message]="copy.categories.empty"
+        />
+      } @else if (device.phone()) {
+        <ul class="st-rows">
+          @for (c of categories(); track c.id) {
+            <li class="st-row">
+              <div class="st-row-text">
+                <span class="st-row-line">
+                  <span class="st-row-name">{{ c.name }}</span>
+                  @if (c.isGlobal) {
+                    <span class="wf-tag">{{ copy.categories.global }}</span>
+                  }
+                </span>
               </div>
-              <div class="st-list-actions">
-                <button
-                  type="button"
-                  class="st-list-action"
-                  (click)="openSupplierModal(s)"
-                  [attr.aria-label]="'ערוך ' + s.name"
-                >
-                  <i class="pi pi-pencil"></i>
-                </button>
-                <button
-                  type="button"
-                  class="st-list-action"
-                  [disabled]="isDeletingId() !== null"
-                  (click)="deleteSupplier(s)"
-                  [attr.aria-label]="'מחק ' + s.name"
-                >
-                  <i *ngIf="isDeletingId() === s.id" class="pi pi-spin pi-spinner"></i>
-                  <i *ngIf="isDeletingId() !== s.id" class="pi pi-trash"></i>
-                </button>
-              </div>
+              @if (!c.isGlobal) {
+                <ng-container
+                  *ngTemplateOutlet="categoryActions; context: { $implicit: c, sheet: true }"
+                />
+              }
             </li>
-          </ul>
-        </section>
-      </ng-container>
-    </div>
+          }
+        </ul>
+      } @else {
+        <table class="wf-table st-table">
+          <thead>
+            <tr>
+              <th scope="col">{{ copy.categories.name }}</th>
+              <th scope="col" class="st-col-actions">
+                <span class="sr-only">{{ copy.categories.actions }}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (c of categories(); track c.id) {
+              <tr>
+                <td class="st-cell-name">
+                  <span class="st-row-line">
+                    <span>{{ c.name }}</span>
+                    @if (c.isGlobal) {
+                      <span class="wf-tag">{{ copy.categories.global }}</span>
+                    }
+                  </span>
+                </td>
+                <td class="st-col-actions">
+                  @if (!c.isGlobal) {
+                    <ng-container
+                      *ngTemplateOutlet="categoryActions; context: { $implicit: c, sheet: false }"
+                    />
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </section>
+
+    <!-- 5. Delete account: last, set apart -->
+    <section
+      id="st-delete-account"
+      class="wf-surface st-card st-danger"
+      aria-labelledby="st-delete-account-title"
+    >
+      <div class="st-danger-row">
+        <div>
+          <h2 id="st-delete-account-title" class="wf-card-title st-title" tabindex="-1">
+            {{ copy.sections.deleteAccount }}
+          </h2>
+          <p class="wf-card-sub">{{ copy.deleteAccount.sub }}</p>
+        </div>
+        <button type="button" class="wf-btn wf-btn-danger" (click)="openDeleteDialog()">
+          <i class="pi pi-trash" aria-hidden="true"></i>
+          <span>{{ copy.deleteAccount.open }}</span>
+        </button>
+      </div>
+    </section>
   </div>
-
-  <p-toast position="bottom-center"></p-toast>
 </div>
 
-<!-- Modals -->
+<!-- The profile could not be loaded: profile and period both need it (the saved budget). -->
+<ng-template #profileError>
+  <app-page-state class="st-empty" state="error" layout="stack" [message]="copy.profile.loadFailed">
+    <button type="button" class="wf-btn wf-btn-ghost" (click)="loadProfile()">
+      <i class="pi pi-refresh" aria-hidden="true"></i>
+      <span>{{ retryLabel }}</span>
+    </button>
+  </app-page-state>
+</ng-template>
+
+<ng-template #supplierActions let-s let-sheet="sheet">
+  <app-row-actions
+    [label]="copy.suppliers.actionsFor(s.name)"
+    [editLabel]="copy.suppliers.edit"
+    [removeLabel]="copy.suppliers.delete"
+    [sheet]="sheet"
+    (edit)="openSupplierModal(s)"
+    (remove)="askDelete({ kind: 'supplier', item: s })"
+  />
+</ng-template>
+
+<ng-template #categoryActions let-c let-sheet="sheet">
+  <app-row-actions
+    [label]="copy.categories.actionsFor(c.name)"
+    [editLabel]="copy.categories.rename"
+    [removeLabel]="copy.categories.delete"
+    [sheet]="sheet"
+    (edit)="openCategoryModal(c)"
+    (remove)="askDelete({ kind: 'category', item: c })"
+  />
+</ng-template>
+
+<!-- Edits: a dialog, or a bottom sheet on a phone -->
 <app-supplier-form-modal
   [visible]="showSupplierModal()"
   [supplier]="editingSupplier()"
   [categories]="categories()"
+  [sheetOnPhone]="true"
   (saved)="onSupplierSaved($event)"
-  (cancelled)="showSupplierModal.set(false)"
+  (cancelled)="closeSupplierModal()"
 />
 
 <app-category-form-modal
   [visible]="showCategoryModal()"
-  (saved)="onCategoryCreated($event)"
-  (cancelled)="showCategoryModal.set(false)"
+  [category]="editingCategory()"
+  [sheetOnPhone]="true"
+  (saved)="onCategorySaved($event)"
+  (cancelled)="closeCategoryModal()"
 />
 
-<app-confirm-dialog
+<!-- Deleting a supplier or a category -->
+<app-settings-confirm
+  [open]="pendingDelete() !== null"
+  [sheet]="device.phone()"
+  [header]="
+    pendingDelete()?.kind === 'category' ? copy.categories.deleteTitle : copy.suppliers.deleteTitle
+  "
+  [message]="deleteMessage()"
+  [confirmLabel]="
+    pendingDelete()?.kind === 'category'
+      ? copy.categories.deleteConfirm
+      : copy.suppliers.deleteConfirm
+  "
+  [busy]="isDeleting()"
+  (confirmed)="confirmDelete()"
+  (cancelled)="cancelDelete()"
+>
+  @if (suppliersLosingDefault() > 0) {
+    <p class="st-confirm-note">
+      {{ copy.categories.suppliersLoseDefault(suppliersLosingDefault()) }}
+    </p>
+  }
+</app-settings-confirm>
+
+<!-- Deleting the account: confirmed by typing the email -->
+<app-settings-confirm
   [open]="showDeleteDialog()"
-  header="מחיקת חשבון"
-  confirmLabel="מחק את החשבון לצמיתות"
-  confirmIcon="pi pi-trash"
-  confirmSeverity="danger"
-  width="min(440px, calc(100vw - 32px))"
+  [sheet]="device.phone()"
+  [header]="copy.deleteAccount.title"
+  [confirmLabel]="copy.deleteAccount.confirm"
   [busy]="isDeletingAccount()"
   [confirmDisabled]="!canConfirmDelete()"
   (confirmed)="deleteAccount()"
   (cancelled)="closeDeleteDialog()"
 >
   <form class="wf-modal-form" (ngSubmit)="deleteAccount()">
-    <p class="st-delete-warning">
-      כל החשבוניות, הספקים, הקטגוריות והקבצים שהעלית יימחקו לצמיתות, ואי אפשר לשחזר אותם.
-    </p>
+    <p class="st-delete-warning">{{ copy.deleteAccount.warning }}</p>
 
     <div class="wf-modal-field">
       <label for="delete-confirm-email" class="wf-mono">
-        לאישור, הקלד את האימייל שלך:
+        {{ copy.deleteAccount.typeEmail }}
         <span class="st-delete-email" dir="ltr">{{ profileEmail() }}</span>
       </label>
       <input
@@ -306,6 +423,7 @@
         class="wf-input"
         type="email"
         dir="ltr"
+        inputmode="email"
         autocomplete="off"
         name="deleteConfirmEmail"
         [ngModel]="deleteConfirmEmail()"
@@ -314,6 +432,8 @@
       />
     </div>
 
-    <p *ngIf="deleteAccountError()" class="wf-modal-banner">{{ deleteAccountError() }}</p>
+    @if (deleteAccountError()) {
+      <p class="wf-modal-banner">{{ deleteAccountError() }}</p>
+    }
   </form>
-</app-confirm-dialog>
+</app-settings-confirm>

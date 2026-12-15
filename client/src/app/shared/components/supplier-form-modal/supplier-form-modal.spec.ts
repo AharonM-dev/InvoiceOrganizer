@@ -1,9 +1,11 @@
-import { SimpleChange } from '@angular/core';
+import { SimpleChange, signal } from '@angular/core';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FormBuilder } from '@angular/forms';
 import { Subject } from 'rxjs';
 import { Supplier } from '../../data-access/suppliers/supplier.model';
 import { SupplierService } from '../../data-access/suppliers/supplier.service';
 import { SupplierFormModal } from './supplier-form-modal';
+import { Device } from '../../../layout/shell/device';
 
 describe('SupplierFormModal busy guard', () => {
   let response: Subject<Supplier>;
@@ -13,11 +15,12 @@ describe('SupplierFormModal busy guard', () => {
   beforeEach(() => {
     response = new Subject<Supplier>();
     create = jasmine.createSpy('create').and.returnValue(response);
-    modal = new SupplierFormModal(new FormBuilder(), { create } as unknown as SupplierService);
+    modal = TestBed.runInInjectionContext(
+      () => new SupplierFormModal(new FormBuilder(), { create } as unknown as SupplierService),
+    );
     modal.form.setValue({
       name: 'Acme',
       taxId: '512345678',
-      dealerType: null,
       defaultCategoryId: null,
       contactEmail: '',
       phoneNumber: '',
@@ -55,29 +58,99 @@ describe('SupplierFormModal edit', () => {
     defaultCategoryId: 3,
   };
 
-  it('opens with the supplier and saves it with PUT, keeping the leading zero', () => {
-    const create = jasmine.createSpy('create');
+  function openModal(target: Supplier | null) {
+    const create = jasmine.createSpy('create').and.returnValue(new Subject<Supplier>());
     const update = jasmine.createSpy('update').and.returnValue(new Subject<Supplier>());
-    const modal = new SupplierFormModal(new FormBuilder(), {
-      create,
-      update,
-    } as unknown as SupplierService);
-
-    modal.supplier = supplier;
+    const modal = TestBed.runInInjectionContext(
+      () =>
+        new SupplierFormModal(new FormBuilder(), {
+          create,
+          update,
+        } as unknown as SupplierService),
+    );
+    modal.supplier = target;
     modal.visible = true;
     modal.ngOnChanges({ visible: new SimpleChange(false, true, false) });
-    modal.form.patchValue({ dealerType: 'Licensed' });
+    return { modal, create, update };
+  }
+
+  it('opens with the supplier and saves it with PUT, keeping the leading zero', () => {
+    const { modal, create, update } = openModal(supplier);
+    modal.form.patchValue({ defaultCategoryId: 4 });
     modal.save();
 
     expect(create).not.toHaveBeenCalled();
     expect(update).toHaveBeenCalledWith(
       7,
-      jasmine.objectContaining({
-        name: 'Acme',
-        taxId: '012345674',
-        dealerType: 'Licensed',
-        defaultCategoryId: 3,
-      }),
+      jasmine.objectContaining({ name: 'Acme', taxId: '012345674', defaultCategoryId: 4 }),
     );
+  });
+
+  it('sends the stored dealer type back unchanged; the form has no such field (G2-08)', () => {
+    const { modal, update } = openModal(supplier);
+    expect(modal.form.contains('dealerType')).toBeFalse();
+    modal.save();
+    expect(update.calls.mostRecent().args[1].dealerType).toBe('Company');
+  });
+
+  it('sends no dealer type for a new supplier', () => {
+    const { modal, create } = openModal(null);
+    modal.form.patchValue({ name: 'New one', taxId: '512345678' });
+    modal.save();
+    expect(create.calls.mostRecent().args[0].dealerType).toBeNull();
+  });
+});
+
+describe('SupplierFormModal rendering', () => {
+  let fixture: ComponentFixture<SupplierFormModal>;
+  const phone = signal(false);
+  const el = () => fixture.nativeElement as HTMLElement;
+
+  beforeEach(async () => {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: SupplierService, useValue: {} },
+        { provide: Device, useValue: { phone: phone.asReadonly() } },
+      ],
+    });
+    fixture = TestBed.createComponent(SupplierFormModal);
+    document.body.appendChild(el());
+  });
+
+  afterEach(() => {
+    fixture.destroy();
+    el().remove();
+  });
+
+  async function show(sheetOnPhone: boolean, onPhone: boolean): Promise<void> {
+    phone.set(onPhone);
+    fixture.componentRef.setInput('sheetOnPhone', sheetOnPhone);
+    fixture.componentRef.setInput('visible', true);
+    await fixture.whenStable();
+  }
+
+  it('is a dialog by default, even on a phone, with no dealer-type field', async () => {
+    await show(false, true);
+    const dialog = el().querySelector('dialog.wf-dialog') as HTMLDialogElement;
+    expect(dialog.open).toBeTrue();
+    expect(el().querySelector('dialog.wf-sheet')).toBeNull();
+    expect(el().querySelector('#supplier-dealer-type')).toBeNull();
+  });
+
+  it('stays a dialog with [sheetOnPhone] on a wider screen', async () => {
+    await show(true, false);
+    expect(el().querySelector('dialog.wf-dialog')).not.toBeNull();
+    expect(el().querySelector('dialog.wf-sheet')).toBeNull();
+  });
+
+  it('is a bottom sheet with [sheetOnPhone] on a phone, the save button last', async () => {
+    await show(true, true);
+    const sheet = el().querySelector('dialog.wf-sheet') as HTMLDialogElement;
+    expect(sheet.open).toBeTrue();
+    expect(el().querySelector('dialog.wf-dialog')).toBeNull();
+    expect(sheet.getAttribute('aria-label')).toBe('הוספת ספק חדש');
+    const actions = sheet.querySelectorAll('.form-sheet-actions button');
+    expect(actions.length).toBe(2);
+    expect(actions[1].textContent).toContain('שמור ספק');
   });
 });

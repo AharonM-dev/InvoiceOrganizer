@@ -1,5 +1,6 @@
 import {
   Component,
+  inject,
   EventEmitter,
   Input,
   OnChanges,
@@ -7,25 +8,23 @@ import {
   SimpleChanges,
   signal,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import {
-  CreateSupplierDto,
-  DEALER_TYPE_LABELS,
-  DealerType,
-  Supplier,
-} from '../../data-access/suppliers/supplier.model';
+import { CreateSupplierDto, Supplier } from '../../data-access/suppliers/supplier.model';
 import { Category } from '../../data-access/categories/category.model';
 import { COPY } from '../../../core/copy/he';
 import { WfDialog } from '../../ui/dialog/wf-dialog';
+import { BottomSheet } from '../../ui/bottom-sheet/bottom-sheet';
+import { Device } from '../../../layout/shell/device';
 import { SupplierService } from '../../../shared/data-access/suppliers/supplier.service';
 
 @Component({
   selector: 'app-supplier-form-modal',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, WfDialog],
+  imports: [CommonModule, NgTemplateOutlet, ReactiveFormsModule, WfDialog, BottomSheet],
   templateUrl: './supplier-form-modal.html',
+  styleUrl: './supplier-form-modal.css',
 })
 export class SupplierFormModal implements OnChanges {
   @Input() visible = false;
@@ -38,6 +37,13 @@ export class SupplierFormModal implements OnChanges {
   @Input() supplier: Supplier | null = null;
   /** The user's categories, for the supplier's default category. Without them the field is hidden. */
   @Input() categories: Category[] = [];
+  /**
+   * On a phone, show as a bottom sheet instead of a centred dialog (settings, B3 §7). Off by
+   * default: review and the invoice form keep the dialog at every width.
+   */
+  @Input() sheetOnPhone = false;
+
+  private readonly device = inject(Device);
   @Output() saved = new EventEmitter<Supplier>();
   @Output() cancelled = new EventEmitter<void>();
   /**
@@ -49,8 +55,8 @@ export class SupplierFormModal implements OnChanges {
 
   protected readonly copy = COPY.supplierForm;
   protected readonly common = COPY.common;
-
-  readonly dealerTypes = Object.entries(DEALER_TYPE_LABELS) as [DealerType, string][];
+  /** D-25: "סגור". `common.close` still says "סגירה" until the T-8 batch changes it. */
+  protected readonly closeLabel = COPY.common.dismiss;
 
   form: FormGroup;
   // Signals: set from HTTP callbacks, which don't trigger change detection in a zoneless app.
@@ -65,7 +71,6 @@ export class SupplierFormModal implements OnChanges {
       name: ['', [Validators.required, Validators.minLength(2)]],
       // ח.פ / ע.מ: up to 9 digits, kept as text so leading zeros survive (the server pads to 9).
       taxId: ['', [Validators.required, Validators.pattern(/^\d{1,9}$/)]],
-      dealerType: [null as DealerType | null],
       defaultCategoryId: [null as number | null],
       contactEmail: ['', [Validators.email]],
       phoneNumber: [''],
@@ -85,8 +90,17 @@ export class SupplierFormModal implements OnChanges {
     }
   }
 
+  /** Whether the form shows as a bottom sheet now. */
+  get sheet(): boolean {
+    return this.sheetOnPhone && this.device.phone();
+  }
+
   get isEdit(): boolean {
     return this.supplier !== null;
+  }
+
+  get title(): string {
+    return this.isEdit ? this.copy.editTitle : this.copy.addTitle;
   }
 
   private applyInitialValues(): void {
@@ -95,7 +109,6 @@ export class SupplierFormModal implements OnChanges {
     this.form.patchValue({
       name: initial.name ?? '',
       taxId: initial.taxId ?? '',
-      dealerType: initial.dealerType ?? null,
       defaultCategoryId: initial.defaultCategoryId ?? null,
       contactEmail: initial.contactEmail ?? '',
       phoneNumber: initial.phoneNumber ?? '',
@@ -122,7 +135,9 @@ export class SupplierFormModal implements OnChanges {
     const dto: CreateSupplierDto = {
       name: raw.name.trim(),
       taxId: String(raw.taxId).trim(),
-      dealerType: raw.dealerType ?? null,
+      // The field is gone (G2-08), but the column stays until R8.2: an edit sends the stored
+      // value back unchanged, a new supplier has none.
+      dealerType: this.supplier ? (this.supplier.dealerType ?? null) : null,
       defaultCategoryId: raw.defaultCategoryId ?? null,
       contactEmail: raw.contactEmail?.trim() || undefined,
       phoneNumber: raw.phoneNumber?.trim() || undefined,
