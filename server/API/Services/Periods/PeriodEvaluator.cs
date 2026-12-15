@@ -6,32 +6,43 @@ namespace API.Services.Periods;
 /// <summary>
 /// A period's state (spec §5.2, G2-07, G4-01, G4-06). Codes only: the client owns the wording (Q-10).
 /// "Ready" says only that everything captured for the period is approved; it never claims that all of
-/// the business's invoices are in the system (G2-07).
+/// the business's invoices are in the system (G2-07). Sent in kebab-case, like the other codes (D-20).
 /// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<PeriodState>))]
 public enum PeriodState
 {
     /// <summary>Not over yet, or something captured for it is still waiting for review.</summary>
+    [JsonStringEnumMemberName("open")]
     Open,
 
     /// <summary>Over, and everything captured for it is approved.</summary>
+    [JsonStringEnumMemberName("ready")]
     Ready,
 
     /// <summary>Exported (the file was downloaded), not marked as sent.</summary>
+    [JsonStringEnumMemberName("awaiting-send")]
     AwaitingSend,
 
     /// <summary>The user marked it as sent to the accountant.</summary>
+    [JsonStringEnumMemberName("sent")]
     Sent,
 
     /// <summary>Over, with nothing captured for it: no state tag and no export (G4-01 b).</summary>
+    [JsonStringEnumMemberName("no-invoices")]
     NoInvoices,
 }
 
+/// <summary>How an invoice changed since the period's export. Codes only, in kebab-case (D-20).</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<PeriodChangeKind>))]
 public enum PeriodChangeKind
 {
+    [JsonStringEnumMemberName("added")]
     Added,
+
+    [JsonStringEnumMemberName("fixed")]
     Fixed,
+
+    [JsonStringEnumMemberName("deleted")]
     Deleted,
 }
 

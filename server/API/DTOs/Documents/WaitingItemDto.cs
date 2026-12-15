@@ -3,17 +3,23 @@ using API.DTOs.Ocr;
 
 namespace API.DTOs.Documents;
 
-/// <summary>Where a waiting document stands (spec §3: בקריאה → לבדיקה, or failed). Codes only (Q-10).</summary>
+/// <summary>
+/// Where a waiting document stands (spec §3: בקריאה → לבדיקה, or failed). Codes only (Q-10), in kebab-case like
+/// the check and failure codes (D-20).
+/// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<WaitingStatus>))]
 public enum WaitingStatus
 {
     /// <summary>Uploaded, extraction still running.</summary>
+    [JsonStringEnumMemberName("reading")]
     Reading,
 
     /// <summary>Extracted, waiting for the user to review and approve it.</summary>
+    [JsonStringEnumMemberName("to-review")]
     ToReview,
 
     /// <summary>Extraction failed: retry, or fill it in by hand.</summary>
+    [JsonStringEnumMemberName("failed")]
     Failed,
 }
 

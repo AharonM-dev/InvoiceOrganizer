@@ -1,10 +1,10 @@
-using System.Text.Json;
 using API.Constants;
 using API.Data;
 using API.DTOs.Documents;
 using API.DTOs.Ocr;
 using API.Extensions;
 using API.Services;
+using API.Services.Documents;
 using API.Services.Extraction;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -43,9 +43,6 @@ public class DocumentsController(
         };
 
     private static readonly string[] DefaultListStatuses = [OcrStatuses.PendingValidation, OcrStatuses.Failed];
-
-    // Everything still waiting for the user, as the period state counts it (PeriodsController).
-    private static readonly string[] WaitingStatuses = [OcrStatuses.Pending, OcrStatuses.PendingValidation, OcrStatuses.Failed];
 
     /// <summary>Lists the user's documents in the given statuses (comma separated), newest first.</summary>
     [HttpGet]
@@ -94,7 +91,7 @@ public class DocumentsController(
     {
         var userId = User.GetUserId();
         var docs = await db.UploadedDocuments.AsNoTracking()
-            .Where(d => d.UserId == userId && WaitingStatuses.Contains(d.OcrStatus))
+            .Where(d => d.UserId == userId && PendingDrafts.Statuses.Contains(d.OcrStatus))
             .OrderByDescending(d => d.UploadedAt).ThenByDescending(d => d.Id)
             .Select(d => new { d.Id, d.UploadedAt, d.OcrStatus, d.FilePath, d.ExtractedJson, d.ProcessingError })
             .ToListAsync();
@@ -102,8 +99,9 @@ public class DocumentsController(
         var today = DateOnly.FromDateTime(time.GetLocalNow().DateTime);
         return docs.Select(d =>
         {
-            // Only a document waiting for review has a draft; a failed retry may still hold an old one.
-            var draft = d.OcrStatus == OcrStatuses.PendingValidation ? ReadDraft(d.ExtractedJson) : null;
+            // The same rule the period summary counts it by: only a document waiting for review has a draft.
+            var pending = PendingDrafts.Read(d.OcrStatus, d.ExtractedJson, d.UploadedAt, time.LocalTimeZone);
+            var draft = pending.Draft;
             // Checked now rather than read from the draft: older drafts have no codes, and date checks
             // ("in the future") follow today.
             var checks = draft is null ? [] : ExtractedDataValidator.Check(draft, today);
@@ -117,9 +115,9 @@ public class DocumentsController(
                     _ => WaitingStatus.Failed,
                 },
                 SupplierName = string.IsNullOrWhiteSpace(draft?.SupplierName) ? null : draft.SupplierName.Trim(),
-                EstimatedTotal = draft?.Total ?? (draft?.Subtotal is { } subtotal && draft.VatAmount is { } vat ? subtotal + vat : null),
-                Date = draft?.InvoiceDate ?? LocalDate(d.UploadedAt),
-                DateIsUploadDate = draft?.InvoiceDate is null,
+                EstimatedTotal = pending.Estimate,
+                Date = pending.Date,
+                DateIsUploadDate = pending.DateIsUploadDate,
                 UploadedAt = DateTime.SpecifyKind(d.UploadedAt, DateTimeKind.Utc),
                 FileType = AllowedFileTypes.TryGetValue(Path.GetExtension(d.FilePath), out var t) ? t.FileType : "",
                 CheckCount = checks.Count,
@@ -260,25 +258,6 @@ public class DocumentsController(
         !string.IsNullOrWhiteSpace(processingError) && processingError.Any(c => c is >= '֐' and <= '׿')
             ? processingError
             : InvoiceExtractionException.DefaultUserMessage;
-
-    /// <summary>The stored draft; null when there is none or it can't be read.</summary>
-    private static ExtractedData? ReadDraft(string? json)
-    {
-        if (string.IsNullOrWhiteSpace(json))
-            return null;
-        try
-        {
-            return JsonSerializer.Deserialize<ExtractedData>(json);
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
-    }
-
-    /// <summary>Upload times are stored in UTC; the date shown is the server's local one (as for periods, D-6).</summary>
-    private DateOnly LocalDate(DateTime utc) =>
-        DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), time.LocalTimeZone));
 
     /// <summary>
     /// The failure code for the message the worker stored. Only the user message is stored today, so the two
