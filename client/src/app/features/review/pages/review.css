@@ -23,7 +23,7 @@
   align-items: center;
   gap: 6px;
   margin-block-start: 6px;
-  font-size: var(--wf-font-size-xs);
+  font-size: var(--wf-font-size-sm);
   color: var(--wf-warn);
 }
 
@@ -69,14 +69,14 @@
 
 .rv-fields-title {
   margin: 0;
-  font-size: var(--wf-font-size-lg);
+  font-size: var(--wf-font-size-xl);
   font-weight: var(--wf-weight-semibold);
   color: var(--wf-text);
 }
 
 .rv-fields-sub {
   margin: -8px 0 0;
-  font-size: var(--wf-font-size-xs);
+  font-size: var(--wf-font-size-sm);
   color: var(--wf-text-muted);
 }
 
@@ -96,11 +96,12 @@
 }
 
 .rv-value {
+  min-height: var(--wf-control-h-compact);
   padding: 10px 12px;
   border: 1px solid var(--wf-border-control);
   border-radius: var(--wf-radius-sm);
-  background: var(--wf-bg);
-  font-size: var(--wf-font-size-md);
+  background: var(--wf-field-bg);
+  font-size: var(--wf-font-size-body);
   color: var(--wf-text);
 }
 
@@ -108,7 +109,6 @@
   width: 100%;
   box-sizing: border-box;
   font-family: inherit;
-  outline: none;
   -moz-appearance: textfield;
 }
 .rv-input::-webkit-outer-spin-button,
@@ -126,7 +126,7 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  font-size: var(--wf-font-size-xs);
+  font-size: var(--wf-font-size-sm);
   color: var(--wf-danger);
   margin-block-start: 2px;
 }
@@ -142,11 +142,11 @@
   align-items: center;
   gap: 6px;
   padding: 8px 12px;
-  font-size: var(--wf-font-size-xs);
+  font-size: var(--wf-font-size-sm);
   color: var(--wf-accent);
-  border: 1px solid var(--wf-accent-dim);
+  border: 1px solid var(--wf-neutral-dim);
   border-radius: var(--wf-radius-sm);
-  background: color-mix(in oklab, var(--wf-accent) 6%, transparent);
+  background: var(--wf-neutral-dim);
   min-width: 0;
 }
 .rv-hint-strong {
@@ -190,8 +190,10 @@
   flex-wrap: wrap;
 }
 
+/* The 240px basis keeps the name and "price × quantity = total" on usable lines: when the
+   line is narrower than info plus the category column, the category wraps below instead. */
 .rv-item-info {
-  flex: 1;
+  flex: 1 1 240px;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -199,14 +201,14 @@
 }
 
 .rv-item-name {
-  font-size: var(--wf-font-size-md);
+  font-size: var(--wf-font-size-body);
   font-weight: var(--wf-weight-medium);
   color: var(--wf-text);
   overflow-wrap: anywhere;
 }
 
 .rv-item-detail {
-  font-size: var(--wf-font-size-xs);
+  font-size: var(--wf-font-size-sm);
   color: var(--wf-text-muted);
 }
 
@@ -224,7 +226,7 @@
   flex-shrink: 0;
   border-radius: var(--wf-radius-sm);
   background: transparent;
-  border: 1px solid var(--wf-border);
+  border: 1px solid var(--wf-border-control);
   color: var(--wf-text-secondary);
   cursor: pointer;
   display: inline-flex;
@@ -234,8 +236,11 @@
     background-color var(--wf-duration-fast) var(--wf-ease),
     color var(--wf-duration-fast) var(--wf-ease);
 }
+/* The one disabled look (primitives.css .wf-btn:disabled). */
 .rv-icon-btn:disabled {
-  opacity: 0.4;
+  background: var(--wf-surface-2);
+  color: var(--wf-text-muted);
+  border-color: var(--wf-border-control);
   cursor: not-allowed;
 }
 .rv-icon-btn:hover:not(:disabled) {
@@ -246,10 +251,10 @@
 /* Extraction warnings */
 .rv-warnings {
   border: 1px solid var(--wf-warn-dim);
-  background: color-mix(in oklab, var(--wf-warn) 8%, transparent);
+  background: var(--wf-warn-dim);
   border-radius: var(--wf-radius-md);
   padding: 10px 12px;
-  font-size: var(--wf-font-size-sm);
+  font-size: var(--wf-font-size-md);
   color: var(--wf-text);
 }
 .rv-warnings-head {
@@ -275,14 +280,13 @@
   padding: 4px 6px;
   margin-inline-start: -6px;
   font-family: inherit;
-  outline: none;
 }
 .rv-item-name-input:hover {
   border-color: var(--wf-border-control);
 }
 .rv-item-name-input:focus {
   border-color: var(--wf-accent);
-  background: var(--wf-bg);
+  background: var(--wf-field-bg);
 }
 
 .rv-item-amounts {
@@ -296,13 +300,13 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: var(--wf-font-size-2xs);
+  font-size: var(--wf-font-size-sm);
   color: var(--wf-text-muted);
 }
 .rv-input-sm {
   width: 96px;
   padding: 6px 8px;
-  font-size: var(--wf-font-size-sm);
+  font-size: var(--wf-font-size-md);
 }
 .rv-input-qty {
   width: 64px;
@@ -310,10 +314,10 @@
 .rv-op {
   padding-block-end: 7px;
   color: var(--wf-text-muted);
-  font-size: var(--wf-font-size-sm);
+  font-size: var(--wf-font-size-md);
 }
 .rv-line-total {
-  font-size: var(--wf-font-size-md);
+  font-size: var(--wf-font-size-body);
   color: var(--wf-text);
   padding: 6px 0;
 }
@@ -337,7 +341,7 @@
   border-radius: var(--wf-radius-xs);
   background: var(--wf-bg);
   border: 1px solid var(--wf-border);
-  font-size: var(--wf-font-size-xs);
+  font-size: var(--wf-font-size-sm);
   color: var(--wf-text-muted);
   display: inline-flex;
   align-items: center;
@@ -351,7 +355,7 @@
   color: var(--wf-danger);
 }
 .rv-item-warn {
-  border-color: var(--wf-warn-dim);
+  border-color: var(--wf-warn-ring);
 }
 
 .rv-section-head {
@@ -362,7 +366,7 @@
 }
 .rv-add-line {
   padding: 6px 10px;
-  font-size: var(--wf-font-size-sm);
+  font-size: var(--wf-font-size-md);
 }
 
 /* Warnings next to the field they concern */
@@ -370,17 +374,17 @@
   display: flex;
   align-items: flex-start;
   gap: 5px;
-  font-size: var(--wf-font-size-xs);
+  font-size: var(--wf-font-size-sm);
   line-height: 1.5;
   color: var(--wf-warn);
 }
 .rv-field-warn .pi,
 .rv-field-error .pi {
-  font-size: var(--wf-font-size-xs);
+  font-size: var(--wf-font-size-sm);
   margin-block-start: 2px;
 }
 .rv-input-warn {
-  border-color: var(--wf-warn);
+  border-color: var(--wf-warn-ring);
 }
 
 /* Unknown supplier: offer to create it from the extracted details */
@@ -391,10 +395,10 @@
   gap: 10px;
   flex-wrap: wrap;
   padding: 10px 12px;
-  border: 1px solid var(--wf-accent-dim);
+  border: 1px solid var(--wf-neutral-dim);
   border-radius: var(--wf-radius-md);
-  background: color-mix(in oklab, var(--wf-accent) 6%, transparent);
-  font-size: var(--wf-font-size-sm);
+  background: var(--wf-neutral-dim);
+  font-size: var(--wf-font-size-md);
   color: var(--wf-text);
 }
 .rv-callout-text {
@@ -410,12 +414,12 @@
 }
 .rv-callout .wf-btn {
   padding: 7px 12px;
-  font-size: var(--wf-font-size-sm);
+  font-size: var(--wf-font-size-md);
 }
 
 .rv-ok {
   color: var(--wf-success);
-  font-size: var(--wf-font-size-2xs);
+  font-size: var(--wf-font-size-sm);
   margin-inline-start: 4px;
 }
 
@@ -428,7 +432,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: var(--wf-font-size-sm);
+  font-size: var(--wf-font-size-md);
 }
 .rv-total-row {
   display: flex;
@@ -443,7 +447,7 @@
 .rv-total-main {
   color: var(--wf-text);
   font-weight: var(--wf-weight-semibold);
-  font-size: var(--wf-font-size-md);
+  font-size: var(--wf-font-size-body);
 }
 .rv-total-mismatch dd {
   color: var(--wf-warn);
@@ -469,6 +473,11 @@
 }
 
 @media (max-width: 640px) {
+  /* Phone: the full field height (44 is the desktop review screen's, spec §6). */
+  .rv-value {
+    min-height: var(--wf-control-h);
+  }
+
   .rv-row-grid {
     grid-template-columns: 1fr;
   }
@@ -501,6 +510,10 @@
   .rv-item {
     flex-direction: column;
     align-items: stretch;
+  }
+  /* In a column the 240px basis would be a height. */
+  .rv-item-info {
+    flex-basis: auto;
   }
   .rv-item-cat {
     width: 100%;

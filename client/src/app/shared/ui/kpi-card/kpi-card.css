@@ -41,6 +41,6 @@
 }
 
 .kpi-card-sub {
-  font-size: var(--wf-font-size-xs);
+  font-size: var(--wf-font-size-sm);
   color: var(--wf-text-muted);
 }

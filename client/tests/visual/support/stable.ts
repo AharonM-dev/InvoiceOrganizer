@@ -7,11 +7,27 @@ import { Page, expect } from '@playwright/test';
 export async function settle(page: Page): Promise<void> {
   await expect(page.locator('.pi-spin:visible')).toHaveCount(0);
 
-  await page.evaluate(() => document.fonts.ready);
+  // Load every Rubik face the app uses (index.html: 400–700, Hebrew and Latin subsets) before
+  // anything is measured. A face the page has not asked for yet is not covered by
+  // `document.fonts.ready`, and one that arrives later reflows text after fitViewportToContent.
+  await page.evaluate(async () => {
+    await Promise.all(
+      [400, 500, 600, 700].map((weight) =>
+        document.fonts.load(`${weight} 16px Rubik`, 'אבג Abc 123 ₪'),
+      ),
+    );
+    await document.fonts.ready;
+  });
   await expect
-    .poll(() => page.evaluate(() => document.fonts.check('400 16px Heebo', 'אבג')), {
-      message: 'Heebo (Hebrew) is not loaded',
-    })
+    .poll(
+      () =>
+        page.evaluate(() =>
+          [400, 500, 600, 700].every((weight) =>
+            document.fonts.check(`${weight} 16px Rubik`, 'אבג Abc 123 ₪'),
+          ),
+        ),
+      { message: 'Rubik (400–700, Hebrew and Latin) is not loaded' },
+    )
     .toBe(true);
 
   await expect
@@ -75,14 +91,22 @@ export async function fitViewportToContent(page: Page, maxHeight = 6000): Promis
   if (!viewport) return;
 
   for (let i = 0; i < 4; i++) {
-    const overflow = await page.evaluate(() => {
+    // The target comes from one snapshot of the page, never from page.viewportSize() plus a
+    // separate reading: right after a resize the page can still report the old clientHeight,
+    // and adding that stale overflow to the new size counted it twice (CI: 844 + 2 x 214).
+    const target = await page.evaluate(() => {
       const main = document.querySelector<HTMLElement>('main.wf-shell-main');
-      return main ? main.scrollHeight - main.clientHeight : 0;
+      return main ? window.innerHeight - main.clientHeight + main.scrollHeight : 0;
     });
-    if (overflow <= 0) break;
-    const height = Math.min(page.viewportSize()!.height + overflow, maxHeight);
-    if (height === page.viewportSize()!.height) break;
+    const height = Math.min(target, maxHeight);
+    if (height <= page.viewportSize()!.height) break;
     await page.setViewportSize({ width: viewport.width, height });
+    // Measure again only once the page itself has taken the new size.
+    await expect
+      .poll(() => page.evaluate(() => window.innerHeight), {
+        message: `viewport did not reach ${height}px`,
+      })
+      .toBe(height);
     await settle(page);
   }
 }

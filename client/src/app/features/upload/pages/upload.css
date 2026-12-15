@@ -20,7 +20,7 @@
 /* Validation and action errors (app-alert) */
 .up-alert {
   border-radius: var(--wf-radius-md);
-  font-size: var(--wf-font-size-md);
+  font-size: var(--wf-font-size-body);
   --app-alert-close-size: 24px;
 }
 
@@ -39,7 +39,7 @@
 
 .up-statuses-head h2 {
   margin: 0;
-  font-size: var(--wf-font-size-md);
+  font-size: var(--wf-font-size-body);
   font-weight: var(--wf-weight-semibold);
   color: var(--wf-text);
   line-height: 1.5;
@@ -72,7 +72,7 @@
   justify-content: center;
   flex-shrink: 0;
   color: var(--wf-text-muted);
-  font-size: var(--wf-font-size-lg);
+  font-size: var(--wf-font-size-body);
 }
 .up-status-glyph.is-pdf {
   color: var(--wf-danger);
@@ -98,7 +98,7 @@
 }
 
 .up-status-name {
-  font-size: var(--wf-font-size-md);
+  font-size: var(--wf-font-size-body);
   font-weight: var(--wf-weight-medium);
   color: var(--wf-text);
   white-space: nowrap;
@@ -107,7 +107,7 @@
 }
 
 .up-tag-icon {
-  font-size: var(--wf-font-size-2xs);
+  font-size: var(--wf-font-size-sm);
 }
 
 .up-progress {
@@ -139,7 +139,7 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: var(--wf-font-size-xs);
+  font-size: var(--wf-font-size-sm);
   color: var(--wf-text-muted);
 }
 
@@ -176,15 +176,15 @@
 .up-doc-date {
   font-weight: var(--wf-weight-regular);
   color: var(--wf-text-muted);
-  font-size: var(--wf-font-size-sm);
+  font-size: var(--wf-font-size-md);
 }
 .up-doc-error {
-  font-size: var(--wf-font-size-sm);
+  font-size: var(--wf-font-size-md);
 }
 
 .up-confirm-text {
   margin: 0;
-  font-size: var(--wf-font-size-md);
+  font-size: var(--wf-font-size-body);
   line-height: 1.6;
 }
 

@@ -44,7 +44,7 @@ const wfScheme = {
     contrastColor: 'var(--wf-accent-on)',
   },
   formField: {
-    background: 'var(--wf-bg)',
+    background: 'var(--wf-field-bg)',
     disabledBackground: 'var(--wf-surface-2)',
     borderColor: 'var(--wf-border-control)',
     hoverBorderColor: 'var(--wf-border-control)',
@@ -84,12 +84,12 @@ const wfScheme = {
 const toastMessage = {
   background: 'var(--wf-surface)',
   color: 'var(--wf-text)',
-  shadow: '0 16px 40px rgba(0, 0, 0, 0.5)',
+  shadow: 'var(--wf-shadow-overlay)',
 };
 
-/** Toast severities differ only by the border colour. */
+/** Toast severities differ only by the border colour: the fill of their status pair (spec §5.4). */
 const toastScheme = {
-  info: { ...toastMessage, borderColor: 'var(--wf-accent-dim)' },
+  info: { ...toastMessage, borderColor: 'var(--wf-neutral-dim)' },
   success: { ...toastMessage, borderColor: 'var(--wf-success-dim)' },
   warn: { ...toastMessage, borderColor: 'var(--wf-warn-dim)' },
   error: { ...toastMessage, borderColor: 'var(--wf-danger-dim)' },
@@ -122,10 +122,25 @@ const components = {
   },
 };
 
+/**
+ * The one focus ring (base.css `:focus-visible`, `--wf-focus-ring`): 2px ink, 2px off the element.
+ * A preset token takes a width and a colour, not the shorthand, so the two are spelled out here.
+ * Aura draws no ring on form fields (only a border colour); they get the same ring.
+ */
+const focusRing = {
+  width: '2px',
+  style: 'solid',
+  color: 'var(--wf-accent)',
+  offset: 'var(--wf-focus-ring-offset)',
+  shadow: 'none',
+};
+
 /** Aura with its primary palette, semantic colour tokens and component tokens from `--wf-*`. */
 export const AppPreset = definePreset(Aura, {
   semantic: {
     primary: accentPalette,
+    focusRing,
+    formField: { focusRing },
     colorScheme: { light: wfScheme },
   },
   components,

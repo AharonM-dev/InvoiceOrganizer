@@ -1,4 +1,6 @@
-/* Sizes keep the values each placement had before app-brand (zero visual diff). */
+/* Soft logo (REDESIGN_SPEC §6): a line mark of two stacked invoices with a check in a circle,
+   2px ink stroke, then the name at 16/600. The mark is 36px, 32px on a phone; below 340px only
+   the mark shows. All three sizes share these values; sm (the sidebar) shows the mark only on desktop. */
 
 :host {
   display: flex;
@@ -7,50 +9,75 @@
 }
 
 .brand-logo {
-  width: 26px;
-  height: 26px;
-  border-radius: 7px;
-  background: var(--wf-text);
-  color: var(--wf-bg);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: var(--wf-font-size-sm);
-  font-weight: var(--wf-weight-bold);
-  font-family: var(--wf-mono);
+  /* Brand-only size, not a shared role. */
+  inline-size: 36px;
+  block-size: 36px;
+  flex-shrink: 0;
+  overflow: visible;
+  fill: none;
+  stroke: var(--wf-text);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.brand-logo > * {
+  /* Keep the stroke at 2px at every rendered size. */
+  vector-effect: non-scaling-stroke;
+}
+
+.brand-sheet-back,
+.brand-check-ring {
+  fill: var(--wf-surface);
+}
+
+.brand-sheet-front {
+  fill: var(--wf-chart-bar);
 }
 
 .brand-name {
   display: var(--app-brand-name-display, block);
-  font-size: var(--wf-font-size-lg);
+  font-size: var(--wf-font-size-brand);
   font-weight: var(--wf-weight-semibold);
+  line-height: 1.2;
   color: var(--wf-text);
+  white-space: nowrap;
 }
 
-/* sm: the sidebar row. The name stays on one line; ellipsis only as a safety net. */
+/* sm: the sidebar row. */
 :host([data-size='sm']) {
   gap: 8px;
   min-width: 0;
 }
 
-:host([data-size='sm']) .brand-logo {
-  letter-spacing: 0.02em;
+@media (max-width: 640px) {
+  .brand-logo {
+    inline-size: 32px;
+    block-size: 32px;
+  }
 }
 
-:host([data-size='sm']) .brand-name {
-  font-size: var(--wf-font-size-md);
-  white-space: nowrap;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+/* Mark only: below 340px, and in the desktop sidebar (152px beside the collapse button, while
+   the mark and the name need about 185; the drawer below 1025px has room). The name stays for
+   screen readers. */
+@media (max-width: 339.98px) {
+  .brand-name {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }
 
-/* lg: the home page header and footer. */
-:host([data-size='lg']) .brand-logo {
-  width: 28px;
-  height: 28px;
-}
-
-:host([data-size='lg']) .brand-name {
-  font-size: 15px;
+@media (min-width: 1024.02px) {
+  :host([data-size='sm']) .brand-name {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }

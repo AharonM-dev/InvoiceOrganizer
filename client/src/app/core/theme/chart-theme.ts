@@ -16,9 +16,9 @@ export interface ChartColors {
   textSecondary: string;
   textMuted: string;
   accent: string;
-  success: string;
-  warn: string;
-  danger: string;
+  borderControl: string;
+  chartOther: string;
+  chartBar: string;
   border: string;
   surface: string;
 }
@@ -30,17 +30,21 @@ export function readChartColors(): ChartColors {
     textSecondary: cssVar('--wf-text-secondary'),
     textMuted: cssVar('--wf-text-muted'),
     accent: cssVar('--wf-accent'),
-    success: cssVar('--wf-success'),
-    warn: cssVar('--wf-warn'),
-    danger: cssVar('--wf-danger'),
+    borderControl: cssVar('--wf-border-control'),
+    chartOther: cssVar('--wf-chart-other'),
+    chartBar: cssVar('--wf-chart-bar'),
     border: cssVar('--wf-border'),
     surface: cssVar('--wf-surface'),
   };
 }
 
-/** Per-category colors, in order; categories past the end wrap around. */
+/**
+ * Per-category colors, in order; categories past the end wrap around. Ink to light grey: the
+ * status colours keep their meaning (amber and red only for a warning or a failed read, spec
+ * §5.4), so a category never borrows them.
+ */
 export function categoryPalette(c: ChartColors): readonly string[] {
-  return [c.accent, c.textSecondary, c.success, c.warn, c.danger, c.textMuted];
+  return [c.accent, c.textMuted, c.borderControl, c.chartOther, c.chartBar];
 }
 
 /** The palette color of the category at `index`. */
@@ -76,9 +80,23 @@ export function categoryDoughnutData(
   };
 }
 
+/**
+ * Chart.js animates on its own (canvas and JS, out of reach of the global reduced-motion CSS
+ * rule in base.css), so the options turn it off when the user asks for reduced motion.
+ * Read at call time, like the colours.
+ */
+export function prefersReducedMotion(): boolean {
+  return globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+}
+
+function motion(): { animation?: false } {
+  return prefersReducedMotion() ? { animation: false } : {};
+}
+
 /** The legend is rendered as HTML next to the chart, so Chart.js draws none. */
 export function categoryDoughnutOptions(): ChartOptions<'doughnut'> {
   return {
+    ...motion(),
     maintainAspectRatio: false,
     cutout: '70%',
     plugins: { legend: { display: false } },
@@ -92,9 +110,17 @@ export type LineChartData = ChartData<'line'>;
 export type LineDataset = ChartDataset<'line'>;
 type LineStyle = Omit<LineDataset, 'data'>;
 
-/** Axis tick labels: muted, 11px. A fresh object per axis. */
+/**
+ * Chart text: the app's family (Chart.js otherwise draws in its own default) at the micro size
+ * (spec §6: chart labels). Read at call time, like the colours. A fresh object per use.
+ */
+export function chartFont() {
+  return { family: cssVar('--wf-sans'), size: parseFloat(cssVar('--wf-font-size-sm')) };
+}
+
+/** Axis tick labels: muted, micro. A fresh object per axis. */
 function axisTicks(c: ChartColors) {
-  return { color: c.textMuted, font: { size: 11 } };
+  return { color: c.textMuted, font: chartFont() };
 }
 
 /** Filled accent line without points (dashboard overview). */
@@ -146,12 +172,13 @@ export function spendGradientStyle(c: ChartColors): LineStyle {
 /** Compact trend (dashboard): legend top-end, no vertical grid lines. */
 export function overviewTrendOptions(c: ChartColors): ChartOptions<'line'> {
   return {
+    ...motion(),
     maintainAspectRatio: false,
     plugins: {
       legend: {
         position: 'top',
         align: 'end',
-        labels: { usePointStyle: true, color: c.textSecondary, font: { size: 11 } },
+        labels: { usePointStyle: true, color: c.textSecondary, font: chartFont() },
       },
     },
     scales: {
@@ -165,6 +192,7 @@ export function overviewTrendOptions(c: ChartColors): ChartOptions<'line'> {
 export function detailedTrendOptions(c: ChartColors): ChartOptions<'line'> {
   const gridColor = withAlpha(c.border, 0.6);
   return {
+    ...motion(),
     maintainAspectRatio: false,
     aspectRatio: 0.6,
     plugins: {
@@ -178,6 +206,8 @@ export function detailedTrendOptions(c: ChartColors): ChartOptions<'line'> {
         borderColor: c.border,
         borderWidth: 1,
         padding: 10,
+        titleFont: chartFont(),
+        bodyFont: chartFont(),
         displayColors: false,
       },
     },

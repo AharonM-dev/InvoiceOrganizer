@@ -7,8 +7,10 @@ import {
   categoryDoughnutData,
   categoryDoughnutOptions,
   categoryPalette,
+  chartFont,
   detailedTrendOptions,
   overviewTrendOptions,
+  prefersReducedMotion,
   readChartColors,
   spendAreaStyle,
   spendGradientStyle,
@@ -20,9 +22,9 @@ const COLORS: ChartColors = {
   textSecondary: '#000002',
   textMuted: '#000003',
   accent: '#102030',
-  success: '#000005',
-  warn: '#000006',
-  danger: '#000007',
+  borderControl: '#000005',
+  chartOther: '#000006',
+  chartBar: '#000007',
   border: '#405060',
   surface: '#000009',
 };
@@ -50,22 +52,21 @@ describe('chart theme', () => {
   });
 
   describe('category palette', () => {
-    it('orders accent, secondary text, success, warn, danger, muted text', () => {
+    it('runs from ink to light grey, without the status colours', () => {
       expect(categoryPalette(COLORS)).toEqual([
         COLORS.accent,
-        COLORS.textSecondary,
-        COLORS.success,
-        COLORS.warn,
-        COLORS.danger,
         COLORS.textMuted,
+        COLORS.borderControl,
+        COLORS.chartOther,
+        COLORS.chartBar,
       ]);
     });
 
     it('wraps around after the last color', () => {
       expect(categoryColor(COLORS, 0)).toBe(COLORS.accent);
-      expect(categoryColor(COLORS, 5)).toBe(COLORS.textMuted);
-      expect(categoryColor(COLORS, 6)).toBe(COLORS.accent);
-      expect(categoryColor(COLORS, 7)).toBe(COLORS.textSecondary);
+      expect(categoryColor(COLORS, 4)).toBe(COLORS.chartBar);
+      expect(categoryColor(COLORS, 5)).toBe(COLORS.accent);
+      expect(categoryColor(COLORS, 6)).toBe(COLORS.textMuted);
     });
   });
 
@@ -145,19 +146,32 @@ describe('chart theme', () => {
   describe('trend options', () => {
     const translucentBorder = 'rgba(64, 80, 96, 0.6)';
 
-    it('overview: legend top-end, muted 11px ticks, horizontal grid only', () => {
+    const font = {
+      family: getComputedStyle(document.documentElement).getPropertyValue('--wf-sans').trim(),
+      size: parseFloat(
+        getComputedStyle(document.documentElement).getPropertyValue('--wf-font-size-sm'),
+      ),
+    };
+
+    it('draws its text in the app family at the micro size', () => {
+      expect(font.family).toContain('Rubik');
+      expect(font.size).toBe(12);
+      expect(chartFont()).toEqual(font);
+    });
+
+    it('overview: legend top-end, muted micro ticks, horizontal grid only', () => {
       const options = overviewTrendOptions(COLORS);
 
       expect(options.plugins?.legend).toEqual({
         position: 'top',
         align: 'end',
-        labels: { usePointStyle: true, color: COLORS.textSecondary, font: { size: 11 } },
+        labels: { usePointStyle: true, color: COLORS.textSecondary, font },
       });
       expect(options.scales).toEqual({
-        x: { grid: { display: false }, ticks: { color: COLORS.textMuted, font: { size: 11 } } },
+        x: { grid: { display: false }, ticks: { color: COLORS.textMuted, font } },
         y: {
           grid: { color: translucentBorder },
-          ticks: { color: COLORS.textMuted, font: { size: 11 } },
+          ticks: { color: COLORS.textMuted, font },
         },
       });
       expect(options.scales?.['x']?.ticks).not.toBe(options.scales?.['y']?.ticks);
@@ -173,6 +187,8 @@ describe('chart theme', () => {
           titleColor: COLORS.text,
           bodyColor: COLORS.textSecondary,
           borderColor: COLORS.border,
+          titleFont: font,
+          bodyFont: font,
         }),
       );
       expect(options.scales?.['x']?.grid).toEqual({ color: translucentBorder, tickLength: 0 });
@@ -180,6 +196,29 @@ describe('chart theme', () => {
 
       const yTicks = options.scales?.['y']?.ticks as { callback: (value: number) => string };
       expect(yTicks.callback(1500)).toBe('₪1500');
+    });
+  });
+
+  describe('reduced motion', () => {
+    const builders = {
+      doughnut: () => categoryDoughnutOptions(),
+      overview: () => overviewTrendOptions(COLORS),
+      detailed: () => detailedTrendOptions(COLORS),
+    };
+
+    function stubReducedMotion(reduce: boolean): void {
+      spyOn(window, 'matchMedia').and.returnValue({ matches: reduce } as MediaQueryList);
+    }
+
+    it('turns Chart.js animation off when the user asks for reduced motion', () => {
+      stubReducedMotion(true);
+      expect(prefersReducedMotion()).toBeTrue();
+      for (const build of Object.values(builders)) expect(build().animation).toBeFalse();
+    });
+
+    it("keeps Chart.js's own animation otherwise", () => {
+      stubReducedMotion(false);
+      for (const build of Object.values(builders)) expect('animation' in build()).toBeFalse();
     });
   });
 

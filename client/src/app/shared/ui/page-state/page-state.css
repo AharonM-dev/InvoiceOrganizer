@@ -24,7 +24,7 @@
 :host([data-layout='hero']) .page-state-message {
   margin: 0 0 8px;
   color: var(--wf-text-muted);
-  font-size: var(--wf-font-size-md);
+  font-size: var(--wf-font-size-body);
   max-width: var(--app-page-state-message-max-width, 440px);
 }
 
@@ -35,7 +35,7 @@
   gap: var(--app-page-state-gap, 12px);
   padding: var(--app-page-state-padding, 64px 24px);
   color: var(--wf-text-muted);
-  font-size: var(--wf-font-size-lg);
+  font-size: var(--wf-font-size-body);
 }
 :host([data-layout='centered-row']) .page-state-icon {
   font-size: var(--app-page-state-icon-size, 22px);
@@ -49,7 +49,7 @@
   justify-content: center;
   gap: var(--app-page-state-gap, 10px);
   padding: var(--app-page-state-padding, 48px 24px);
-  font-size: var(--wf-font-size-md);
+  font-size: var(--wf-font-size-body);
   color: var(--wf-text-muted);
   text-align: center;
 }
@@ -66,7 +66,7 @@
   align-items: center;
   gap: var(--app-page-state-gap, 8px);
   padding: var(--app-page-state-padding, 18px);
-  font-size: var(--wf-font-size-md);
+  font-size: var(--wf-font-size-body);
   color: var(--wf-text-muted);
 }
 

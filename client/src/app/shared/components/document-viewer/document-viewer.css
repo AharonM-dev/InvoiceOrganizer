@@ -42,14 +42,14 @@
   height: 30px;
   padding: 0 6px;
   border-radius: var(--wf-radius-sm);
-  border: 1px solid var(--wf-border);
+  border: 1px solid var(--wf-border-control);
   background: transparent;
   color: var(--wf-text-secondary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  font-size: var(--wf-font-size-sm);
+  font-size: var(--wf-font-size-md);
   text-decoration: none;
   box-sizing: border-box;
   transition:
@@ -60,23 +60,26 @@
   background: var(--wf-surface-2);
   color: var(--wf-text);
 }
+/* The one disabled look (primitives.css .wf-btn:disabled). */
 .dv-tool:disabled {
-  opacity: 0.4;
+  background: var(--wf-surface-2);
+  color: var(--wf-text-muted);
+  border-color: var(--wf-border-control);
   cursor: not-allowed;
 }
 .dv-tool .pi {
-  font-size: var(--wf-font-size-sm);
+  font-size: var(--wf-font-size-md);
 }
 .dv-zoom-value {
   min-width: 52px;
-  font-family: var(--wf-mono);
-  font-size: var(--wf-font-size-xs);
+  font-family: var(--wf-sans);
+  font-size: var(--wf-font-size-sm);
 }
 
 .dv-body {
   flex: 1;
   min-height: 0;
-  background: var(--wf-surface-2);
+  background: var(--wf-surface-3); /* the document stage */
   display: flex;
 }
 
@@ -93,7 +96,7 @@
   width: 100%;
   min-height: 100%;
   border: 0;
-  background: var(--wf-surface-2);
+  background: var(--wf-surface-3);
 }
 
 /* Image: fit to width at 100%, scroll when zoomed in */
@@ -124,8 +127,8 @@
   height: 100cqh;
   object-fit: contain;
   transform-origin: center;
-  background: #fff;
-  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+  background: var(--wf-surface); /* the page behind a transparent image */
+  box-shadow: var(--wf-shadow-card);
   transition: transform var(--wf-duration-fast) var(--wf-ease);
 }
 .dv-image-sideways {

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Chart, ChartData, ChartOptions } from 'chart.js';
-import { ChartComponent } from './chart';
+import { CHART_FONT_TIMEOUT_MS, ChartComponent } from './chart';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -110,5 +110,56 @@ describe('ChartComponent (app-chart)', () => {
     await fixture.whenStable();
 
     expect(Chart.getChart(drawnOn)).toBeUndefined();
+  });
+});
+
+describe('ChartComponent (app-chart) waiting for the chart font', () => {
+  let fixture: ComponentFixture<HostComponent>;
+
+  const chart = () => {
+    const canvas = fixture.nativeElement.querySelector('app-chart canvas') as HTMLCanvasElement;
+    return Chart.getChart(canvas);
+  };
+
+  /** The chart font is not loaded yet; its load settles when the returned function is called. */
+  function fontStillLoading(): () => void {
+    let settle!: () => void;
+    spyOn(document.fonts, 'check').and.returnValue(false);
+    spyOn(document.fonts, 'load').and.returnValue(
+      new Promise<FontFace[]>((resolve) => (settle = () => resolve([]))),
+    );
+    return settle;
+  }
+
+  afterEach(() => fixture.destroy());
+
+  it('creates no chart before the font has loaded, then draws it', async () => {
+    const fontLoaded = fontStillLoading();
+    fixture = TestBed.createComponent(HostComponent);
+    fixture.detectChanges();
+
+    expect(chart()).toBeUndefined();
+
+    fontLoaded();
+    await fixture.whenStable();
+
+    expect(chart()).toBeDefined();
+  });
+
+  it('draws the chart anyway when the font never loads', async () => {
+    jasmine.clock().install();
+    try {
+      fontStillLoading(); // never settled
+      fixture = TestBed.createComponent(HostComponent);
+      fixture.detectChanges();
+      expect(chart()).toBeUndefined();
+
+      jasmine.clock().tick(CHART_FONT_TIMEOUT_MS);
+    } finally {
+      jasmine.clock().uninstall();
+    }
+    await fixture.whenStable();
+
+    expect(chart()).toBeDefined();
   });
 });

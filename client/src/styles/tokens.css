@@ -9,65 +9,69 @@
    and grid gaps, control padding. Inner spacing stays in the component. */
 
 :root {
-  --wf-bg: #f5f5f7;
-  --wf-surface: #ffffff;
-  --wf-surface-2: #efeff2;
-  --wf-border: #e2e2e6;
-  --wf-text: #1a1a1d;
-  --wf-text-secondary: #4a4a52;
-  --wf-text-muted: #8a8a93;
+  /* Soft palette (REDESIGN_SPEC §6, B4 Appendix A). Light only. Ink is the text and the accent:
+     primary action, active tab, current bar. There is no brand colour (V-08). */
+  --wf-bg: #f2f2ef; /* page */
+  --wf-surface: #ffffff; /* card */
+  --wf-surface-2: #f2f2ef; /* sunken: initials, notes, meter track; hover on a card */
+  --wf-surface-3: #ebeae6; /* document stage: the viewer behind a document */
+  --wf-border: #eeeeea; /* hairline between rows and sections; cards have no border */
+  --wf-border-control: #7f8289; /* field and control borders, 3:1 on the card and the page (D-12) */
+  --wf-field-bg: #f7f7f5; /* every field fill (D-13) */
+  --wf-text: #16181d; /* ink */
+  --wf-text-secondary: #3d4047; /* table cells, secondary copy; the neutral pill's text */
+  --wf-text-muted: #5d6168; /* labels and hints: 5.55 on the page, 6.22 on a card (Q-01) */
 
-  --wf-accent: #c8a76d;
-  --wf-accent-on: #1a1308;
-  --wf-accent-dim: #e3d2a8;
+  --wf-accent: #16181d; /* ink, the same as --wf-text */
+  --wf-accent-on: #fff;
+  /* Ink has no lighter brightness step that shows, so hover mixes in a little white. */
+  --wf-accent-hover: color-mix(in oklab, var(--wf-accent), #fff 14%);
 
-  --wf-success: #3c8d72;
-  --wf-success-dim: #c6dfd2;
-  --wf-warn: #a87a35;
-  --wf-warn-dim: #e8d4b2;
-  --wf-danger: #a44a4a;
-  --wf-danger-dim: #ecc6c6;
+  /* Status pairs: text / fill (spec §5.4). */
+  --wf-neutral: #3d4047;
+  --wf-neutral-dim: #ecebe7;
+  --wf-success: #1b6a3c;
+  --wf-success-dim: #e3f2e8;
+  --wf-warn: #7a4300;
+  --wf-warn-dim: #fff0d4;
+  --wf-warn-ring: #b86e00; /* border of a field with a warning */
+  --wf-warn-field: #fffaf0; /* fill of a field with a warning; not used yet */
+  --wf-danger: #a8261b;
+  --wf-danger-dim: #fde9e7;
 
-  /* Soft slots (R1.2, B4 Appendix A). Each holds what the product draws today for that role,
-     or its Soft value with "not used yet" where nothing draws it. R1.3 and R1.4 set the Soft
-     values. Literal values, not var(), so each slot changes on its own. The one exception is
-     --wf-focus-ring, which follows --wf-accent on purpose (Soft: a 2px ink ring). */
-  --wf-surface-3: #efeff2; /* document stage; the viewer reads --wf-surface-2 today, not used yet */
-  --wf-border-control: #e2e2e6; /* field and control borders (row and card lines stay --wf-border) */
-  --wf-field-bg: #f5f5f7; /* field fill; not used yet. .wf-input and PrimeNG fields read --wf-bg
-     today, but the Invoices search and filter (.inv-search, .inv-select) and the Reports date
-     field (.rp-date) are white (--wf-surface): pointing them here changes their fill. */
-  --wf-neutral: #8a8a93; /* neutral tag text; not used yet */
-  --wf-neutral-dim: transparent; /* neutral tag fill (none today); not used yet */
-  --wf-warn-ring: #a87a35; /* border of a field with a warning; review reads --wf-warn, not used yet */
-  --wf-warn-field: #f5f5f7; /* fill of a field with a warning (plain fill today); not used yet */
-  --wf-chart-bar: #e4e3de; /* chart bars (no bar chart today); not used yet */
-  --wf-chart-other: #c9c9c4; /* the "other" share of a chart or meter; not used yet */
-  --wf-focus-ring: 2px solid var(--wf-accent); /* the focus outline, follows the accent; not used yet (R1.5) */
-  --wf-focus-ring-offset: 2px; /* not used yet (R1.5) */
+  --wf-chart-bar: #e4e3de; /* chart bars; the lightest category colour */
+  --wf-chart-other: #c9c9c4; /* the "other" share of a chart or meter; a category colour */
 
-  --wf-sans: 'Heebo', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --wf-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  /* The one focus ring (base.css :focus-visible; AppPreset's focusRing for PrimeNG): 2px ink.
+     It follows --wf-accent on purpose; the other slots are literal values so each changes on its
+     own. */
+  --wf-focus-ring: 2px solid var(--wf-accent);
+  --wf-focus-ring-offset: 2px;
+
+  /* Overlays */
+  --wf-scrim: rgb(22 24 29 / 40%); /* behind a modal dialog or the mobile menu */
+
+  /* Rubik only, with tabular figures (V-07). The .wf-mono labels and the .wf-num figures read
+     --wf-sans too; base.css sets tabular figures for the whole page. */
+  --wf-sans: 'Rubik', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   /* Radius */
-  --wf-radius-xs: 6px;
-  --wf-radius-sm: 8px; /* buttons, inputs */
-  --wf-radius-md: 10px; /* callouts, lists, overlays */
-  --wf-radius-lg: 12px;
-  --wf-radius-xl: 14px; /* .wf-surface cards */
-  --wf-radius-pill: 999px;
+  --wf-radius-xs: 6px; /* small inner elements: icon buttons, list options; no Soft role */
+  --wf-radius-sm: 12px; /* buttons, fields */
+  --wf-radius-md: 10px; /* quantity tile, callouts, lists */
+  --wf-radius-lg: 12px; /* toasts, inner boxes; the same as a button */
+  --wf-radius-xl: 16px; /* cards, document stage, dialogs */
+  --wf-radius-pill: 999px; /* pills, chips, search, segmented tabs */
 
-  /* Font size */
-  --wf-font-size-2xs: 10px;
-  --wf-font-size-xs: 11px; /* mono labels, table heads */
-  --wf-font-size-sm: 12px;
-  --wf-font-size-md: 13px; /* body and control text */
-  --wf-font-size-lg: 14px;
-  --wf-font-size-xl: 18px;
-  --wf-font-size-body: 13px; /* body text, as --wf-font-size-md today; not used yet */
-  --wf-font-size-2xl: 16px; /* screen title, as the top bar title today; not used yet */
+  /* Font size: the Soft scale */
+  --wf-font-size-sm: 12px; /* micro: field marks, chart labels, mono labels, table heads */
+  --wf-font-size-md: 13px; /* small: secondary text and labels */
+  --wf-font-size-body: 15px; /* body and control text */
+  --wf-font-size-brand: 16px; /* the app name beside the logo */
+  --wf-font-size-xl: 17px; /* card title, dialog title */
+  --wf-font-size-2xl: 24px; /* screen title */
   --wf-font-size-total: 30px; /* amount in a list (no such figure today); not used yet */
-  --wf-font-size-lead: 24px; /* lead figure, as the dashboard KPI value today; not used yet */
+  --wf-font-size-lead: 44px; /* lead figure (no such figure today); not used yet */
 
   /* Font weight */
   --wf-weight-regular: 400;
@@ -77,32 +81,37 @@
 
   /* Motion */
   --wf-duration-fast: 0.15s; /* hover and focus colour changes */
-  --wf-duration-medium: 0.25s;
+  --wf-duration-medium: 0.2s; /* entering content (Soft: 200ms) */
   --wf-duration-slow: 0.3s;
   --wf-ease: ease;
   --wf-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
   --wf-ease-out: ease-out; /* entering content; not used yet */
   --wf-duration-count: 400ms; /* counting up an amount; not used yet */
+  --wf-duration-reduced: 0.01ms; /* every duration under prefers-reduced-motion (base.css) */
 
-  /* Elevation */
-  --wf-shadow-card: none; /* cards: none today, not used yet */
+  /* Elevation. Cards have a shadow and no border. */
+  --wf-shadow-card: 0 1px 2px rgb(20 20 30 / 5%), 0 6px 18px rgb(20 20 30 / 5%);
   --wf-shadow-fab: 0 8px 20px rgb(22 24 29 / 25%); /* floating action button; not used yet */
-  --wf-shadow-sheet:
-    0 20px 25px -5px rgb(0 0 0 / 10%), 0 8px 10px -6px rgb(0 0 0 / 10%); /* side or bottom sheet, as wf-dialog's sheet today; not used yet */
+  --wf-shadow-sheet: 0 -8px 28px rgb(20 20 30 / 12%); /* bottom sheet; not used yet */
+  /* Dialogs, the side sheet, the mobile menu and toasts. Soft gives no value for these; this one
+     sits between the card and the bottom sheet. */
+  --wf-shadow-overlay: 0 12px 32px rgb(20 20 30 / 14%);
 
   /* Layout spacing (D2) */
   --wf-space-page: 24px; /* page gutter */
   --wf-space-page-compact: 16px; /* page gutter, narrow screens */
-  --wf-space-card: 20px;
-  --wf-space-card-compact: 16px; /* KPI cards; cards on narrow screens */
-  --wf-gap-section: 14px; /* between the sections of a page */
-  --wf-gap-grid: 12px; /* between the cards of a grid */
-  --wf-space-input: 10px 12px; /* text inputs */
-  --wf-space-button: 8px 14px;
+  --wf-space-card: 24px;
+  --wf-space-card-compact: 18px; /* KPI cards; cards on narrow screens */
+  --wf-gap-section: 20px; /* between the sections of a page */
+  --wf-gap-grid: 20px; /* between the cards of a grid */
+  --wf-space-input: 10px 14px; /* text inputs; the height comes from --wf-control-h */
+  --wf-space-button: 8px 16px; /* the height comes from --wf-button-h */
 
   /* Layout sizes */
-  --wf-content-max: none; /* content width cap (none today); not used yet */
-  --wf-topbar-h: auto; /* top bar height (sized by its content today); not used yet */
-  --wf-control-h: auto; /* field and button height (sized by --wf-space-input/-button today); not used yet */
-  --wf-chip-h: 38px; /* filter chip (no chips today); not used yet */
+  --wf-content-max: 1240px; /* content width cap of the new shell; not used yet */
+  --wf-topbar-h: 76px; /* top bar of the new shell (60 on a phone); not used yet */
+  --wf-control-h: 48px; /* field height */
+  --wf-control-h-compact: 44px; /* field height on the desktop review screen */
+  --wf-button-h: 44px; /* button height */
+  --wf-chip-h: 38px; /* filter chip (40 on a phone; no chips today); not used yet */
 }

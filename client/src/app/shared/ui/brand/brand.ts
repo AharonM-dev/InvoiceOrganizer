@@ -4,7 +4,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 export type BrandSize = 'sm' | 'md' | 'lg';
 
 /**
- * The app's brand mark: the "IO" logo and the "Invoice Organizer" name.
+ * The app's brand mark: the logo (two stacked invoices with a check, an inline SVG) and the
+ * "Invoice Organizer" name. Below 340px only the logo shows; the name stays for screen readers.
  *
  * The logo is decorative (`aria-hidden`); the name is plain text, so the mark reads as
  * "Invoice Organizer". It is neither a link nor a heading; the placement decides that.

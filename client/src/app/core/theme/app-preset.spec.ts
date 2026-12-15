@@ -49,8 +49,8 @@ describe('AppPreset', () => {
     expect(paintedColor('--p-primary-color')).toBe(paintedColor('--wf-accent'));
   });
 
-  it('resolves the form field background to --wf-bg', () => {
-    expect(paintedColor('--p-form-field-background')).toBe(paintedColor('--wf-bg'));
+  it('resolves the form field background to --wf-field-bg', () => {
+    expect(paintedColor('--p-form-field-background')).toBe(paintedColor('--wf-field-bg'));
   });
 
   it('maps the select option and toast component tokens to --wf-*', () => {

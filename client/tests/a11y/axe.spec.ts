@@ -57,7 +57,7 @@ for (const name of PAGES) {
         id: v.id,
         impact: v.impact ?? null,
         help: v.help,
-        nodes: v.nodes.map((n) => n.target.join(' ')),
+        nodes: v.nodes.map((n) => stableSelector(n.target.join(' '))),
       })),
     });
   });
@@ -69,6 +69,18 @@ test.afterAll(async () => {
   await write('axe-baseline.json', JSON.stringify(results));
   await write('axe-baseline.md', markdown(results));
 });
+
+/**
+ * axe's selector without the attributes a build or a render numbers: Angular's view encapsulation
+ * (`[_ngcontent-ng-c123]`, `[_nghost-ng-c123]`) and PrimeNG's instance ids (`[pc9]`). They change
+ * with any unrelated edit, so the baseline diff would show every node as new.
+ */
+function stableSelector(selector: string): string {
+  return selector.replace(
+    /\[(?:_ngcontent|_nghost)-[\w-]+(?:="[^"]*")?\]|\[pc\d+(?:="[^"]*")?\]/g,
+    '',
+  );
+}
 
 /** Written through Prettier, so the committed files pass format:check and a rerun adds no noise. */
 async function write(name: string, content: string): Promise<void> {

@@ -29,7 +29,7 @@
 }
 
 .home-nav-link {
-  font-size: var(--wf-font-size-md);
+  font-size: var(--wf-font-size-body);
   color: var(--wf-text-muted);
   text-decoration: none;
   transition: color var(--wf-duration-fast) var(--wf-ease);
@@ -58,6 +58,7 @@
 }
 
 .home-hero-title {
+  /* The landing hero's own scale (48 / 36 / 30), one-offs until R7.2 rebuilds the page. */
   font-size: 48px;
   line-height: 1.05;
   font-weight: var(--wf-weight-bold);
@@ -73,7 +74,7 @@
 .home-hero-sub {
   max-width: 440px;
   line-height: 1.6;
-  font-size: 15px;
+  font-size: var(--wf-font-size-body);
   color: var(--wf-text-muted);
   margin: 0;
 }
@@ -103,6 +104,7 @@
 }
 
 .home-features-title {
+  /* Landing section title (32 / 24), a one-off like the hero's. */
   font-size: 32px;
   font-weight: var(--wf-weight-bold);
   letter-spacing: -0.01em;
@@ -143,14 +145,14 @@
 }
 
 .home-feature-h {
-  font-size: 16px;
+  font-size: var(--wf-font-size-xl);
   font-weight: var(--wf-weight-semibold);
   color: var(--wf-text);
   margin: 0 0 6px;
 }
 
 .home-feature-p {
-  font-size: var(--wf-font-size-md);
+  font-size: var(--wf-font-size-body);
   color: var(--wf-text-muted);
   line-height: 1.6;
   margin: 0;
@@ -179,7 +181,7 @@
 
 .home-footer-tag {
   color: var(--wf-text-muted);
-  font-size: var(--wf-font-size-md);
+  font-size: var(--wf-font-size-body);
   line-height: 1.6;
   margin: 12px 0 0;
 }
@@ -192,7 +194,7 @@
 
 .home-footer-links a {
   color: var(--wf-text-secondary);
-  font-size: var(--wf-font-size-md);
+  font-size: var(--wf-font-size-body);
   text-decoration: none;
   transition: color var(--wf-duration-fast) var(--wf-ease);
 }
@@ -207,7 +209,7 @@
   padding-block-start: 20px;
   border-block-start: 1px solid var(--wf-border);
   text-align: center;
-  font-size: var(--wf-font-size-sm);
+  font-size: var(--wf-font-size-md);
   color: var(--wf-text-muted);
 }
 
@@ -257,7 +259,7 @@
     font-size: 30px;
   }
   .home-hero-sub {
-    font-size: var(--wf-font-size-lg);
+    font-size: var(--wf-font-size-body);
   }
   .home-hero-ctas .wf-btn {
     flex: 1 1 150px;

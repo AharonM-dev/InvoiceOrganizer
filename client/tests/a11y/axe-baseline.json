@@ -1,47 +1,8 @@
 [
-  {
-    "page": "home",
-    "violations": [
-      {
-        "id": "color-contrast",
-        "impact": "serious",
-        "help": "Elements must meet minimum color contrast ratio thresholds",
-        "nodes": [
-          ".home-nav-link",
-          ".home-hero-copy > .wf-mono",
-          ".home-hero-title-accent",
-          ".home-hero-sub",
-          ".home-features-eyebrow",
-          ".home-features-sub",
-          "article:nth-child(1) > .home-feature-p",
-          "article:nth-child(2) > .home-feature-p",
-          "article:nth-child(3) > .home-feature-p",
-          ".home-footer-tag",
-          ".home-footer-bottom"
-        ]
-      }
-    ]
-  },
+  { "page": "home", "violations": [] },
   {
     "page": "login",
     "violations": [
-      {
-        "id": "color-contrast",
-        "impact": "serious",
-        "help": "Elements must meet minimum color contrast ratio thresholds",
-        "nodes": [
-          ".auth-heading > .wf-mono",
-          ".auth-heading > p",
-          "label[for=\"login-email\"]",
-          "label[for=\"login-password\"]",
-          ".auth-foot",
-          "a",
-          ".auth-visual-head > .wf-mono",
-          "li:nth-child(1) > div > .auth-point-p",
-          "li:nth-child(2) > div > .auth-point-p",
-          "li:nth-child(3) > div > .auth-point-p"
-        ]
-      },
       {
         "id": "link-in-text-block",
         "impact": "serious",
@@ -54,25 +15,6 @@
     "page": "register",
     "violations": [
       {
-        "id": "color-contrast",
-        "impact": "serious",
-        "help": "Elements must meet minimum color contrast ratio thresholds",
-        "nodes": [
-          ".auth-heading > .wf-mono",
-          ".auth-heading > p",
-          "label[for=\"reg-username\"]",
-          "label[for=\"reg-email\"]",
-          "label[for=\"reg-password\"]",
-          ".auth-field-hint",
-          ".auth-foot",
-          "a",
-          ".auth-visual-head > .wf-mono",
-          "li:nth-child(1) > div > .auth-point-p",
-          "li:nth-child(2) > div > .auth-point-p",
-          "li:nth-child(3) > div > .auth-point-p"
-        ]
-      },
-      {
         "id": "link-in-text-block",
         "impact": "serious",
         "help": "Links must be distinguishable without relying on color",
@@ -80,93 +22,11 @@
       }
     ]
   },
-  {
-    "page": "dashboard",
-    "violations": [
-      {
-        "id": "color-contrast",
-        "impact": "serious",
-        "help": "Elements must meet minimum color contrast ratio thresholds",
-        "nodes": [
-          ".wf-side-section-label",
-          ".wf-side-user-email",
-          ".wf-mono[_ngcontent-ng-c2982565824=\"\"]",
-          "app-kpi-card[label=\"סה\\\"כ הוצאות החודש\"] > .wf-mono[_ngcontent-ng-c2211695896=\"\"]",
-          ".dash-budget > .wf-tag",
-          ".kpi-card-sub",
-          "app-kpi-card[label=\"חשבוניות החודש\"] > .wf-mono[_ngcontent-ng-c2211695896=\"\"]",
-          "app-kpi-card[label=\"חשבוניות החודש\"] > .kpi-card-slot[_ngcontent-ng-c2211695896=\"\"] > .wf-tag",
-          "app-kpi-card[label=\"ספקים פעילים החודש\"] > .wf-mono[_ngcontent-ng-c2211695896=\"\"]",
-          "app-kpi-card[label=\"ספקים פעילים החודש\"] > .kpi-card-slot[_ngcontent-ng-c2211695896=\"\"] > .wf-tag",
-          "app-kpi-card[label=\"קטגוריה מובילה החודש\"] > .wf-mono[_ngcontent-ng-c2211695896=\"\"]",
-          ".wf-tag-accent",
-          "div > p",
-          "a[routerlink=\"/reports\"]",
-          "header > p",
-          "a[routerlink=\"/invoices\"]",
-          "th:nth-child(1)",
-          "th:nth-child(2)",
-          "th:nth-child(3)"
-        ]
-      }
-    ]
-  },
-  {
-    "page": "upload",
-    "violations": [
-      {
-        "id": "color-contrast",
-        "impact": "serious",
-        "help": "Elements must meet minimum color contrast ratio thresholds",
-        "nodes": [
-          ".wf-side-section-label",
-          ".wf-side-user-email",
-          ".wf-mono",
-          ".fu-dropzone-sub",
-          ".fu-link",
-          ".up-status-row:nth-child(1) > .up-status-body > .up-status-row-head > .up-status-name > .up-doc-date.wf-num",
-          ".up-status-row:nth-child(1) > .up-status-body > .up-status-row-head > .wf-tag.wf-tag-warn > span",
-          ".is-last > .up-status-body > .up-status-row-head > .up-status-name > .up-doc-date.wf-num",
-          ".is-last > .up-status-body > .up-status-row-head > .wf-tag.wf-tag-warn > span"
-        ]
-      }
-    ]
-  },
+  { "page": "dashboard", "violations": [] },
+  { "page": "upload", "violations": [] },
   {
     "page": "review",
     "violations": [
-      {
-        "id": "color-contrast",
-        "impact": "serious",
-        "help": "Elements must meet minimum color contrast ratio thresholds",
-        "nodes": [
-          ".wf-side-section-label",
-          ".wf-side-user-email",
-          ".wf-mono[_ngcontent-ng-c2982565824=\"\"]",
-          ".dv-label",
-          ".wf-tag",
-          ".rv-fields-sub",
-          "label[for=\"rv-number\"]",
-          "label[for=\"rv-date\"]",
-          ".rv-section:nth-child(4) > .wf-mono",
-          "label[for=\"rv-type\"]",
-          "label[for=\"rv-category\"]",
-          "#rv-category-hint",
-          "label[for=\"rv-subtotal\"]",
-          "label[for=\"rv-vat\"]",
-          "label[for=\"rv-total\"]",
-          "label[for=\"rv-currency\"]",
-          "label[for=\"rv-allocation\"]",
-          "label[for=\"rv-due\"]",
-          ".rv-section:nth-child(5) > .wf-mono",
-          ".rv-hint",
-          ".rv-section-head > .wf-mono",
-          ".rv-item:nth-child(1) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(1) > span",
-          ".rv-item:nth-child(1) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(3) > span",
-          ".rv-item:nth-child(1) > .rv-item-info > .rv-item-amounts.wf-num > .rv-amount:nth-child(5) > span",
-          "span[pc9=\"\"]"
-        ]
-      },
       {
         "id": "label-content-name-mismatch",
         "impact": "serious",
@@ -181,103 +41,11 @@
       }
     ]
   },
-  {
-    "page": "invoices",
-    "violations": [
-      {
-        "id": "color-contrast",
-        "impact": "serious",
-        "help": "Elements must meet minimum color contrast ratio thresholds",
-        "nodes": [
-          ".wf-side-section-label",
-          ".wf-side-user-email",
-          ".wf-mono",
-          "th:nth-child(1)",
-          "th:nth-child(2)",
-          "th:nth-child(3)",
-          ".inv-th-amount"
-        ]
-      }
-    ]
-  },
-  {
-    "page": "invoice-new",
-    "violations": [
-      {
-        "id": "color-contrast",
-        "impact": "serious",
-        "help": "Elements must meet minimum color contrast ratio thresholds",
-        "nodes": [
-          ".wf-side-section-label",
-          ".wf-side-user-email",
-          ".wf-mono[_ngcontent-ng-c2982565824=\"\"]",
-          "label[for=\"if-number\"]",
-          "label[for=\"if-date\"]",
-          "label[for=\"if-supplier\"]",
-          "#if-supplier",
-          "fieldset:nth-child(3) > legend",
-          "label[for=\"if-type\"]",
-          "label[for=\"if-category\"]",
-          "#if-category-hint",
-          "label[for=\"if-subtotal\"]",
-          "label[for=\"if-vat\"]",
-          "label[for=\"if-total\"]",
-          "label[for=\"if-currency\"]",
-          "label[for=\"if-allocation\"]",
-          "label[for=\"if-due\"]",
-          "fieldset:nth-child(4) > legend",
-          ".if-line-name > .wf-mono",
-          ".if-line-field:nth-child(3) > .wf-mono",
-          ".if-line-qty > .wf-mono",
-          ".if-line-field:nth-child(5) > .wf-mono",
-          ".if-line-amount > .wf-mono"
-        ]
-      }
-    ]
-  },
+  { "page": "invoices", "violations": [] },
+  { "page": "invoice-new", "violations": [] },
   {
     "page": "invoice-edit",
     "violations": [
-      {
-        "id": "color-contrast",
-        "impact": "serious",
-        "help": "Elements must meet minimum color contrast ratio thresholds",
-        "nodes": [
-          ".wf-side-section-label",
-          ".wf-side-user-email",
-          ".wf-mono[_ngcontent-ng-c2982565824=\"\"]",
-          ".dv-label",
-          "label[for=\"if-number\"]",
-          "label[for=\"if-date\"]",
-          "label[for=\"if-supplier\"]",
-          "fieldset:nth-child(3) > legend",
-          "label[for=\"if-type\"]",
-          "label[for=\"if-category\"]",
-          "#if-category-hint",
-          "label[for=\"if-subtotal\"]",
-          "label[for=\"if-vat\"]",
-          "label[for=\"if-total\"]",
-          "label[for=\"if-currency\"]",
-          "label[for=\"if-allocation\"]",
-          "label[for=\"if-due\"]",
-          "fieldset:nth-child(4) > legend",
-          ".if-line:nth-child(1) > .if-line-name.if-line-field > .wf-mono",
-          ".if-line:nth-child(1) > .if-line-field:nth-child(3) > .wf-mono",
-          ".if-line:nth-child(1) > .if-line-qty.if-line-field > .wf-mono",
-          ".if-line:nth-child(1) > .if-line-field:nth-child(5) > .wf-mono",
-          ".if-line:nth-child(1) > .if-line-amount.if-line-field > .wf-mono",
-          ".if-line:nth-child(2) > .if-line-name.if-line-field > .wf-mono",
-          ".if-line:nth-child(2) > .if-line-field:nth-child(3) > .wf-mono",
-          ".if-line:nth-child(2) > .if-line-qty.if-line-field > .wf-mono",
-          ".if-line:nth-child(2) > .if-line-field:nth-child(5) > .wf-mono",
-          ".if-line:nth-child(2) > .if-line-amount.if-line-field > .wf-mono",
-          ".if-line:nth-child(3) > .if-line-name.if-line-field > .wf-mono",
-          ".if-line:nth-child(3) > .if-line-field:nth-child(3) > .wf-mono",
-          ".if-line:nth-child(3) > .if-line-qty.if-line-field > .wf-mono",
-          ".if-line:nth-child(3) > .if-line-field:nth-child(5) > .wf-mono",
-          ".if-line:nth-child(3) > .if-line-amount.if-line-field > .wf-mono"
-        ]
-      },
       {
         "id": "label-content-name-mismatch",
         "impact": "serious",
@@ -286,56 +54,6 @@
       }
     ]
   },
-  {
-    "page": "reports",
-    "violations": [
-      {
-        "id": "color-contrast",
-        "impact": "serious",
-        "help": "Elements must meet minimum color contrast ratio thresholds",
-        "nodes": [
-          ".wf-side-section-label",
-          ".wf-side-user-email",
-          ".wf-mono[_ngcontent-ng-c2982565824=\"\"]",
-          "label:nth-child(2)",
-          "label:nth-child(3)",
-          "label:nth-child(5)",
-          ".rp-date > .wf-mono",
-          "app-kpi-card[label=\"סה\\\"כ הוצאות\"] > .wf-mono[_ngcontent-ng-c2211695896=\"\"]",
-          "app-kpi-card[label=\"סה\\\"כ הוצאות\"] > .kpi-card-slot[_ngcontent-ng-c2211695896=\"\"] > .wf-tag",
-          "app-kpi-card[label=\"ממוצע חודשי\"] > .wf-mono[_ngcontent-ng-c2211695896=\"\"]",
-          "app-kpi-card[label=\"ממוצע חודשי\"] > .kpi-card-slot[_ngcontent-ng-c2211695896=\"\"] > .wf-tag",
-          "app-kpi-card[label=\"קטגוריה מובילה\"] > .wf-mono[_ngcontent-ng-c2211695896=\"\"]",
-          "app-kpi-card[label=\"קטגוריה מובילה\"] > .kpi-card-slot[_ngcontent-ng-c2211695896=\"\"] > .wf-tag",
-          "app-kpi-card:nth-child(4) > .wf-mono[_ngcontent-ng-c2211695896=\"\"]",
-          ".wf-tag-success",
-          "div:nth-child(1) > p",
-          "span > .wf-mono",
-          ".rp-vendors-card > header > p",
-          ".rp-donut-card > header > p"
-        ]
-      }
-    ]
-  },
-  {
-    "page": "settings-profile",
-    "violations": [
-      {
-        "id": "color-contrast",
-        "impact": "serious",
-        "help": "Elements must meet minimum color contrast ratio thresholds",
-        "nodes": [
-          ".wf-side-section-label",
-          ".wf-side-user-email",
-          ".wf-mono[_ngcontent-ng-c2982565824=\"\"]",
-          ".wf-card-head > div > .wf-card-sub",
-          "label[for=\"set-username\"]",
-          "label[for=\"set-budget\"]",
-          "label[for=\"set-email\"]",
-          "#set-email-hint",
-          ".st-danger-row > div > .wf-card-sub"
-        ]
-      }
-    ]
-  }
+  { "page": "reports", "violations": [] },
+  { "page": "settings-profile", "violations": [] }
 ]

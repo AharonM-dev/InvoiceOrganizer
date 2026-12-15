@@ -23,19 +23,26 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px;
+  min-height: var(--wf-control-h);
+  padding: 8px 16px;
   border: 1px solid var(--wf-border-control);
-  border-radius: var(--wf-radius-sm);
-  background: var(--wf-surface);
+  border-radius: var(--wf-radius-pill);
+  background: var(--wf-field-bg);
   color: var(--wf-text-muted);
   transition: border-color var(--wf-duration-fast) var(--wf-ease);
 }
 .inv-search:focus-within {
   border-color: var(--wf-accent);
 }
+
+/* The input has no frame of its own: the pill around it draws the one focus ring (base.css). */
+.inv-search:has(> .inv-search-input:focus-visible) {
+  outline: var(--wf-focus-ring);
+  outline-offset: var(--wf-focus-ring-offset);
+}
 .inv-search .pi {
   color: var(--wf-text-muted);
-  font-size: var(--wf-font-size-sm);
+  font-size: var(--wf-font-size-md);
 }
 
 .inv-search-input {
@@ -45,7 +52,7 @@
   outline: none;
   color: var(--wf-text);
   font-family: var(--wf-sans);
-  font-size: var(--wf-font-size-sm);
+  font-size: var(--wf-font-size-md);
   min-width: 0;
 }
 .inv-search-input::placeholder {
@@ -53,17 +60,17 @@
 }
 
 .inv-select {
+  min-height: var(--wf-control-h);
   padding: 8px 12px;
   border: 1px solid var(--wf-border-control);
   border-radius: var(--wf-radius-sm);
-  background: var(--wf-surface);
+  background: var(--wf-field-bg);
   color: var(--wf-text-secondary);
   font-family: var(--wf-sans);
-  font-size: var(--wf-font-size-sm);
+  font-size: var(--wf-font-size-md);
   cursor: pointer;
 }
 .inv-select:focus {
-  outline: none;
   border-color: var(--wf-accent);
 }
 
@@ -143,7 +150,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--wf-font-size-xs);
+  font-size: var(--wf-font-size-sm);
   font-weight: var(--wf-weight-medium);
   flex-shrink: 0;
 }
@@ -172,14 +179,14 @@
 .inv-action:hover {
   background: var(--wf-surface);
   color: var(--wf-danger);
-  border-color: var(--wf-border);
+  border-color: var(--wf-border-control);
 }
 
 .inv-empty {
   padding: 32px 16px;
   text-align: center;
   color: var(--wf-text-muted);
-  font-size: var(--wf-font-size-md);
+  font-size: var(--wf-font-size-body);
   min-width: 100%;
 }
 
@@ -191,7 +198,7 @@
   margin-block-start: 4px;
 }
 .inv-foot-count {
-  font-size: var(--wf-font-size-sm);
+  font-size: var(--wf-font-size-md);
   color: var(--wf-text-muted);
 }
 
@@ -214,7 +221,7 @@
 
 .inv-confirm-text {
   margin: 0;
-  font-size: var(--wf-font-size-md);
+  font-size: var(--wf-font-size-body);
   color: var(--wf-text-secondary);
   line-height: 1.6;
 }
@@ -230,7 +237,7 @@
   line-height: 1.5;
 }
 .inv-drawer-name {
-  font-size: var(--wf-font-size-lg);
+  font-size: var(--wf-font-size-xl);
   font-weight: var(--wf-weight-semibold);
   color: var(--wf-text);
 }

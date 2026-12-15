@@ -1,14 +1,11 @@
 <svg width="64" height="64" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
-  <rect width="64" height="64" rx="18" fill="#111827"/>
-  <text
-    x="50%"
-    y="54%"
-    text-anchor="middle"
-    dominant-baseline="middle"
-    font-family="Arial, sans-serif"
-    font-size="24"
-    font-weight="700"
-    fill="#ffffff">
-    IO
-  </text>
+  <!-- The app logo (shared/ui/brand) on a light tile, so it also reads on a dark tab bar. -->
+  <rect width="64" height="64" rx="14" fill="#f2f2ef"/>
+  <g transform="translate(4 4) scale(1.5556)" fill="none" stroke="#16181d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 5h11l5 5v17H12z" fill="#ffffff"/>
+    <path d="M7 10h11l5 5v17H7z" fill="#e4e3de"/>
+    <path d="M11 20h7M11 24h5"/>
+    <circle cx="24" cy="28" r="5" fill="#ffffff"/>
+    <path d="m21.8 28.2 1.6 1.6 3-3.2"/>
+  </g>
 </svg>

@@ -55,7 +55,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--wf-font-size-sm);
+  font-size: var(--wf-font-size-md);
   transition:
     background-color var(--wf-duration-fast) var(--wf-ease),
     color var(--wf-duration-fast) var(--wf-ease),
@@ -67,8 +67,8 @@
 }
 
 .wf-side-section-label {
-  font-family: var(--wf-mono);
-  font-size: var(--wf-font-size-xs);
+  font-family: var(--wf-sans);
+  font-size: var(--wf-font-size-sm);
   color: var(--wf-text-muted);
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -90,7 +90,7 @@
   border-radius: var(--wf-radius-sm);
   border: 1px solid transparent;
   color: var(--wf-text-secondary);
-  font-size: var(--wf-font-size-md);
+  font-size: var(--wf-font-size-body);
   font-weight: var(--wf-weight-regular);
   text-decoration: none;
   transition:
@@ -112,7 +112,7 @@
 }
 
 .wf-side-item-icon {
-  font-size: 15px;
+  font-size: var(--wf-font-size-body);
   width: 18px;
   display: inline-flex;
   align-items: center;
@@ -146,9 +146,9 @@
   padding: 9px 10px;
   border-radius: var(--wf-radius-sm);
   background: transparent;
-  border: 1px solid var(--wf-border);
+  border: 1px solid var(--wf-border-control);
   color: var(--wf-text-secondary);
-  font-size: var(--wf-font-size-md);
+  font-size: var(--wf-font-size-body);
   font-family: var(--wf-sans);
   font-weight: var(--wf-weight-medium);
   cursor: pointer;
@@ -186,7 +186,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: var(--wf-font-size-sm);
+  font-size: var(--wf-font-size-md);
   font-weight: var(--wf-weight-medium);
   flex-shrink: 0;
   text-transform: uppercase;
@@ -200,7 +200,7 @@
 }
 
 .wf-side-user-name {
-  font-size: var(--wf-font-size-sm);
+  font-size: var(--wf-font-size-md);
   font-weight: var(--wf-weight-medium);
   color: var(--wf-text);
   white-space: nowrap;
@@ -209,7 +209,7 @@
 }
 
 .wf-side-user-email {
-  font-size: var(--wf-font-size-xs);
+  font-size: var(--wf-font-size-sm);
   color: var(--wf-text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -328,7 +328,7 @@
     height: 40px;
     border-radius: var(--wf-radius-sm);
     background: var(--wf-surface);
-    border: 1px solid var(--wf-border);
+    border: 1px solid var(--wf-border-control);
     color: var(--wf-text);
     cursor: pointer;
     font-size: var(--wf-font-size-xl);
@@ -341,7 +341,7 @@
     right: 0;
     height: 100vh;
     transform: translateX(100%);
-    box-shadow: -8px 0 24px rgba(0, 0, 0, 0.5);
+    box-shadow: var(--wf-shadow-overlay);
   }
 
   .wf-side.open {
@@ -366,7 +366,7 @@
     display: block;
     position: fixed;
     inset: 0;
-    background: rgba(0, 0, 0, 0.55);
+    background: var(--wf-scrim);
     backdrop-filter: blur(2px);
     z-index: 40;
     opacity: 0;

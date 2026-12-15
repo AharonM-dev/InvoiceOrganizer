@@ -40,8 +40,8 @@ rendered by Linux Chromium in `mcr.microsoft.com/playwright:v<@playwright/test v
 - **SignalR**: `/hubs/ocr` is faked (handshake and `JoinUserGroup` only).
 - **Clock**: starts at noon on `fixtures/meta.json` `capturedAt`, Israel time, so "this month"
   on the dashboard is always the month the fixtures were captured in.
-- **Fonts**: the Google Fonts stylesheet is answered with the same families from `@fontsource`,
-  so nothing is fetched from the network.
+- **Fonts**: the Google Fonts stylesheet (Rubik 400–700) is answered with the same weights from
+  `@fontsource/rubik`, so nothing is fetched from the network.
 - **Motion**: `prefers-reduced-motion: reduce`, CSS animations disabled at capture time, and the
   tests wait for fonts, images and Chart.js canvases to settle.
 - **Auth**: a user is put in `localStorage` before the app starts; no login.

@@ -5,16 +5,18 @@
   padding: 10px 12px;
   border: 1px solid;
   border-radius: var(--wf-radius-sm);
-  font-size: var(--wf-font-size-sm);
+  font-size: var(--wf-font-size-md);
 }
 
 :host([data-severity='error']) {
   border-color: var(--wf-danger-dim);
+  background: var(--wf-danger-dim);
   color: var(--wf-danger);
 }
 
 :host([data-severity='success']) {
   border-color: var(--wf-success-dim);
+  background: var(--wf-success-dim);
   color: var(--wf-success);
 }
 

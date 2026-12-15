@@ -12,10 +12,10 @@
    text, secondary, small). The app has no p-button of its own (Native First, wf-btn), so
    these are scoped by being the only p-buttons on the page. Kept as CSS, not button tokens
    (plan §8 stage 3: button overrides do not move to the preset): font size, letter-spacing,
-   the hover filter and the transition have no token. */
+   the hover colour and the transition have no token. */
 .p-button {
   font-family: var(--wf-sans);
-  font-size: var(--wf-font-size-md);
+  font-size: var(--wf-font-size-body);
   font-weight: var(--wf-weight-medium);
   padding: var(--wf-space-button);
   border-radius: var(--wf-radius-sm);
@@ -29,8 +29,10 @@
     color var(--wf-duration-fast) var(--wf-ease);
   letter-spacing: -0.005em;
 }
-.p-button:not(:disabled):hover {
-  filter: brightness(1.05);
+
+/* Filled buttons only (same specificity as before): the text and secondary ones keep theirs. */
+.p-button:not(:disabled, .p-button-text, .p-button-secondary):hover {
+  background: var(--wf-accent-hover);
 }
 .p-button.p-button-text {
   background: transparent;
@@ -44,7 +46,7 @@
 .p-button.p-button-secondary {
   background: transparent;
   color: var(--wf-text-muted);
-  border-color: var(--wf-border);
+  border-color: var(--wf-border-control);
 }
 .p-button .p-button-icon {
   color: inherit;
@@ -54,16 +56,16 @@
 }
 .p-button.p-button-sm {
   padding: 5px 10px;
-  font-size: var(--wf-font-size-sm);
+  font-size: var(--wf-font-size-md);
 }
 
 /* Select: the font size of the label and of the options. PrimeNG hard-codes 1rem on
    .p-select-label and inherits it on options; there is no font-size token for either. */
 .p-select .p-select-label {
-  font-size: var(--wf-font-size-md);
+  font-size: var(--wf-font-size-body);
 }
 .p-select-overlay .p-select-option {
-  font-size: var(--wf-font-size-md);
+  font-size: var(--wf-font-size-body);
 }
 
 /* Text inputs PrimeNG renders itself (the p-datepicker field and the p-select filter; app
@@ -71,8 +73,15 @@
    is a two-value shorthand and the preset's paddingX/paddingY take one value each. The input
    type selector keeps the specificity above PrimeNG's .p-inputtext. */
 input.p-inputtext {
-  font-size: var(--wf-font-size-md);
+  font-size: var(--wf-font-size-body);
   padding: var(--wf-space-input);
+  min-height: var(--wf-control-h);
+}
+
+/* Select: the field height (spec §6). Aura sizes it from padding and line height; no height token. */
+.p-select {
+  min-height: var(--wf-control-h);
+  align-items: center;
 }
 
 /* While a wf-dialog is modal, its own p-toast shows new messages above it (top layer). Hide the

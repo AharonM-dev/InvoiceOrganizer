@@ -1,6 +1,6 @@
 /*
   Shell of the native modal dialog. Geometry follows today's p-dialog (header 16/20, body 20,
-  footer 12/20, title 20px/600, 40px round close button, 300ms scale+fade), colors and the
+  footer 12/20, title 17px/600, 40px round close button, 300ms scale+fade), colors and the
   radius/shadow follow the --wf tokens and the old .p-dialog overrides.
 */
 .wf-dialog {
@@ -12,9 +12,9 @@
   max-block-size: calc(100dvh - 32px);
   background: var(--wf-surface);
   color: var(--wf-text);
-  border: 1px solid var(--wf-border);
+  border: 0;
   border-radius: var(--wf-radius-xl);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  box-shadow: var(--wf-shadow-overlay);
   font-family: var(--wf-sans);
 
   /* A wheel over the backdrop targets the dialog; don't let it chain to the page scroller. */
@@ -56,7 +56,7 @@
 }
 
 .wf-dialog::backdrop {
-  background: rgba(0, 0, 0, 0);
+  background: transparent;
   /* stylelint-disable declaration-property-value-allowed-list -- same curve as the dialog; older engines do not inherit custom properties into ::backdrop */
   transition:
     background-color 300ms cubic-bezier(0.19, 1, 0.22, 1),
@@ -66,19 +66,12 @@
 }
 
 .wf-dialog[open]::backdrop {
-  background: rgba(0, 0, 0, 0.6);
+  background: var(--wf-scrim);
 }
 
 @starting-style {
   .wf-dialog[open]::backdrop {
-    background: rgba(0, 0, 0, 0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .wf-dialog,
-  .wf-dialog::backdrop {
-    transition: none;
+    background: transparent;
   }
 }
 
@@ -94,7 +87,7 @@
 
 .wf-dialog-title {
   margin: 0;
-  font-size: 20px;
+  font-size: var(--wf-font-size-xl);
   font-weight: var(--wf-weight-semibold);
   line-height: 30px;
   color: var(--wf-text);
@@ -109,7 +102,7 @@
   block-size: 40px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--wf-radius-pill);
   background: transparent;
   color: var(--wf-text-muted);
   cursor: pointer;
@@ -121,12 +114,11 @@
   background: var(--wf-surface-2);
   color: var(--wf-text);
 }
-.wf-dialog-close:focus-visible {
-  outline: 2px solid var(--wf-accent);
-  outline-offset: 2px;
-}
+/* The one disabled look (primitives.css .wf-btn:disabled). */
 .wf-dialog-close:disabled {
-  opacity: 0.5;
+  background: var(--wf-surface-2);
+  color: var(--wf-text-muted);
+  border-color: var(--wf-border-control);
   cursor: not-allowed;
 }
 
@@ -175,9 +167,7 @@
   border: 0;
   border-inline-end: 1px solid var(--wf-border);
   border-radius: 0;
-  box-shadow:
-    0 20px 25px -5px rgba(0, 0, 0, 0.1),
-    0 8px 10px -6px rgba(0, 0, 0, 0.1);
+  box-shadow: var(--wf-shadow-overlay);
 
   /* exit state: off the inline-end edge, no fade */
   opacity: 1;
@@ -221,10 +211,4 @@
   flex-direction: column;
   padding: 0 20px 20px;
   color: var(--wf-text);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .wf-dialog.wf-dialog-sheet {
-    transition: none;
-  }
 }
