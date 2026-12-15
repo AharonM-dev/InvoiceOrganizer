@@ -59,6 +59,8 @@ Page shots grow the viewport to the full height of the app's scroll container; o
 
 `playwright.config.ts`, `toHaveScreenshot`: `maxDiffPixels: 0` and `threshold: 0.01`. No pixel may
 differ, and a pixel differs once its colour moves by more than about 2.6 of 255 (in grey).
+pixelmatch also skips pixels it detects as anti-aliasing (Playwright doesn't expose that option), so
+a 1px line between a darker and a lighter edge can change without failing.
 
 - **Why not Playwright's default (0.2):** it let a faint 1px input shadow (3 to 9 of 255) pass
   for weeks in the supplier and settings baselines.

@@ -61,7 +61,11 @@ test('dark OS renders the light reports-datepicker', async ({ page }, testInfo) 
     testInfo.config.updateSnapshots === 'all' || testInfo.config.updateSnapshots === 'changed',
     'compares with the light baseline only',
   );
-  const scenario = SCENARIOS.find((s) => s.name === 'reports-datepicker')!;
-  const desktop = combosFor(scenario).find((c) => c.viewport === 'desktop')!;
+  const scenario = SCENARIOS.find((s) => s.name === 'reports-datepicker');
+  if (!scenario) throw new Error('The dark-OS test needs the reports-datepicker scenario');
+  // A skipped scenario may have no baseline, and comparing would then write the dark render as one.
+  test.skip(!!scenario.skip, scenario.skip);
+  const desktop = combosFor(scenario).find((c) => c.viewport === 'desktop');
+  if (!desktop) throw new Error('The dark-OS test needs reports-datepicker at desktop width');
   await shoot(page, scenario, desktop, 'dark');
 });

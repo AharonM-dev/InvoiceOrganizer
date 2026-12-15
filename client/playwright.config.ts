@@ -43,6 +43,8 @@ const toHaveScreenshot = {
   // 0 is flaky even in one Docker image: dialogs and overlays repaint 1 to 2 of 255 differently
   // from run to run (0.004 to 0.008 on this scale). 0.01 is about 2.6 of 255 in grey: above that
   // noise, below the 3-of-255 shadow.
+  // pixelmatch also skips pixels it detects as anti-aliasing (Playwright passes includeAA: false and
+  // doesn't expose it), so a 1px line between a darker and a lighter edge can change unseen.
   maxDiffPixels: 0,
   threshold: 0.01,
   animations: 'disabled',
