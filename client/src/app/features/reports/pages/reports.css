@@ -39,6 +39,11 @@
   grid-template-columns: repeat(4, 1fr);
   gap: var(--wf-gap-grid);
 }
+/* A KPI caption can be a sentence ("על פני 4 חודשים, …"): it wraps inside its card. */
+.rp-kpi-row .wf-tag {
+  white-space: normal;
+  max-inline-size: 100%;
+}
 
 .rp-legend {
   display: flex;
