@@ -1,0 +1,179 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+using API.Constants;
+using API.DTOs.Documents;
+using API.DTOs.Ocr;
+using API.Entities;
+using API.Services.Extraction;
+using API.Services.Extraction.Gemini;
+using API.Tests.Infrastructure;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+
+namespace API.Tests.Integration;
+
+/// <summary><c>GET api/documents/waiting</c>: "מחכה לך" as one item per document, with codes (spec §3, §4.1 area 1).</summary>
+public class WaitingListTests(ApiFactory factory) : IClassFixture<ApiFactory>
+{
+    private static readonly DateTime Base = new(2025, 6, 1, 9, 0, 0, DateTimeKind.Utc);
+
+    private Task<int> AddDocumentAsync(TestUser user, string status, DateTime uploadedAtUtc,
+        ExtractedData? draft = null, string? error = null, string extension = ".png") =>
+        factory.WithDbAsync(async db =>
+        {
+            var document = new UploadedDocument
+            {
+                UserId = user.Id,
+                FilePath = $"uploads/{user.Id}/{Guid.NewGuid():N}{extension}",
+                UploadedAt = uploadedAtUtc,
+                OcrStatus = status,
+                ExtractedJson = draft is null ? null : JsonSerializer.Serialize(draft),
+                ProcessingError = error,
+            };
+            db.UploadedDocuments.Add(document);
+            await db.SaveChangesAsync();
+            return document.Id;
+        });
+
+    private static async Task<List<WaitingItemDto>> WaitingAsync(TestUser user) =>
+        (await user.Client.GetFromJsonAsync<List<WaitingItemDto>>("/api/documents/waiting"))!;
+
+    [Fact]
+    public async Task Each_status_is_one_item_newest_first()
+    {
+        var user = await factory.RegisterUserAsync("waiting");
+        var today = DateOnly.FromDateTime(DateTime.Now);
+        var reading = await AddDocumentAsync(user, OcrStatuses.Pending, Base.AddHours(3), extension: ".pdf");
+        var toReview = await AddDocumentAsync(user, OcrStatuses.PendingValidation, Base.AddHours(2),
+            FakeInvoiceExtractor.NeedsAttentionInvoice(today));
+        var failed = await AddDocumentAsync(user, OcrStatuses.Failed, Base.AddHours(1), error: InvoiceExtractionException.DefaultUserMessage);
+        // Not waiting: never listed.
+        await AddDocumentAsync(user, OcrStatuses.Saved, Base.AddHours(4));
+        await AddDocumentAsync(user, OcrStatuses.Rejected, Base.AddHours(5));
+
+        var items = await WaitingAsync(user);
+
+        Assert.Equal([reading, toReview, failed], items.Select(i => i.Id));
+        Assert.Equal([WaitingStatus.Reading, WaitingStatus.ToReview, WaitingStatus.Failed], items.Select(i => i.Status));
+
+        var read = items[0];
+        Assert.Equal((null, null, 0, "pdf", null), (read.SupplierName, read.EstimatedTotal, read.CheckCount, read.FileType, read.FailureCode));
+        Assert.True(read.DateIsUploadDate);
+
+        var review = items[1];
+        Assert.Equal(("חברת הדגמה לציוד משרדי בע״מ", 1179.88m, today.AddDays(-10), false),
+            (review.SupplierName, review.EstimatedTotal, review.Date, review.DateIsUploadDate));
+        Assert.Equal(2, review.CheckCount);
+        Assert.Equal([CheckCodes.LinesVsSubtotal, CheckCodes.TaxIdCheckDigit], review.Checks.Select(c => c.Code));
+        Assert.Null(review.FailureCode);
+
+        Assert.Equal((FailureCodes.Unreadable, 0), (items[2].FailureCode, items[2].CheckCount));
+    }
+
+    [Fact]
+    public async Task A_draft_with_no_supplier_or_total_has_neither()
+    {
+        var user = await factory.RegisterUserAsync("waiting");
+        // Only a subtotal: no estimate (the same rule as the period summary). No date: the upload date stands in.
+        await AddDocumentAsync(user, OcrStatuses.PendingValidation, Base,
+            new ExtractedData { SupplierName = "  ", Subtotal = 100m, Items = [new() { UnitPrice = 100m }] });
+
+        var item = Assert.Single(await WaitingAsync(user));
+
+        Assert.Equal((null, null), (item.SupplierName, item.EstimatedTotal));
+        Assert.True(item.DateIsUploadDate);
+        Assert.Equal(DateOnly.FromDateTime(Base.ToLocalTime()), item.Date);
+        Assert.Equal([CheckCodes.NoDate], item.Checks.Select(c => c.Code));
+    }
+
+    [Fact]
+    public async Task Pre_vat_plus_vat_estimates_a_draft_with_no_total()
+    {
+        var user = await factory.RegisterUserAsync("waiting");
+        await AddDocumentAsync(user, OcrStatuses.PendingValidation, Base,
+            new ExtractedData { Subtotal = 100m, VatAmount = 18m, InvoiceDate = new DateOnly(2025, 5, 20) });
+
+        var item = Assert.Single(await WaitingAsync(user));
+
+        Assert.Equal((118m, new DateOnly(2025, 5, 20)), (item.EstimatedTotal, item.Date));
+    }
+
+    /// <summary>
+    /// The message the real extractor gives the user for a failure, as the worker stores it. Taken from the extractor,
+    /// not copied, so rewording a message there fails this test instead of quietly turning its code into "unreadable".
+    /// </summary>
+    private static async Task<string> ExtractorMessageAsync(string failure)
+    {
+        var extractor = new GeminiInvoiceExtractor(
+            new HttpClient(new ThrowingHandler()) { BaseAddress = new Uri("https://gemini.test/v1beta/") },
+            Options.Create(new GeminiOptions { ApiKey = "test-key", Model = "test-model" }),
+            NullLogger<GeminiInvoiceExtractor>.Instance);
+        var mimeType = failure == FailureCodes.UnsupportedFile ? "text/plain" : "image/png";
+
+        var ex = await Assert.ThrowsAsync<InvoiceExtractionException>(() => extractor.ExtractAsync([1, 2, 3], mimeType, CancellationToken.None));
+        return ex.UserMessage;
+    }
+
+    /// <summary>The network is down: every request fails as it would after the retries.</summary>
+    private sealed class ThrowingHandler : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
+            throw new HttpRequestException("No network in tests.");
+    }
+
+    [Theory]
+    [InlineData(FailureCodes.UnsupportedFile)]
+    [InlineData(FailureCodes.ServiceUnavailable)]
+    public async Task A_failure_the_extractor_reports_keeps_its_code(string code)
+    {
+        var user = await factory.RegisterUserAsync("waiting");
+        await AddDocumentAsync(user, OcrStatuses.Failed, Base, error: await ExtractorMessageAsync(code));
+
+        var item = Assert.Single(await WaitingAsync(user));
+
+        Assert.Equal((WaitingStatus.Failed, code), (item.Status, item.FailureCode));
+    }
+
+    [Theory]
+    [InlineData("Gemini returned HTTP 500.")] // raw text from older rows
+    [InlineData(InvoiceExtractionException.DefaultUserMessage)]
+    [InlineData(null)]
+    public async Task Any_other_failure_is_unreadable(string? error)
+    {
+        var user = await factory.RegisterUserAsync("waiting");
+        await AddDocumentAsync(user, OcrStatuses.Failed, Base, error: error);
+
+        var item = Assert.Single(await WaitingAsync(user));
+
+        Assert.Equal((WaitingStatus.Failed, FailureCodes.Unreadable), (item.Status, item.FailureCode));
+    }
+
+    [Fact]
+    public async Task An_uploaded_document_shows_up_for_review_and_the_json_has_codes()
+    {
+        var user = await factory.RegisterUserAsync("waiting");
+        var documentId = await user.UploadAsync();
+        await user.WaitForDraftAsync(documentId);
+
+        var json = await user.Client.GetStringAsync("/api/documents/waiting");
+
+        var item = Assert.Single(JsonSerializer.Deserialize<List<WaitingItemDto>>(json, JsonSerializerOptions.Web)!);
+        Assert.Equal((documentId, WaitingStatus.ToReview), (item.Id, item.Status));
+        Assert.NotNull(item.SupplierName);
+        Assert.Contains("\"status\":\"ToReview\"", json);
+    }
+
+    [Fact]
+    public async Task Another_users_documents_never_appear()
+    {
+        var other = await factory.RegisterUserAsync("intruder");
+        await AddDocumentAsync(other, OcrStatuses.Pending, Base);
+        await AddDocumentAsync(other, OcrStatuses.PendingValidation, Base, FakeInvoiceExtractor.CleanInvoice(new DateOnly(2025, 6, 1)));
+        await AddDocumentAsync(other, OcrStatuses.Failed, Base);
+
+        var user = await factory.RegisterUserAsync("owner");
+        var own = await AddDocumentAsync(user, OcrStatuses.Pending, Base);
+
+        Assert.Equal([own], (await WaitingAsync(user)).Select(i => i.Id));
+    }
+}

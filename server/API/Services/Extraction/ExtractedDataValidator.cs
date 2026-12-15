@@ -4,8 +4,8 @@ using API.DTOs.Ocr;
 namespace API.Services.Extraction;
 
 /// <summary>
-/// Post-extraction sanity checks. Pure and side-effect free: it never blocks saving,
-/// it only returns warnings (Hebrew, user-facing) for the review screen.
+/// Post-extraction sanity checks. Never blocks saving: it only reports findings for the review screen,
+/// as <see cref="ExtractionCheck"/> codes (Q-10) and, until R5.1 moves the wording to the client, as Hebrew text.
 /// </summary>
 public static class ExtractedDataValidator
 {
@@ -15,23 +15,34 @@ public static class ExtractedDataValidator
     /// <summary>Invoices older than this are flagged as a likely misread year.</summary>
     public const int MaxAgeYears = 7;
 
+    /// <summary>
+    /// Checks the draft, stores the findings in <see cref="ExtractedData.Checks"/> and returns them as Hebrew
+    /// warnings for today's review screen.
+    /// </summary>
     public static List<string> Validate(ExtractedData data, DateOnly today)
     {
-        var warnings = new List<string>();
-
-        CheckLines(data, warnings);
-        CheckTotals(data, warnings);
-        CheckTaxId(data.SupplierTaxId, warnings);
-        CheckDate(data.InvoiceDate, today, warnings);
-
-        return warnings;
+        data.Checks = Check(data, today);
+        return data.Checks.Select(Message).ToList();
     }
 
-    private static void CheckLines(ExtractedData data, List<string> warnings)
+    /// <summary>The findings for a draft, as codes. Pure.</summary>
+    public static List<ExtractionCheck> Check(ExtractedData data, DateOnly today)
+    {
+        var checks = new List<ExtractionCheck>();
+
+        CheckLines(data, checks);
+        CheckTotals(data, checks);
+        CheckTaxId(data.SupplierTaxId, checks);
+        CheckDate(data.InvoiceDate, today, checks);
+
+        return checks;
+    }
+
+    private static void CheckLines(ExtractedData data, List<ExtractionCheck> checks)
     {
         if (data.Items.Count == 0)
         {
-            warnings.Add("לא זוהו פריטים בחשבונית.");
+            checks.Add(new ExtractionCheck { Code = CheckCodes.NoLines });
             return;
         }
 
@@ -40,8 +51,10 @@ public static class ExtractedDataValidator
             var item = data.Items[i];
             if (item.LineTotal is { } printed && !AreClose(item.UnitPrice * item.Quantity, printed, AmountTolerance))
             {
-                warnings.Add($"שורה {i + 1}: מחיר ליחידה × כמות ({Money(item.UnitPrice * item.Quantity)}) " +
-                             $"אינו תואם לסכום השורה ({Money(printed)}).");
+                checks.Add(new ExtractionCheck
+                {
+                    Code = CheckCodes.LineMismatch, Line = i + 1, Computed = item.UnitPrice * item.Quantity, Printed = printed,
+                });
             }
         }
 
@@ -54,48 +67,67 @@ public static class ExtractedDataValidator
             // Some invoices list VAT-inclusive line prices; a match with the grand total is fine too.
             var matchesTotal = data.Total is { } total && AreClose(lineSum, total, tolerance);
             if (!AreClose(lineSum, subtotal, tolerance) && !matchesTotal)
-                warnings.Add($"סכום השורות ({Money(lineSum)}) אינו תואם לסכום לפני מע״מ ({Money(subtotal)}).");
+                checks.Add(new ExtractionCheck { Code = CheckCodes.LinesVsSubtotal, Computed = lineSum, Printed = subtotal });
         }
         else if (data.Total is { } total)
         {
             var matchesPreVat = data.VatAmount is { } vat && AreClose(lineSum, total - vat, tolerance);
             if (!AreClose(lineSum, total, tolerance) && !matchesPreVat)
-                warnings.Add($"סכום השורות ({Money(lineSum)}) אינו תואם לסך החשבונית ({Money(total)}).");
+                checks.Add(new ExtractionCheck { Code = CheckCodes.LinesVsTotal, Computed = lineSum, Printed = total });
         }
     }
 
-    private static void CheckTotals(ExtractedData data, List<string> warnings)
+    private static void CheckTotals(ExtractedData data, List<ExtractionCheck> checks)
     {
         if (data.Subtotal is { } subtotal && data.VatAmount is { } vat && data.Total is { } total &&
             !AreClose(subtotal + vat, total, AmountTolerance))
         {
-            warnings.Add($"סכום לפני מע״מ ({Money(subtotal)}) + מע״מ ({Money(vat)}) " +
-                         $"אינו שווה לסך החשבונית ({Money(total)}).");
+            checks.Add(new ExtractionCheck { Code = CheckCodes.TotalsMismatch, Subtotal = subtotal, VatAmount = vat, Total = total });
         }
     }
 
-    private static void CheckTaxId(string? taxId, List<string> warnings)
+    private static void CheckTaxId(string? taxId, List<ExtractionCheck> checks)
     {
         if (string.IsNullOrWhiteSpace(taxId))
             return;
 
         if (!IsValidIsraeliTaxId(taxId))
-            warnings.Add($"מספר ח.פ / ע.מ של הספק ({taxId}) אינו תקין (ספרת ביקורת שגויה).");
+            checks.Add(new ExtractionCheck { Code = CheckCodes.TaxIdCheckDigit, TaxId = taxId });
     }
 
-    private static void CheckDate(DateOnly? date, DateOnly today, List<string> warnings)
+    private static void CheckDate(DateOnly? date, DateOnly today, List<ExtractionCheck> checks)
     {
         if (date is not { } d)
         {
-            warnings.Add("לא זוהה תאריך חשבונית.");
+            checks.Add(new ExtractionCheck { Code = CheckCodes.NoDate });
             return;
         }
 
         if (d > today)
-            warnings.Add($"תאריך החשבונית ({d:dd/MM/yyyy}) הוא בעתיד.");
+            checks.Add(new ExtractionCheck { Code = CheckCodes.FutureDate, Date = d });
         else if (d < today.AddYears(-MaxAgeYears))
-            warnings.Add($"תאריך החשבונית ({d:dd/MM/yyyy}) ישן מ-{MaxAgeYears} שנים. ייתכן שהשנה זוהתה בטעות.");
+            checks.Add(new ExtractionCheck { Code = CheckCodes.OldDate, Date = d, Years = MaxAgeYears });
     }
+
+    /// <summary>
+    /// Today's Hebrew text for a finding. Kept word for word: the current review screen groups warnings by it.
+    /// R5.1 moves the wording to the client.
+    /// </summary>
+    private static string Message(ExtractionCheck c) => c.Code switch
+    {
+        CheckCodes.NoLines => "לא זוהו פריטים בחשבונית.",
+        CheckCodes.LineMismatch =>
+            $"שורה {c.Line}: מחיר ליחידה × כמות ({Money(c.Computed)}) אינו תואם לסכום השורה ({Money(c.Printed)}).",
+        CheckCodes.LinesVsSubtotal => $"סכום השורות ({Money(c.Computed)}) אינו תואם לסכום לפני מע״מ ({Money(c.Printed)}).",
+        CheckCodes.LinesVsTotal => $"סכום השורות ({Money(c.Computed)}) אינו תואם לסך החשבונית ({Money(c.Printed)}).",
+        CheckCodes.TotalsMismatch =>
+            $"סכום לפני מע״מ ({Money(c.Subtotal)}) + מע״מ ({Money(c.VatAmount)}) אינו שווה לסך החשבונית ({Money(c.Total)}).",
+        CheckCodes.TaxIdCheckDigit => $"מספר ח.פ / ע.מ של הספק ({c.TaxId}) אינו תקין (ספרת ביקורת שגויה).",
+        CheckCodes.NoDate => "לא זוהה תאריך חשבונית.",
+        CheckCodes.FutureDate => $"תאריך החשבונית ({c.Date:dd/MM/yyyy}) הוא בעתיד.",
+        CheckCodes.OldDate => $"תאריך החשבונית ({c.Date:dd/MM/yyyy}) ישן מ-{c.Years} שנים. ייתכן שהשנה זוהתה בטעות.",
+        _ => throw new ArgumentOutOfRangeException(nameof(c), c.Code, "Unknown check code."),
+    };
 
     /// <summary>
     /// Israeli ID / company (ח.פ) / licensed dealer (ע.מ) number check: up to 9 digits, left-padded
@@ -124,5 +156,5 @@ public static class ExtractedDataValidator
 
     private static bool AreClose(decimal a, decimal b, decimal tolerance) => Math.Abs(a - b) <= tolerance;
 
-    private static string Money(decimal value) => value.ToString("N2", CultureInfo.InvariantCulture);
+    private static string Money(decimal? value) => (value ?? 0m).ToString("N2", CultureInfo.InvariantCulture);
 }
