@@ -47,7 +47,7 @@
 @media (max-width: 1024px) {
   .wf-topbar {
     padding-block: 12px;
-    padding-inline: 60px 16px;
+    padding-inline: var(--wf-space-page-compact);
   }
 }
 

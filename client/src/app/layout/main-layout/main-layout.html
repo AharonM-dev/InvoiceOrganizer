@@ -1,7 +1,17 @@
 <div class="wf-shell">
-  <app-sidebar></app-sidebar>
+  <app-shell-header />
+  <!-- Before the page in the DOM, so it follows the tabs in the focus order (B3 §1.1). -->
+  <app-capture-fab />
 
-  <main class="wf-shell-main">
-    <router-outlet></router-outlet>
+  <main class="wf-shell-main" [class.has-fab]="state.fabOnScreen()">
+    @if (state.back(); as back) {
+      <a class="wf-shell-back" [routerLink]="back.route">
+        <i class="pi pi-arrow-right" aria-hidden="true"></i>
+        <span>{{ back.label }}</span>
+      </a>
+    }
+    <router-outlet />
   </main>
+
+  <app-toast-host />
 </div>

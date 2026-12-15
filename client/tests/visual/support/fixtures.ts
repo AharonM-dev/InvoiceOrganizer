@@ -63,11 +63,13 @@ export function appUrls(meta: FixtureMeta) {
     monthInvoices: `/api/invoices?fromDate=${monthStart}&toDate=${monthEnd}`,
     monthCategorySummary: `/api/invoices/summary/by-category?year=${y}&month=${m}`,
     trend: `/api/invoices/summary/by-month?from=${trendFrom}&to=${today}`,
-    // Reports (all time) and the invoices list
+    // The invoices list (and all-time Reports, which redirects to /home since R3)
     invoices: '/api/invoices',
     categorySummary: '/api/invoices/summary/by-category',
     // Upload: the "awaiting review / failed" panel
     pendingDocuments: '/api/documents?status=PendingValidation,Failed',
+    // The shell: the waiting count beside בית, read on every signed-in page
+    waiting: '/api/documents/waiting',
     // Invoice form: editing the saved invoice that has a file
     invoiceDetail: `/api/invoices/${meta.invoiceWithFile}`,
     // Review

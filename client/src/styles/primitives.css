@@ -344,3 +344,101 @@
 .wf-segmented-inset {
   background: var(--wf-surface-2);
 }
+
+/* Visually hidden, still read by screen readers (R3.1). */
+.sr-only {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Items of an app-menu (shared/ui/menu): a button or a link, 44px tall (B3: touch targets). The
+   item draws the focus ring inside its own box, so the menu's rounded panel doesn't clip it. */
+.wf-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--wf-radius-sm);
+  background: transparent;
+  color: var(--wf-text);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--wf-duration-fast) var(--wf-ease);
+}
+
+.wf-menu-item:hover,
+.wf-menu-item:focus-visible {
+  background: var(--wf-surface-2);
+}
+
+.wf-menu-item:focus-visible {
+  outline-offset: -2px;
+}
+
+.wf-menu-item > .pi {
+  color: var(--wf-text-muted);
+}
+
+/* Content above a menu's items, or a sheet's (e.g. the user's name and email). */
+.wf-menu-header {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-inline-size: 0;
+  padding: 10px 12px 12px;
+  margin-block-end: 6px;
+  border-block-end: 1px solid var(--wf-border);
+}
+
+/* Rows of an app-bottom-sheet: 56px tall (B3 §1, a list row on a phone). */
+.wf-sheet-action {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  inline-size: 100%;
+  min-block-size: 56px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--wf-radius-sm);
+  background: transparent;
+  color: var(--wf-text);
+  font: inherit;
+  font-size: var(--wf-font-size-body);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.wf-sheet-action:hover {
+  background: var(--wf-surface-2);
+}
+
+.wf-sheet-action > .pi {
+  color: var(--wf-text-muted);
+  font-size: var(--wf-font-size-xl);
+}
+
+/* The sheet's main choice (e.g. צלם חשבונית): the ink button. */
+.wf-sheet-action-primary,
+.wf-sheet-action-primary:hover {
+  justify-content: center;
+  background: var(--wf-accent);
+  color: var(--wf-accent-on);
+  font-weight: var(--wf-weight-semibold);
+}
+
+.wf-sheet-action-primary > .pi {
+  color: inherit;
+}

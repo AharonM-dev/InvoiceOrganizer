@@ -1,0 +1,41 @@
+/* The phone's floating capture button (B3 §1.1): 56×56, 16px from the bottom inline-end corner
+   (the left in RTL), above the safe area. Pinned to the visible viewport, never placed by 100vh. */
+.cap-fab {
+  position: fixed;
+  inset-block-end: calc(16px + env(safe-area-inset-bottom));
+  inset-inline-end: calc(16px + env(safe-area-inset-left));
+  z-index: var(--wf-z-fab);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--wf-fab-size);
+  block-size: var(--wf-fab-size);
+  padding: 0;
+  border: 0;
+  border-radius: var(--wf-radius-fab);
+  background: var(--wf-accent);
+  color: var(--wf-accent-on);
+  box-shadow: var(--wf-shadow-fab);
+  cursor: pointer;
+  transition: opacity var(--wf-duration-medium) var(--wf-ease-out);
+}
+
+.cap-fab > .pi {
+  font-size: var(--wf-font-size-xl);
+}
+
+.cap-fab:hover {
+  background: var(--wf-accent-hover);
+}
+
+/* Covered by a sheet or the keyboard: out of sight and out of the way, still in the page. */
+.cap-fab.is-covered {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (max-width: 767.98px) {
+  .cap-fab {
+    display: inline-flex;
+  }
+}

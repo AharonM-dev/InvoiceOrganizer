@@ -1,0 +1,78 @@
+<header class="shell-bar" [class.on-invoice]="state.back()">
+  @if (state.back(); as back) {
+    <a class="shell-back" [routerLink]="back.route" [attr.aria-label]="back.label">
+      <i class="pi pi-arrow-right" aria-hidden="true"></i>
+    </a>
+  }
+  <a class="shell-brand" routerLink="/home">
+    <app-brand />
+  </a>
+
+  <nav class="shell-tabs" [attr.aria-label]="copy.mainNav">
+    <a class="shell-tab" routerLink="/home" [attr.aria-current]="current('home')">
+      <span>{{ copy.home }}</span>
+      @if (state.waiting(); as count) {
+        <span class="shell-tab-count">{{ copy.waiting(count) }}</span>
+      }
+    </a>
+    <a class="shell-tab" routerLink="/invoices" [attr.aria-current]="current('invoices')">
+      <span>{{ copy.invoices }}</span>
+    </a>
+  </nav>
+
+  <app-capture-button class="shell-capture" />
+
+  <div class="shell-account">
+    <button
+      #avatar
+      type="button"
+      class="shell-avatar"
+      [attr.aria-label]="copy.accountMenu"
+      [attr.aria-haspopup]="device.phone() ? 'dialog' : 'menu'"
+      [attr.aria-expanded]="device.phone() ? state.avatarSheetOpen() : menu.isOpen()"
+      [attr.aria-controls]="device.phone() ? null : menu.id"
+      (click)="onAvatar(avatar)"
+      (keydown)="onAvatarKeydown($event, avatar)"
+    >
+      <span aria-hidden="true">{{ initial(user()?.username) }}</span>
+    </button>
+
+    <app-menu #menu [label]="copy.accountMenu">
+      @if (user(); as u) {
+        <div appMenuHeader class="shell-who">
+          <span class="shell-who-name">{{ u.username }}</span>
+          <span class="shell-who-email" dir="ltr">{{ u.email }}</span>
+        </div>
+      }
+      <a appMenuItem routerLink="/settings">
+        <i class="pi pi-cog" aria-hidden="true"></i>
+        <span>{{ copy.settings }}</span>
+      </a>
+      <button appMenuItem type="button" (click)="logout()">
+        <i class="pi pi-sign-out" aria-hidden="true"></i>
+        <span>{{ copy.logout }}</span>
+      </button>
+    </app-menu>
+  </div>
+</header>
+
+<app-bottom-sheet
+  [open]="state.avatarSheetOpen()"
+  [label]="copy.accountMenu"
+  (closeRequest)="closeSheet()"
+>
+  @if (user(); as u) {
+    <div class="wf-menu-header shell-who">
+      <span class="shell-who-name">{{ u.username }}</span>
+      <span class="shell-who-email" dir="ltr">{{ u.email }}</span>
+    </div>
+  }
+  <a class="wf-sheet-action" routerLink="/settings">
+    <i class="pi pi-cog" aria-hidden="true"></i>
+    <span>{{ copy.settings }}</span>
+  </a>
+  <button type="button" class="wf-sheet-action" (click)="logout()">
+    <i class="pi pi-sign-out" aria-hidden="true"></i>
+    <span>{{ copy.logout }}</span>
+  </button>
+</app-bottom-sheet>

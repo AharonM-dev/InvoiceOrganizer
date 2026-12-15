@@ -28,5 +28,6 @@ export async function loginAsSeedUser(page: Page): Promise<void> {
   await page.getByTestId('login-email').fill(user.Email);
   await page.getByTestId('login-password').fill(user.Password);
   await page.getByTestId('login-submit').click();
-  await expect(page).toHaveURL(/dashboard/);
+  // Login still navigates to /dashboard, which redirects to /home (D-23).
+  await expect(page).toHaveURL(/\/home$/);
 }

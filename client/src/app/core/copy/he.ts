@@ -33,24 +33,59 @@ export const COPY = {
     password: 'סיסמה',
   },
 
-  /** Navigation labels, shared by the sidebar and anything that names a section. */
-  nav: {
-    dashboard: 'דשבורד',
+  /** The signed-in shell: top bar, tabs, avatar menu and the way back from an invoice (spec §3). */
+  shell: {
+    /** Accessible name of the two tabs' navigation landmark. */
+    mainNav: 'ניווט ראשי',
+    home: 'בית',
     invoices: 'חשבוניות',
-    upload: 'העלאת חשבונית',
-    reports: 'דוחות',
+    /** Beside בית: what waits, as text and not a bare number (Q-05). Hidden at 0. */
+    waiting: (count: number) => (count === 1 ? '1 מחכה' : `${count} מחכות`),
+    /** Accessible name of the avatar button. */
+    accountMenu: 'תפריט החשבון',
     settings: 'הגדרות',
+    logout: 'יציאה',
+    /** From an invoice under review (spec §3: "→ חזרה לבית"). */
+    backToHome: 'חזרה לבית',
+    /** From a saved invoice or manual entry (spec §3: "→ חזרה לחשבוניות"). */
+    backToInvoices: 'חזרה לחשבוניות',
+  },
+
+  /** The global capture action (spec §4.4, §7). */
+  capture: {
+    /** The button in the top bar (tablet and desktop). */
+    upload: 'העלה חשבוניות',
+    /** The phone's floating button, an icon with this name. */
+    fab: 'הוסף חשבונית',
+    /** The arrow beside the desktop button, which opens the other ways in. */
+    more: 'עוד דרכים להוסיף חשבונית',
+    /** Accessible name of the capture menu and sheet. */
+    menu: 'הוספת חשבונית',
+    photo: 'צלם חשבונית',
+    pickFiles: 'בחר קבצים',
+    manual: 'הזן ידנית, בלי קובץ',
+    /** Toast after each upload; its action opens the invoice for review. */
+    uploaded: 'הועלתה',
+    open: 'פתח',
+    /** A file the client rejects before uploading (the same rule as file-upload). */
+    typeNotAllowed: (ext: string) =>
+      `סוג הקובץ "${ext}" אינו נתמך. נא להעלות PDF, JPG, PNG או TIFF.`,
+    tooLarge: (name: string, maxMb: number) =>
+      `הקובץ "${name}" גדול מדי. גודל מקסימלי: ${maxMb}MB.`,
+    /** Upload errors from the server, as the upload page words them today. */
+    errors: {
+      sessionExpired: 'פג תוקף ההתחברות. התחבר מחדש ונסה שנית.',
+      tooLarge: 'הקובץ גדול מדי. הגודל המרבי הוא 10MB.',
+      typeNotAllowed: 'סוג הקובץ אינו נתמך.',
+      empty: 'הקובץ ריק.',
+      invalid: 'הקובץ אינו תקין. בדוק אותו ונסה שנית.',
+      failed: 'שגיאה בהעלאת הקובץ. אנא נסה שנית.',
+      /** The upload page's wording when extraction fails. */
+      readFailed: 'לא ניתן היה לעבד את המסמך.',
+    },
   },
 
   layout: {
-    sidebar: {
-      openMenu: 'פתח תפריט',
-      closeMenu: 'סגור תפריט',
-      expandMenu: 'הרחב תפריט',
-      collapseMenu: 'כווץ תפריט',
-      menuSection: 'תפריט',
-      logout: 'יציאה',
-    },
     /** The one-column shell of the login and register forms. */
     authLayout: {
       /** Accessible name of the brand link at the top, which goes back to the landing page. */

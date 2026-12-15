@@ -1,4 +1,4 @@
-/* Document-level base: html/body, box sizing, scrollbars and the body scroll lock. */
+/* Document-level base: html/body, box sizing and scrollbars. */
 
 html,
 body {
@@ -81,9 +81,4 @@ textarea {
 }
 *::-webkit-scrollbar-thumb:hover {
   background: var(--wf-surface-2);
-}
-
-/* Body scroll-lock helper used by the existing sidebar */
-body.sidebar-lock {
-  overflow: hidden;
 }

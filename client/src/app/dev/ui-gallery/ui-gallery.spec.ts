@@ -51,6 +51,9 @@ describe('UiGallery (/dev/ui)', () => {
         'app-chart',
         'wf-dialog',
         'app-confirm-dialog',
+        'app-menu',
+        'app-bottom-sheet',
+        'app-toast-host',
         'p-select',
         'p-datepicker',
         'p-toast',
@@ -64,6 +67,7 @@ describe('UiGallery (/dev/ui)', () => {
         'wf-tag',
         'wf-surface',
         'wf-segmented',
+        'sr-only',
       ]) {
         expect(el.querySelector(`.${cls}`))
           .withContext(cls)

@@ -1,0 +1,115 @@
+/* Global toasts (B5 #19): the bottom corner on the inline-end side (the left in RTL). */
+.wf-toasts {
+  position: fixed;
+  inset-block-end: calc(24px + env(safe-area-inset-bottom));
+  inset-inline-end: 24px;
+  z-index: var(--wf-z-toast);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  inline-size: min(380px, calc(100vw - 48px));
+  pointer-events: none;
+}
+
+.wf-toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 52px;
+  padding-block: 4px;
+  padding-inline: 16px 4px;
+  background: var(--wf-text);
+  color: var(--wf-accent-on);
+  border-radius: var(--wf-radius-lg);
+  box-shadow: var(--wf-shadow-overlay);
+  pointer-events: auto;
+  animation: wf-toast-in var(--wf-duration-medium) var(--wf-ease-out);
+}
+
+.wf-toast-icon {
+  flex-shrink: 0;
+  font-size: var(--wf-font-size-body);
+}
+
+.wf-toast-error .wf-toast-icon {
+  color: var(--wf-danger-dim);
+}
+
+.wf-toast-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.wf-toast-message {
+  font-weight: var(--wf-weight-medium);
+}
+
+.wf-toast-detail {
+  overflow: hidden;
+  font-size: var(--wf-font-size-md);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.8;
+}
+
+/* "פתח": a text button on the ink toast, 44px tall for touch. */
+.wf-toast-action {
+  flex-shrink: 0;
+  min-block-size: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--wf-radius-sm);
+  background: transparent;
+  color: var(--wf-accent-on);
+  font: inherit;
+  font-weight: var(--wf-weight-semibold);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.wf-toast-close {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--wf-radius-pill);
+  background: transparent;
+  color: var(--wf-accent-on);
+  cursor: pointer;
+  opacity: 0.8;
+}
+
+.wf-toast-action:hover,
+.wf-toast-close:hover {
+  background: var(--wf-accent-hover);
+}
+
+/* The focus ring is ink; on the ink toast it would not show. */
+.wf-toast-action:focus-visible,
+.wf-toast-close:focus-visible {
+  outline-color: var(--wf-accent-on);
+  outline-offset: -2px;
+}
+
+/* Phone: the bottom edge, beside the floating capture button (16 + 56 + 12), not over it. */
+@media (max-width: 767.98px) {
+  .wf-toasts {
+    inset-block-end: calc(16px + env(safe-area-inset-bottom));
+    inset-inline: 16px 84px;
+    inline-size: auto;
+  }
+}
+
+@keyframes wf-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}

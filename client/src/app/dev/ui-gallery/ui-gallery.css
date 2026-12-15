@@ -101,3 +101,9 @@ p-datepicker {
 .gal-scroll {
   overflow-x: auto;
 }
+
+/* app-menu sits under its trigger: the pair needs a positioned parent. */
+.gal-menu-anchor {
+  position: relative;
+  display: inline-block;
+}

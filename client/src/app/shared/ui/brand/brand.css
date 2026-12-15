@@ -1,6 +1,6 @@
 /* Soft logo (REDESIGN_SPEC §6): a line mark of two stacked invoices with a check in a circle,
    2px ink stroke, then the name at 16/600. The mark is 36px, 32px on a phone; below 340px only
-   the mark shows. All three sizes share these values; sm (the sidebar) shows the mark only on desktop. */
+   the mark shows. All three sizes share these values. */
 
 :host {
   display: flex;
@@ -44,7 +44,7 @@
   white-space: nowrap;
 }
 
-/* sm: the sidebar row. */
+/* sm: a compact row. */
 :host([data-size='sm']) {
   gap: 8px;
   min-width: 0;
@@ -57,22 +57,9 @@
   }
 }
 
-/* Mark only: below 340px, and in the desktop sidebar (152px beside the collapse button, while
-   the mark and the name need about 185; the drawer below 1025px has room). The name stays for
-   screen readers. */
+/* Mark only below 340px. The name stays for screen readers. */
 @media (max-width: 339.98px) {
   .brand-name {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
-@media (min-width: 1024.02px) {
-  :host([data-size='sm']) .brand-name {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;

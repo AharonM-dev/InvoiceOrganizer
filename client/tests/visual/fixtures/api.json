@@ -478,6 +478,34 @@
       "errorMessage": null
     }
   ],
+  "GET /api/documents/waiting": [
+    {
+      "id": 3,
+      "status": "to-review",
+      "supplierName": "חברת הדגמה לציוד משרדי בע״מ",
+      "estimatedTotal": 1179.88,
+      "date": "2026-11-28",
+      "dateIsUploadDate": false,
+      "uploadedAt": "2026-12-08T14:20:02.3158336Z",
+      "fileType": "png",
+      "checkCount": 2,
+      "checks": [],
+      "failureCode": null
+    },
+    {
+      "id": 2,
+      "status": "to-review",
+      "supplierName": "ספק לדוגמה בע״מ",
+      "estimatedTotal": 837.8,
+      "date": "2026-12-05",
+      "dateIsUploadDate": false,
+      "uploadedAt": "2026-12-08T14:20:02.2337215Z",
+      "fileType": "png",
+      "checkCount": 0,
+      "checks": [],
+      "failureCode": null
+    }
+  ],
   "GET /api/ocr/draft/2": {
     "uploadedDocumentId": 2,
     "supplierId": 1,

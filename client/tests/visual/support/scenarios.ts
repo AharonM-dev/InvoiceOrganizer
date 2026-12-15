@@ -1,11 +1,12 @@
 import { Page, expect } from '@playwright/test';
 import { appUrls, loadFixtures } from './fixtures';
-import { MockResponse } from './mock-api';
+import { MockResponse, sendOcrFinished } from './mock-api';
 
-export type ViewportName = 'desktop' | 'mobile';
+export type ViewportName = 'desktop' | 'tablet' | 'mobile';
 
 export const VIEWPORTS: Record<ViewportName, { width: number; height: number }> = {
   desktop: { width: 1440, height: 900 },
+  tablet: { width: 768, height: 1024 },
   mobile: { width: 390, height: 844 },
 };
 
@@ -16,10 +17,10 @@ export interface Combo {
 }
 
 /**
- * Desktop and mobile. The app is light only (G3-05), so there is no theme axis. The 1024px tablet
- * width was dropped too (the sidebar is a drawer there, as on mobile).
+ * Desktop, tablet and mobile: the three layouts of the shell (spec §3; R3.0). The app is light only
+ * (G3-05), so there is no theme axis.
  */
-export const COMBOS: Combo[] = (['desktop', 'mobile'] as const).map((viewport) => ({
+export const COMBOS: Combo[] = (['desktop', 'tablet', 'mobile'] as const).map((viewport) => ({
   name: viewport,
   viewport,
 }));
@@ -71,11 +72,11 @@ const openDialog = (name: string | RegExp) => async (page: Page) => {
   await dialog(page);
 };
 
-const narrow = (combo: Combo) => combo.viewport !== 'desktop';
+const phone = (combo: Combo) => combo.viewport === 'mobile';
+const notPhone = (combo: Combo) => combo.viewport !== 'mobile';
 
 const dashboardReady = text('הוצאות החודש');
 const invoicesReady = text(/מציג \d+ מתוך \d+ חשבוניות/);
-const reportsReady = text('5 ספקים מובילים');
 const uploadReady = (page: Page) => expect(page.locator('#up-pending-title')).toBeVisible();
 const reviewReady = (page: Page) => expect(page.locator('app-document-viewer img')).toBeVisible();
 // The danger zone is the profile tab's last card, static like the rest of the tab.
@@ -152,11 +153,11 @@ export const SCENARIOS: Scenario[] = [
     },
   },
 
-  // ---- Dashboard ----
-  { name: 'dashboard', path: '/dashboard', ready: dashboardReady },
+  // ---- Home: today's dashboard at /home until R4.1 (D-23) ----
+  { name: 'dashboard', path: '/home', ready: dashboardReady },
   {
     name: 'dashboard-empty',
-    path: '/dashboard',
+    path: '/home',
     overrides: {
       [`GET ${url.hasInvoices}`]: { body: false },
       [`GET ${url.monthInvoices}`]: { body: [] },
@@ -167,32 +168,90 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     name: 'dashboard-error',
-    path: '/dashboard',
+    path: '/home',
     overrides: { [`GET ${url.monthInvoices}`]: serverError },
     ready: text('נסה שוב'),
   },
+
+  // ---- The shell (R3): top bar, tabs, avatar, capture, toast ----
   {
-    name: 'dashboard-sidebar-open',
-    path: '/dashboard',
-    ready: dashboardReady,
-    open: async (page) => {
-      await page.getByRole('button', { name: 'פתח תפריט' }).click();
-      await expect(page.locator('.wf-side-overlay.show')).toBeVisible();
+    // The waiting count is text beside בית (Q-05). Every page shows the fixtures' 2; this is 12,
+    // on a page where בית is not the current tab.
+    name: 'shell-waiting-12',
+    path: '/invoices',
+    overrides: {
+      [`GET ${url.waiting}`]: {
+        body: Array.from({ length: 12 }, (_, i) => ({ id: 100 + i, status: 'to-review' })),
+      },
     },
-    only: narrow,
+    ready: async (page) => {
+      await invoicesReady(page);
+      await text('12 מחכות')(page);
+    },
   },
   {
-    name: 'dashboard-sidebar-collapsed',
-    path: '/dashboard',
-    ready: async (page) => {
-      await dashboardReady(page);
-      await page.getByRole('button', { name: 'כווץ תפריט' }).click();
-      await expect(page.getByRole('button', { name: 'הרחב תפריט' })).toBeVisible();
-      // The rail's width transition resizes the charts. Wait for its end, so settle() does not
-      // see a busy machine's mid-transition canvas as stable.
-      await expect(page.locator('.wf-side')).toHaveCSS('width', '64px');
+    name: 'shell-avatar-menu',
+    path: '/home',
+    ready: dashboardReady,
+    open: async (page) => {
+      await page.getByRole('button', { name: 'תפריט החשבון' }).click();
+      await expect(page.getByRole('menuitem', { name: 'הגדרות' })).toBeFocused();
     },
-    only: (combo) => combo.viewport === 'desktop',
+    only: notPhone,
+  },
+  {
+    name: 'shell-avatar-sheet',
+    path: '/home',
+    ready: dashboardReady,
+    open: async (page) => {
+      await page.getByRole('button', { name: 'תפריט החשבון' }).click();
+      await expect(page.getByRole('dialog', { name: 'תפריט החשבון' })).toBeVisible();
+    },
+    only: phone,
+  },
+  {
+    // Desktop: the arrow beside "העלה חשבוניות"; tablet: the button itself opens the menu.
+    name: 'shell-capture-menu',
+    path: '/home',
+    ready: dashboardReady,
+    open: async (page) => {
+      const arrow = page.getByRole('button', { name: 'עוד דרכים להוסיף חשבונית' });
+      if (await arrow.isVisible()) await arrow.click();
+      else await page.getByRole('button', { name: 'העלה חשבוניות' }).click();
+      await expect(page.getByRole('menuitem', { name: 'בחר קבצים' })).toBeFocused();
+    },
+    only: notPhone,
+  },
+  {
+    name: 'shell-capture-sheet',
+    path: '/home',
+    ready: dashboardReady,
+    open: async (page) => {
+      await page.getByRole('button', { name: 'הוסף חשבונית' }).click();
+      await expect(page.getByRole('dialog', { name: 'הוספת חשבונית' })).toBeVisible();
+    },
+    only: phone,
+  },
+  {
+    // A picked file uploads at once; once the hub says it's read, its toast carries one action.
+    // The pointer rests on the toast, which holds it open for the shot.
+    name: 'shell-upload-toast',
+    path: '/home',
+    overrides: { 'POST /api/upload': { body: { uploadedDocumentId: meta.reviewDocuments.clean } } },
+    ready: dashboardReady,
+    open: async (page) => {
+      const uploaded = page.waitForResponse((res) => res.url().endsWith('/api/upload'));
+      await page.locator('app-capture-button input[type=file][multiple]').setInputFiles({
+        name: 'invoice-example.pdf',
+        mimeType: 'application/pdf',
+        buffer: Buffer.from('%PDF-1.4'),
+      });
+      await uploaded;
+      sendOcrFinished(page, meta.reviewDocuments.clean);
+      const toast = page.locator('.wf-toast');
+      await expect(toast.getByRole('button', { name: 'פתח' })).toBeVisible();
+      await toast.locator('.wf-toast-message').hover();
+    },
   },
 
   // ---- Upload ----
@@ -309,37 +368,6 @@ export const SCENARIOS: Scenario[] = [
     ready: async (page) => {
       await expect(page.locator('app-document-viewer img')).toBeVisible();
       await expect(page.locator('#if-number')).not.toHaveValue('');
-    },
-  },
-
-  // ---- Reports ----
-  { name: 'reports', path: '/reports', ready: reportsReady },
-  {
-    name: 'reports-empty',
-    path: '/reports',
-    overrides: {
-      [`GET ${url.hasInvoices}`]: { body: false },
-      [`GET ${url.invoices}`]: { body: [] },
-      [`GET ${url.categorySummary}`]: { body: [] },
-      [`GET ${url.trend}`]: { body: [] },
-    },
-    ready: heading('אין נתונים להצגה'),
-  },
-  {
-    name: 'reports-error',
-    path: '/reports',
-    overrides: { [`GET ${url.invoices}`]: serverError },
-    ready: heading('טעינת הדוחות נכשלה'),
-  },
-  {
-    name: 'reports-datepicker',
-    path: '/reports',
-    ready: reportsReady,
-    open: async (page) => {
-      await page.locator('.rp-date p-datepicker input').click();
-      await expect(
-        page.locator('.p-datepicker-panel, .p-datepicker-calendar').first(),
-      ).toBeVisible();
     },
   },
 

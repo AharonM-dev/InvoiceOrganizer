@@ -14,7 +14,6 @@ mocked API. Report only; nothing fails on these yet.
 | invoices         | none                                                                                 |
 | invoice-new      | none                                                                                 |
 | invoice-edit     | `label-content-name-mismatch` serious (1)                                            |
-| reports          | none                                                                                 |
 | settings-profile | none                                                                                 |
 
 ## Rules

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
-/** sm: sidebar row. md: auth pages. lg: home page header and footer. */
+/** sm: a compact row. md: the shell's top bar and the auth pages. lg: home page header and footer. */
 export type BrandSize = 'sm' | 'md' | 'lg';
 
 /**
@@ -11,8 +11,8 @@ export type BrandSize = 'sm' | 'md' | 'lg';
  * "Invoice Organizer". It is neither a link nor a heading; the placement decides that.
  *
  * The host is the flex row, so a placement can change its gap or direction with a class on
- * `<app-brand>`. A placement that must hide the name responsively (the sidebar's desktop rail)
- * sets `--app-brand-name-display: none` from its own stylesheet.
+ * `<app-brand>`. A placement that must hide the name responsively sets
+ * `--app-brand-name-display: none` from its own stylesheet.
  */
 @Component({
   selector: 'app-brand',
