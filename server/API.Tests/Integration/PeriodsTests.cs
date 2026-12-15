@@ -279,6 +279,21 @@ public class PeriodsTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task The_list_stops_at_the_current_period()
+    {
+        var (user, supplierId, categoryId) = await NewUserAsync();
+        await user.CreateManualInvoiceAsync(Invoice(supplierId, categoryId, new DateOnly(9999, 12, 31), number: "YEAR-9999"));
+        await user.CreateManualInvoiceAsync(Invoice(supplierId, categoryId, March));
+
+        var list = (await user.Client.GetFromJsonAsync<List<PeriodDto>>("/api/periods"))!;
+
+        Assert.Equal(PeriodCalendar.For(Today, ReportingPeriodLength.Month).Start, list[0].Start); // newest first
+        Assert.Equal(March, list[^1].Start);
+        // The future-dated invoice still counts in its own period when that period is asked for (D-11).
+        Assert.Equal(1, (await GetPeriodAsync(user, new DateOnly(9999, 12, 1)))!.InvoiceCount);
+    }
+
+    [Fact]
     public async Task Two_month_periods_start_in_odd_months()
     {
         var (user, supplierId, categoryId) = await NewUserAsync();

@@ -68,6 +68,33 @@ public class PeriodExportDto
     public int PendingLeftOut { get; set; }
 }
 
+/// <summary>
+/// <c>GET api/periods/{start}/summary</c>: the home screen's figures (spec §4.1 areas 2–4). Amounts include VAT and
+/// count approved invoices only (§5.1); the client owns the wording (Q-10).
+/// </summary>
+public class PeriodSummaryDto
+{
+    public required PeriodDto Period { get; set; }
+
+    /// <summary>Amount including VAT of the period's approved invoices.</summary>
+    public decimal Total { get; set; }
+
+    public decimal PreVat { get; set; }
+    public decimal Vat { get; set; }
+
+    /// <summary>What waits for review in the period; <see cref="PendingSummary.Estimate"/> sums only the
+    /// <see cref="PendingSummary.EstimatedCount"/> items whose total was extracted.</summary>
+    public required PendingSummary Pending { get; set; }
+
+    public required PeriodComparison Comparison { get; set; }
+
+    /// <summary>Top categories by amount, then one <see cref="CategoryShareKind.Other"/> row for the rest.</summary>
+    public IReadOnlyList<CategoryShare> Categories { get; set; } = [];
+
+    /// <summary>Top suppliers by amount.</summary>
+    public IReadOnlyList<SupplierShare> Suppliers { get; set; } = [];
+}
+
 /// <summary><c>PUT api/periods/{start}/sent</c>: the day the file was sent; today when omitted.</summary>
 public class MarkPeriodSentRequest
 {

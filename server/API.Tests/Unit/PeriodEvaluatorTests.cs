@@ -27,6 +27,16 @@ public class PeriodCalendarTests
         Assert.Equal(new DateOnly(2026, 1, 1), PeriodCalendar.Previous(period, ReportingPeriodLength.Month).Start);
     }
 
+    [Theory]
+    [InlineData(ReportingPeriodLength.Month, "9999-12-01")]
+    [InlineData(ReportingPeriodLength.TwoMonths, "9999-11-01")]
+    public void The_last_period_there_is_ends_on_the_last_day(ReportingPeriodLength length, string start)
+    {
+        var period = PeriodCalendar.For(DateOnly.MaxValue, length);
+
+        Assert.Equal((DateOnly.Parse(start), DateOnly.MaxValue), (period.Start, period.End));
+    }
+
     [Fact]
     public void There_is_no_period_before_year_one()
     {

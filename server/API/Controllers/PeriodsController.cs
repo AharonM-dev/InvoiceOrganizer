@@ -32,9 +32,10 @@ public class PeriodsController(AppDbContext db, TimeProvider time) : ControllerB
     private static readonly Func<Invoice, decimal> PreVatOf = InvoiceAmounts.PreVat.Compile();
 
     /// <summary>
-    /// Every period from the earliest one with data to the current one (or a later one with data), newest first.
-    /// Dates before <see cref="PeriodCalendar.Earliest"/> are ignored here. An exported period stays listed even
-    /// when its invoices were deleted.
+    /// Every period from the earliest one with data to the current one, newest first. Dates before
+    /// <see cref="PeriodCalendar.Earliest"/> and after the current period are ignored here (D-11), so a mistyped year
+    /// can't make the list endless; such an invoice still counts in its own period when that period is asked for.
+    /// An exported period stays listed even when its invoices were deleted.
     /// </summary>
     [HttpGet]
     public async Task<ActionResult<IEnumerable<PeriodDto>>> List()
@@ -47,15 +48,15 @@ public class PeriodsController(AppDbContext db, TimeProvider time) : ControllerB
 
         var today = Today();
         var current = PeriodCalendar.For(today, data.Length);
-        var dates = data.Approved.Select(i => i.InvoiceDate)
-            .Concat(data.PendingDates)
+        var first = data.Approved.Select(i => i.InvoiceDate)
+            .Concat(data.Pending.Select(p => p.Date))
             .Concat(data.Records.Select(r => r.Start))
+            .Where(d => d >= PeriodCalendar.Earliest)
             .Append(current.Start)
-            .ToList();
-        var first = dates.Where(d => d >= PeriodCalendar.Earliest).Min();
+            .Min();
 
         var periods = new List<PeriodDto>();
-        for (var span = PeriodCalendar.For(dates.Max(), data.Length); span.End >= first; span = PeriodCalendar.Previous(span, data.Length))
+        for (var span = current; span.End >= first; span = PeriodCalendar.Previous(span, data.Length))
             periods.Add(ToDto(span, today, data));
         return periods;
     }
@@ -70,6 +71,38 @@ public class PeriodsController(AppDbContext db, TimeProvider time) : ControllerB
     }
 
     /// <summary>
+    /// The home screen's figures for the period (spec §4.1 areas 2–4): its total with pre-VAT and VAT, what is still
+    /// pending with an estimate, the comparison with earlier periods and where the money went. Any period can be
+    /// asked for, a future one too. See <see cref="PeriodSummaryCalculator"/>.
+    /// </summary>
+    [HttpGet("{start}/summary")]
+    public async Task<ActionResult<PeriodSummaryDto>> Summary(DateOnly start)
+    {
+        var (data, span, error) = await LoadPeriodAsync(start, includeNames: true, allPeriods: true);
+        if (error is not null)
+            return error;
+
+        var today = Today();
+        var invoices = data!.Approved
+            .Select(i => new SummaryInvoice(i.InvoiceDate, TotalOf(i), PreVatOf(i), VatOf(i),
+                i.CategoryId, i.Category?.Name, i.SupplierId, i.Supplier.Name))
+            .ToList();
+        var summary = PeriodSummaryCalculator.Calculate(span, data.Length, today, invoices, data.Pending);
+
+        return new PeriodSummaryDto
+        {
+            Period = ToDto(span, today, data),
+            Total = summary.Total,
+            PreVat = summary.PreVat,
+            Vat = summary.Vat,
+            Pending = summary.Pending,
+            Comparison = summary.Comparison,
+            Categories = summary.Categories,
+            Suppliers = summary.Suppliers,
+        };
+    }
+
+    /// <summary>
     /// Records the export and returns the rows of the file (the client builds the file). Allowed from any state
     /// except "no invoices"; from an open period the pending items are left out and counted (G4-01 a).
     /// Exporting again replaces the snapshot; after a sending, that sending is kept as a note.
@@ -77,7 +110,7 @@ public class PeriodsController(AppDbContext db, TimeProvider time) : ControllerB
     [HttpPost("{start}/export")]
     public async Task<ActionResult<PeriodExportDto>> Export(DateOnly start)
     {
-        var (data, span, error) = await LoadPeriodAsync(start, includeSuppliers: true);
+        var (data, span, error) = await LoadPeriodAsync(start, includeNames: true);
         if (error is not null)
             return error;
 
@@ -192,7 +225,7 @@ public class PeriodsController(AppDbContext db, TimeProvider time) : ControllerB
         var invoices = data.ApprovedIn(span)
             .Select(i => new CountedInvoice(i.Id, TotalOf(i), VatOf(i), i.UpdatedAt))
             .ToList();
-        var pending = data.PendingDates.Count(span.Contains);
+        var pending = data.Pending.Count(p => span.Contains(p.Date));
         var record = data.RecordFor(span);
         var evaluation = PeriodEvaluator.Evaluate(span, today, invoices, pending, record);
 
@@ -212,8 +245,12 @@ public class PeriodsController(AppDbContext db, TimeProvider time) : ControllerB
         };
     }
 
-    /// <summary>Loads one period's data, or the error to return: 400 when <paramref name="start"/> is not a period start.</summary>
-    private async Task<(PeriodData? Data, PeriodSpan Span, ActionResult? Error)> LoadPeriodAsync(DateOnly start, bool includeSuppliers = false)
+    /// <summary>
+    /// Loads one period's data (with <paramref name="allPeriods"/>, every period's), or the error to return:
+    /// 400 when <paramref name="start"/> is not a period start.
+    /// </summary>
+    private async Task<(PeriodData? Data, PeriodSpan Span, ActionResult? Error)> LoadPeriodAsync(DateOnly start,
+        bool includeNames = false, bool allPeriods = false)
     {
         var userId = User.GetUserId();
         var length = await ReportingPeriodOfAsync(userId);
@@ -227,26 +264,30 @@ public class PeriodsController(AppDbContext db, TimeProvider time) : ControllerB
         }
 
         var span = PeriodCalendar.For(start, length.Value);
-        return (await LoadAsync(userId, length.Value, span, includeSuppliers), span, null);
+        return (await LoadAsync(userId, length.Value, allPeriods ? null : span, includeNames), span, null);
     }
 
-    /// <summary>The user's approved invoices, pending dates and period records; all of them, or one period's.</summary>
-    private async Task<PeriodData> LoadAsync(string userId, ReportingPeriodLength length, PeriodSpan? span, bool includeSuppliers = false)
+    /// <summary>
+    /// The user's approved invoices, pending items and period records; all of them, or one period's invoices.
+    /// <paramref name="includeNames"/> loads each invoice's supplier and category.
+    /// </summary>
+    private async Task<PeriodData> LoadAsync(string userId, ReportingPeriodLength length, PeriodSpan? span, bool includeNames = false)
     {
         var invoices = db.Invoices.AsNoTracking().Where(i => i.UserId == userId);
         if (span is { } s)
             invoices = invoices.Where(i => i.InvoiceDate >= s.Start && i.InvoiceDate <= s.End);
-        if (includeSuppliers)
-            invoices = invoices.Include(i => i.Supplier);
+        if (includeNames)
+            invoices = invoices.Include(i => i.Supplier).Include(i => i.Category);
         var loaded = await invoices.ToListAsync();
 
         var documents = await db.UploadedDocuments.AsNoTracking()
             .Where(d => d.UserId == userId && PendingStatuses.Contains(d.OcrStatus))
             .Select(d => new { d.UploadedAt, d.ExtractedJson })
             .ToListAsync();
-        var pendingDates = documents
-            .Select(d => ExtractedDate(d.ExtractedJson) ?? LocalDate(d.UploadedAt))
-            .Concat(loaded.Where(i => i.Status == InvoiceStatus.PendingReview).Select(i => i.InvoiceDate))
+        var pending = documents
+            .Select(d => (Draft: ReadDraft(d.ExtractedJson), d.UploadedAt))
+            .Select(d => new PendingItem(d.Draft?.InvoiceDate ?? LocalDate(d.UploadedAt), Estimate(d.Draft)))
+            .Concat(loaded.Where(i => i.Status == InvoiceStatus.PendingReview).Select(i => new PendingItem(i.InvoiceDate, TotalOf(i))))
             .ToList();
 
         // Tracked: Export and the sent endpoints change them. Only records on the current grid apply.
@@ -258,17 +299,17 @@ public class PeriodsController(AppDbContext db, TimeProvider time) : ControllerB
             .Where(r => PeriodCalendar.IsStart(r.Start, length) && r.End == r.Start.AddMonths(months).AddDays(-1))
             .ToList();
 
-        return new PeriodData(length, loaded.Where(i => i.Status == InvoiceStatus.Approved).ToList(), pendingDates, records);
+        return new PeriodData(length, loaded.Where(i => i.Status == InvoiceStatus.Approved).ToList(), pending, records);
     }
 
-    /// <summary>The draft's invoice date; null when extraction found none, has not run, or the JSON is unreadable.</summary>
-    private static DateOnly? ExtractedDate(string? json)
+    /// <summary>The extracted draft; null when extraction has not run or the JSON is unreadable.</summary>
+    private static ExtractedData? ReadDraft(string? json)
     {
         if (string.IsNullOrWhiteSpace(json))
             return null;
         try
         {
-            return JsonSerializer.Deserialize<ExtractedData>(json)?.InvoiceDate;
+            return JsonSerializer.Deserialize<ExtractedData>(json);
         }
         catch (JsonException)
         {
@@ -276,11 +317,18 @@ public class PeriodsController(AppDbContext db, TimeProvider time) : ControllerB
         }
     }
 
+    /// <summary>
+    /// A pending document's estimated amount including VAT: its extracted total, else pre-VAT + VAT when both were
+    /// extracted; null (counted, not estimated) otherwise. Extracted lines are not summed: too unreliable for a figure.
+    /// </summary>
+    private static decimal? Estimate(ExtractedData? draft) =>
+        draft?.Total ?? (draft?.Subtotal is { } subtotal && draft.VatAmount is { } vat ? subtotal + vat : null);
+
     /// <summary>Upload times are stored in UTC; the period is chosen by the server's local date.</summary>
     private DateOnly LocalDate(DateTime utc) =>
         DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), time.LocalTimeZone));
 
-    private sealed record PeriodData(ReportingPeriodLength Length, List<Invoice> Approved, List<DateOnly> PendingDates, List<ReportingPeriod> Records)
+    private sealed record PeriodData(ReportingPeriodLength Length, List<Invoice> Approved, List<PendingItem> Pending, List<ReportingPeriod> Records)
     {
         public IEnumerable<Invoice> ApprovedIn(PeriodSpan span) => Approved.Where(i => span.Contains(i.InvoiceDate));
 
