@@ -2,7 +2,7 @@ import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core'
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpClient } from '@angular/common/http';
 import { NavigationEnd, Router } from '@angular/router';
-import { Subject, catchError, filter, merge, of, switchMap } from 'rxjs';
+import { Observable, Subject, catchError, filter, merge, of, switchMap } from 'rxjs';
 import { COPY } from '../../core/copy/he';
 import { environment } from '../../../environments/environment';
 import type { WaitingItem } from '../../features/period/data-access/period.models';
@@ -59,6 +59,14 @@ export class ShellState {
   readonly waiting = computed(() =>
     this.waitingLoadState() === 'ready' ? this.waitingList().length : null,
   );
+  /**
+   * A document was uploaded or has been read: what waits, and home's period figures, change.
+   * Home re-reads its period on it, as the waiting list does.
+   */
+  readonly documentsChanged$: Observable<unknown> = merge(
+    this.capture.uploaded$,
+    this.ocr.ocrResult$,
+  );
 
   /** Open sheets that cover the floating button (the avatar's and the capture one). */
   readonly avatarSheetOpen = signal(false);
@@ -101,7 +109,7 @@ export class ShellState {
       .pipe(takeUntilDestroyed(destroyRef))
       .subscribe((e) => this.path.set(stripQuery(e.urlAfterRedirects)));
 
-    merge(navigated$, this.capture.uploaded$, this.ocr.ocrResult$)
+    merge(navigated$, this.documentsChanged$)
       .pipe(takeUntilDestroyed(destroyRef))
       .subscribe(() => this.refresh());
 

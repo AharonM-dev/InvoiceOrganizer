@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
+import { Subject } from 'rxjs';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { ShellState, WaitingLoad } from '../../../layout/shell/shell-state';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
@@ -61,6 +62,7 @@ class FakeShell {
   readonly waitingLoad = signal<WaitingLoad>('ready');
   readonly captureSheetOpen = signal(false);
   readonly refresh = jasmine.createSpy('refresh');
+  readonly documentsChanged$ = new Subject<unknown>();
 }
 
 describe('PeriodPage (home)', () => {
@@ -310,6 +312,30 @@ describe('PeriodPage (home)', () => {
       await settle();
       expect(file.download).toHaveBeenCalledOnceWith([], 'חשבוניות דצמבר 2026.xlsx');
       expect(text()).toContain('הקובץ הורד ב־8/12');
+    });
+
+    it('an upload re-reads the periods and the summary in place, with no loading state', async () => {
+      await open('/home');
+      expect(text()).toContain('₪2,183');
+
+      shell.documentsChanged$.next(7);
+      await stable();
+      // While the new summary is on its way, the figures stay and nothing shows as loading.
+      expect(text()).toContain('₪2,183');
+      expect(el().querySelector('app-page-state[data-state="loading"]')).toBeNull();
+
+      http.expectOne('/api/periods').flush([{ ...DEC, pendingCount: 1 }, NOV]);
+      http
+        .expectOne('/api/periods/2026-12-01/summary')
+        .flush(
+          summary(
+            { ...DEC, pendingCount: 1 },
+            { pending: { count: 1, estimatedCount: 1, estimate: 500 } },
+          ),
+        );
+      await stable();
+      expect(el().querySelector('.period-pending')?.textContent).toContain('₪500');
+      expect(el().querySelector('.period-line-sentence')?.textContent).toContain('מחכה לבדיקה');
     });
 
     it('a 409 on export reads the periods and the summary again', async () => {

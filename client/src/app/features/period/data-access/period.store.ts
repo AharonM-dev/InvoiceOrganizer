@@ -1,8 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { Subject, catchError, firstValueFrom, map, merge, of, switchMap } from 'rxjs';
+import { Subject, catchError, firstValueFrom, map, merge, of, switchMap, tap } from 'rxjs';
 import { COPY } from '../../../core/copy/he';
+import { ShellState } from '../../../layout/shell/shell-state';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { PeriodFile } from './period-export';
 import { periodLabel, toYmd } from './period-format';
@@ -25,7 +26,9 @@ export type ActionResult =
  * - the periods (GET /api/periods, newest first: the first is the current one) and the one shown,
  *   from `?period=` when it names a period in the list, else the current one;
  * - the shown period's summary (areas 2–4), read again whenever the shown period changes;
- * - the period actions (export, mark sent, unmark), one request each at a time.
+ * - the period actions (export, mark sent, unmark), one request each at a time;
+ * - after an upload, and when a document has been read, the list and the summary are read again
+ *   in place (ShellState's documentsChanged$, which re-reads the waiting list too), so area 2 agrees with area 1.
  *
  * The list and the summary load and fail on their own; the waiting list is ShellState's.
  */
@@ -87,6 +90,24 @@ export class PeriodStore {
         this.summary.set(summary);
         this.summaryState.set(summary ? 'ready' : 'error');
       });
+
+    // A new or newly read document changes the pending count and estimate: read the period again,
+    // keeping the figures on screen meanwhile. A failure here keeps what is shown.
+    inject(ShellState)
+      .documentsChanged$.pipe(
+        tap(() => this.reloadPeriodsQuietly()),
+        switchMap(() => {
+          const start = this.shownStart();
+          if (!start) return of(null);
+          return this.api.summary(start).pipe(catchError(() => of(null)));
+        }),
+        takeUntilDestroyed(destroyRef),
+      )
+      .subscribe((summary) => {
+        if (!summary || summary.period.start !== this.shownStart()) return;
+        this.summary.set(summary);
+        this.summaryState.set('ready');
+      });
     this.loadPeriods();
   }
 
@@ -98,6 +119,17 @@ export class PeriodStore {
         this.periodsLoad.set('ready');
       },
       error: () => this.periodsLoad.set('error'),
+    });
+  }
+
+  /** The picker's list again, with no loading state; a failure keeps the list shown. */
+  private reloadPeriodsQuietly(): void {
+    this.api.list().subscribe({
+      next: (list) => {
+        this.periods.set(list);
+        this.periodsLoad.set('ready');
+      },
+      error: () => undefined,
     });
   }
 
@@ -181,10 +213,7 @@ export class PeriodStore {
   private failed(err: unknown, message: string): ActionResult {
     if (err instanceof HttpErrorResponse && err.status === 409) {
       this.summaryRetry$.next();
-      this.api.list().subscribe({
-        next: (list) => this.periods.set(list),
-        error: () => undefined, // The summary's own retry covers a failure here.
-      });
+      this.reloadPeriodsQuietly();
       this.toasts.show({ text: COPY.period.stateChanged, tone: 'error' });
       return { ok: false, message: null };
     }
