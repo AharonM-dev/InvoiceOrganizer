@@ -1,4 +1,5 @@
 using API.Entities;
+using API.Services.Invoices;
 
 namespace API.DTOs;
 
@@ -36,6 +37,13 @@ public class InvoiceDetailDto
     /// <summary>The original file exists; fetch it from GET /api/documents/by-invoice/{id}/file.</summary>
     public bool HasFile { get; set; }
     public int? UploadedDocumentId { get; set; }
+
+    /// <summary>
+    /// For each field extraction can fill, whether the saved value came from the document or was edited
+    /// (S-02 level b). Only on <c>GET /api/invoices/{id}</c>. Null for an invoice entered by hand, or when the
+    /// document's extraction can't be read.
+    /// </summary>
+    public FieldSourcesDto? FieldSources { get; set; }
 
     public List<InvoiceItemDetailDto> Items { get; set; } = new();
 }
