@@ -129,6 +129,41 @@ public class FieldSourcesTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Null((await response.Content.ReadFromJsonAsync<InvoiceDetailDto>())!.FieldSources);
     }
 
+    [Theory]
+    [InlineData("{\"Items\":null}")]
+    [InlineData("{\"Items\":[null]}")]
+    public async Task An_extraction_with_no_list_of_lines_still_gives_a_map(string json)
+    {
+        var user = await factory.RegisterUserAsync("sources");
+        var (id, documentId) = await SaveReviewedAsync(user);
+        await factory.WithDbAsync(db => db.UploadedDocuments.Where(d => d.Id == documentId)
+            .ExecuteUpdateAsync(s => s.SetProperty(d => d.ExtractedJson, json)));
+
+        var response = await user.Client.GetAsync($"/api/invoices/{id}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(FieldSource.Edited, (await response.Content.ReadFromJsonAsync<InvoiceDetailDto>())!.FieldSources!.Items);
+    }
+
+    [Fact]
+    public async Task A_supplier_without_a_tax_id_picked_by_name_is_from_the_document()
+    {
+        var user = await factory.RegisterUserAsync("sources");
+        // The user's own supplier, with the name the Fake extractor reads and no tax id.
+        var documentId = await user.UploadAsync();
+        var draft = await user.WaitForDraftAsync(documentId);
+        await user.CreateSupplierAsync(draft.SupplierName!, taxId: null);
+        draft = await user.WaitForDraftAsync(documentId); // now preselects that supplier by name
+        Assert.NotNull(draft.SupplierId);
+        draft.CategoryId = (await user.GetCategoriesAsync()).First().Id;
+
+        var response = await user.SaveDraftAsync(draft);
+        response.EnsureSuccessStatusCode();
+        var id = (await response.Content.ReadFromJsonAsync<ValidationResult>())!.InvoiceId!.Value;
+
+        Assert.Equal(FieldSource.Document, (await GetAsync(user, id)).FieldSources!.Supplier);
+    }
+
     [Fact]
     public async Task Another_users_invoice_is_still_404()
     {

@@ -62,7 +62,8 @@ public static class FieldSources
         // A blank currency is saved as the default (ILS), so a default saved where none was read is not an edit.
         Currency: Of(InvoiceInput.NormalizeCurrency(invoice.Currency), InvoiceInput.NormalizeCurrency(extracted.Currency)),
         DueDate: Of(invoice.DueDate, extracted.DueDate),
-        Items: ItemsSource(invoice.Items, extracted.Items));
+        // A stored extraction always has a list of lines; a hand-edited or damaged one may not.
+        Items: ItemsSource(invoice.Items, (extracted.Items ?? []).Where(i => i is not null).ToList()));
 
     private static FieldSource Of<T>(T? saved, T? extracted) where T : struct =>
         saved is null && extracted is null ? FieldSource.None
@@ -82,16 +83,18 @@ public static class FieldSources
         : FieldSource.Edited;
 
     /// <summary>
-    /// The supplier is the one extraction read when it matches by id, else by normalised tax id, else (no tax id
-    /// read) by trimmed name. An invoice always has a supplier, so one chosen where nothing was read is an edit.
+    /// The supplier is the one extraction read when it matches by id; else by normalised tax id when both the
+    /// extraction and the saved supplier have one; else by trimmed name. That follows <c>SupplierResolver</c>, which
+    /// falls back to the name, so a supplier with no tax id picked by its name is not an edit. An invoice always
+    /// has a supplier, so one chosen where nothing was read is an edit.
     /// </summary>
     private static FieldSource SupplierSource(InvoiceDetailDto invoice, string? supplierTaxId, ExtractedData extracted)
     {
         if (extracted.SupplierId is { } id)
             return id == invoice.SupplierId ? FieldSource.Document : FieldSource.Edited;
 
-        if (TaxIds.Normalize(extracted.SupplierTaxId) is { } taxId)
-            return taxId == TaxIds.Normalize(supplierTaxId) ? FieldSource.Document : FieldSource.Edited;
+        if (TaxIds.Normalize(extracted.SupplierTaxId) is { } taxId && TaxIds.Normalize(supplierTaxId) is { } savedTaxId)
+            return taxId == savedTaxId ? FieldSource.Document : FieldSource.Edited;
 
         return Text(extracted.SupplierName) is { } name &&
                string.Equals(name, Text(invoice.SupplierName), StringComparison.OrdinalIgnoreCase)

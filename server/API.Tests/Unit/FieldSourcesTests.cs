@@ -114,6 +114,14 @@ public class FieldSourcesTests
     }
 
     [Fact]
+    public void A_supplier_saved_without_a_tax_id_matches_by_name()
+    {
+        // Extraction read a tax id; the user's supplier has none and was picked by its name, untouched.
+        Assert.Equal(FieldSource.Document, Compare(_ => { }, supplierTaxId: null).Supplier);
+        Assert.Equal(FieldSource.Edited, Compare(i => i.SupplierName = "ספק אחר", supplierTaxId: null).Supplier);
+    }
+
+    [Fact]
     public void Without_a_tax_id_the_supplier_matches_by_id_or_by_name()
     {
         Assert.Equal(FieldSource.Document, Compare(_ => { }, e => e.SupplierTaxId = null, supplierTaxId: null).Supplier);
@@ -135,6 +143,42 @@ public class FieldSourcesTests
         Assert.Equal(FieldSource.Edited, Compare(i => i.Items.Add(new InvoiceItemDetailDto { Name = "נוסף", UnitPrice = 1m, Quantity = 1m })).Items);
         // A line's category is not extracted: changing it is not an edit.
         Assert.Equal(FieldSource.Document, Compare(i => i.Items[0].CategoryId = 9).Items);
+    }
+
+    [Fact]
+    public void Repeated_lines_are_counted_not_just_found()
+    {
+        var a = new ExtractedItemDto { Name = "A", UnitPrice = 10m, Quantity = 1m };
+        var b = new ExtractedItemDto { Name = "B", UnitPrice = 20m, Quantity = 1m };
+        var extracted = FakeInvoiceExtractor.CleanInvoice(Today);
+        extracted.Items = [a, a, b];
+        var saved = SavedAsExtracted(extracted);
+        saved.Items = [Line("A", 10m), Line("B", 20m), Line("B", 20m)];
+
+        Assert.Equal(FieldSource.Edited, FieldSources.Compare(saved, "999999998", extracted).Items);
+
+        saved.Items = [Line("B", 20m), Line("A", 10m), Line("A", 10m)];
+        Assert.Equal(FieldSource.Document, FieldSources.Compare(saved, "999999998", extracted).Items);
+
+        static InvoiceItemDetailDto Line(string name, decimal price) => new() { Name = name, UnitPrice = price, Quantity = 1m };
+    }
+
+    [Fact]
+    public void An_extraction_with_no_list_of_lines_does_not_fail()
+    {
+        var extracted = FakeInvoiceExtractor.CleanInvoice(Today);
+        var saved = SavedAsExtracted(extracted);
+
+        extracted.Items = null!;
+        Assert.Equal(FieldSource.Edited, FieldSources.Compare(saved, "999999998", extracted).Items);
+
+        // One null line against one saved line: the counts match, so the lines themselves are compared.
+        extracted.Items = [null!];
+        saved.Items = [saved.Items[0]];
+        Assert.Equal(FieldSource.Edited, FieldSources.Compare(saved, "999999998", extracted).Items);
+
+        saved.Items = [];
+        Assert.Equal(FieldSource.None, FieldSources.Compare(saved, "999999998", extracted).Items);
     }
 
     [Fact]
