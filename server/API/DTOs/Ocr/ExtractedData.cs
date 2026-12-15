@@ -119,6 +119,13 @@ public sealed class ExtractionCheck
     /// <summary>The age limit in years (<see cref="CheckCodes.OldDate"/>).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Years { get; set; }
+
+    /// <summary>
+    /// The pre-VAT amount above which an allocation number is needed, as in force on the invoice date
+    /// (<see cref="CheckCodes.AllocationMissing"/>).
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public decimal? Threshold { get; set; }
 }
 
 /// <summary>The codes of <see cref="ExtractionCheck"/>. Stable: the client keys its wording on them.</summary>
@@ -148,6 +155,15 @@ public static class CheckCodes
     /// <summary>Older than <see cref="ExtractionCheck.Years"/> years: probably a misread year.</summary>
     public const string OldDate = "old-date";
 
+    /// <summary>
+    /// The pre-VAT amount is above the allocation-number threshold of the invoice date
+    /// (<see cref="ExtractionCheck.Threshold"/>) and there is no allocation number, so the VAT can't be deducted.
+    /// </summary>
+    public const string AllocationMissing = "allocation-missing";
+
     public static readonly IReadOnlyList<string> All =
-        [NoLines, LineMismatch, LinesVsSubtotal, LinesVsTotal, TotalsMismatch, TaxIdCheckDigit, NoDate, FutureDate, OldDate];
+    [
+        NoLines, LineMismatch, LinesVsSubtotal, LinesVsTotal, TotalsMismatch, TaxIdCheckDigit, NoDate, FutureDate, OldDate,
+        AllocationMissing,
+    ];
 }

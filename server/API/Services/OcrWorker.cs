@@ -4,8 +4,10 @@ using API.Data;
 using API.DTOs.Documents;
 using API.Hubs;
 using API.Services.Extraction;
+using API.Services.Invoices;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace API.Services
 {
@@ -91,7 +93,8 @@ namespace API.Services
                 extracted.SupplierId = null;
                 extracted.Items.ForEach(i => i.CategoryId = null);
                 extracted.Warnings.AddRange(
-                    ExtractedDataValidator.Validate(extracted, DateOnly.FromDateTime(time.GetLocalNow().DateTime)));
+                    ExtractedDataValidator.Validate(extracted, DateOnly.FromDateTime(time.GetLocalNow().DateTime),
+                        scope.ServiceProvider.GetRequiredService<IOptions<AllocationNumberOptions>>().Value));
 
                 doc.ExtractedJson = JsonSerializer.Serialize(extracted);
                 doc.OcrStatus = OcrStatuses.PendingValidation;

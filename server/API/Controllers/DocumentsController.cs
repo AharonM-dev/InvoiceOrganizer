@@ -6,9 +6,11 @@ using API.Extensions;
 using API.Services;
 using API.Services.Documents;
 using API.Services.Extraction;
+using API.Services.Invoices;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
 
 namespace API.Controllers;
@@ -28,7 +30,8 @@ public class DocumentsController(
     IWebHostEnvironment env,
     IBackgroundTaskQueue queue,
     OcrWorker ocrWorker,
-    TimeProvider time) : ControllerBase
+    TimeProvider time,
+    IOptions<AllocationNumberOptions> allocation) : ControllerBase
 {
     // Closed list: anything else stored on disk is never served.
     private static readonly Dictionary<string, (string ContentType, string FileType)> AllowedFileTypes =
@@ -104,7 +107,7 @@ public class DocumentsController(
             var draft = pending.Draft;
             // Checked now rather than read from the draft: older drafts have no codes, and date checks
             // ("in the future") follow today.
-            var checks = draft is null ? [] : ExtractedDataValidator.Check(draft, today);
+            var checks = draft is null ? [] : ExtractedDataValidator.Check(draft, today, allocation.Value);
             return new WaitingItemDto
             {
                 Id = d.Id,

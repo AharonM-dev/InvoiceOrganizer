@@ -1,5 +1,7 @@
 using API.Data;
 using API.Entities;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.EntityFrameworkCore;
 
 namespace API.Services;
@@ -106,4 +108,24 @@ public sealed record SupplierResolution(Supplier? Supplier, string? ErrorCode)
 {
     public static SupplierResolution Found(Supplier supplier) => new(supplier, null);
     public static SupplierResolution Failed(string errorCode) => new(null, errorCode);
+}
+
+/// <summary>The one 400 for a supplier that can't be resolved, shared by every way of saving an invoice.</summary>
+public static class SupplierProblemExtensions
+{
+    /// <summary>
+    /// Adds the supplier error to <paramref name="errors"/> (with any other field errors already there) and returns
+    /// them as a 400 with a <c>code</c> (<see cref="SupplierResolver.NotFoundCode"/> or
+    /// <see cref="SupplierResolver.NameMissingCode"/>) the client can word itself (Q-10), next to today's Hebrew text.
+    /// </summary>
+    public static ActionResult SupplierProblem(this ControllerBase controller, ModelStateDictionary errors, string code)
+    {
+        errors.AddModelError("Supplier", code == SupplierResolver.NotFoundCode
+            ? "הספק שנבחר לא נמצא או אינו שייך למשתמש זה."
+            : "לא זוהה שם ספק במסמך. בחר ספק מהרשימה או צור ספק חדש.");
+
+        var problem = controller.ProblemDetailsFactory.CreateValidationProblemDetails(controller.HttpContext, errors);
+        problem.Extensions["code"] = code;
+        return controller.ValidationProblem(problem);
+    }
 }

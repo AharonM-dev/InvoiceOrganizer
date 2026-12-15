@@ -1,5 +1,6 @@
 using API.DTOs.Ocr;
 using API.Services.Extraction;
+using API.Tests.Infrastructure;
 
 namespace API.Tests.Unit;
 
@@ -9,12 +10,12 @@ public class ExtractionCheckCodeTests
     private static readonly DateOnly Today = new(2026, 12, 8);
 
     private static ExtractionCheck Only(ExtractedData data, string code) =>
-        Assert.Single(ExtractedDataValidator.Check(data, Today), c => c.Code == code);
+        Assert.Single(ExtractedDataValidator.Check(data, Today, TestRules.Allocation), c => c.Code == code);
 
     [Fact]
     public void A_consistent_invoice_has_no_checks()
     {
-        Assert.Empty(ExtractedDataValidator.Check(FakeInvoiceExtractor.CleanInvoice(Today), Today));
+        Assert.Empty(ExtractedDataValidator.Check(FakeInvoiceExtractor.CleanInvoice(Today), Today, TestRules.Allocation));
     }
 
     [Fact]
@@ -99,7 +100,7 @@ public class ExtractionCheckCodeTests
         data.VatAmount = 170m;
         data.InvoiceDate = future;
 
-        var warnings = ExtractedDataValidator.Validate(data, Today);
+        var warnings = ExtractedDataValidator.Validate(data, Today, TestRules.Allocation);
 
         Assert.Equal(
             [CheckCodes.LineMismatch, CheckCodes.LinesVsSubtotal, CheckCodes.TotalsMismatch, CheckCodes.TaxIdCheckDigit, CheckCodes.FutureDate],
@@ -124,11 +125,11 @@ public class ExtractionCheckCodeTests
         noSubtotal.Total = 900m;
 
         Assert.Equal(["לא זוהו פריטים בחשבונית.", "לא זוהה תאריך חשבונית."],
-            ExtractedDataValidator.Validate(new ExtractedData(), Today));
+            ExtractedDataValidator.Validate(new ExtractedData(), Today, TestRules.Allocation));
         Assert.Equal(["סכום השורות (710.00) אינו תואם לסך החשבונית (900.00)."],
-            ExtractedDataValidator.Validate(noSubtotal, Today));
+            ExtractedDataValidator.Validate(noSubtotal, Today, TestRules.Allocation));
         Assert.Equal([$"תאריך החשבונית ({old:dd/MM/yyyy}) ישן מ-7 שנים. ייתכן שהשנה זוהתה בטעות."],
-            ExtractedDataValidator.Validate(new ExtractedData { InvoiceDate = old, Items = [new() { UnitPrice = 1m }] }, Today));
+            ExtractedDataValidator.Validate(new ExtractedData { InvoiceDate = old, Items = [new() { UnitPrice = 1m }] }, Today, TestRules.Allocation));
     }
 
     [Fact]
@@ -136,7 +137,7 @@ public class ExtractionCheckCodeTests
     {
         Assert.Equal(
             ["no-lines", "line-mismatch", "lines-vs-subtotal", "lines-vs-total", "totals-mismatch",
-             "tax-id-check-digit", "no-date", "future-date", "old-date"],
+             "tax-id-check-digit", "no-date", "future-date", "old-date", "allocation-missing"],
             CheckCodes.All);
     }
 }

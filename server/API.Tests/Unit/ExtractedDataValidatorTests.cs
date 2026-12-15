@@ -1,5 +1,6 @@
 using API.DTOs.Ocr;
 using API.Services.Extraction;
+using API.Tests.Infrastructure;
 
 namespace API.Tests.Unit;
 
@@ -10,7 +11,7 @@ public class ExtractedDataValidatorTests
     [Fact]
     public void A_consistent_invoice_has_no_warnings()
     {
-        var warnings = ExtractedDataValidator.Validate(FakeInvoiceExtractor.CleanInvoice(Today), Today);
+        var warnings = ExtractedDataValidator.Validate(FakeInvoiceExtractor.CleanInvoice(Today), Today, TestRules.Allocation);
 
         Assert.Empty(warnings);
     }
@@ -22,7 +23,7 @@ public class ExtractedDataValidatorTests
         data.Subtotal += 50m;
         data.Total += 50m; // keep subtotal + VAT = total, so only the line check fires
 
-        var warnings = ExtractedDataValidator.Validate(data, Today);
+        var warnings = ExtractedDataValidator.Validate(data, Today, TestRules.Allocation);
 
         var warning = Assert.Single(warnings);
         Assert.Contains("סכום השורות", warning);
@@ -34,7 +35,7 @@ public class ExtractedDataValidatorTests
         var data = FakeInvoiceExtractor.CleanInvoice(Today);
         data.VatAmount += 10m;
 
-        var warning = Assert.Single(ExtractedDataValidator.Validate(data, Today));
+        var warning = Assert.Single(ExtractedDataValidator.Validate(data, Today, TestRules.Allocation));
         Assert.Contains("מע״מ", warning);
     }
 
@@ -44,14 +45,14 @@ public class ExtractedDataValidatorTests
         var data = FakeInvoiceExtractor.CleanInvoice(Today);
         data.SupplierTaxId = "999999999";
 
-        var warning = Assert.Single(ExtractedDataValidator.Validate(data, Today));
+        var warning = Assert.Single(ExtractedDataValidator.Validate(data, Today, TestRules.Allocation));
         Assert.Contains("ספרת ביקורת", warning);
     }
 
     [Fact]
     public void The_needs_attention_demo_invoice_gets_both_warnings()
     {
-        var warnings = ExtractedDataValidator.Validate(FakeInvoiceExtractor.NeedsAttentionInvoice(Today), Today);
+        var warnings = ExtractedDataValidator.Validate(FakeInvoiceExtractor.NeedsAttentionInvoice(Today), Today, TestRules.Allocation);
 
         Assert.Equal(2, warnings.Count);
         Assert.Contains(warnings, w => w.Contains("סכום השורות"));
@@ -63,7 +64,7 @@ public class ExtractedDataValidatorTests
     {
         var data = new ExtractedData { InvoiceDate = Today.AddDays(1) };
 
-        var warnings = ExtractedDataValidator.Validate(data, Today);
+        var warnings = ExtractedDataValidator.Validate(data, Today, TestRules.Allocation);
 
         Assert.Contains(warnings, w => w.Contains("לא זוהו פריטים"));
         Assert.Contains(warnings, w => w.Contains("בעתיד"));

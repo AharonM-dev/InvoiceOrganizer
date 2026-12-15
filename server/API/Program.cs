@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Diagnostics;
 using System.Security.Authentication;
 using System.Security.Claims;
 using API.Services.Demo;
+using API.Services.Invoices;
 using Microsoft.AspNetCore.Mvc;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -21,6 +22,9 @@ builder.Services.AddDbContext<AppDbContext>(opt =>
 
 // Invoice extraction provider: Extraction:Provider = Fake (default) | Gemini.
 builder.Services.AddInvoiceExtraction(builder.Configuration);
+
+// The allocation-number schedule (spec §5.2a): dated thresholds, read by the invoice checks.
+builder.Services.Configure<AllocationNumberOptions>(builder.Configuration.GetSection(AllocationNumberOptions.SectionName));
 
 builder.Services.AddScoped<CategoryAuthorization>();
 builder.Services.AddScoped<SupplierResolver>();
