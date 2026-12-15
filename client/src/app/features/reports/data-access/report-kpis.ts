@@ -1,5 +1,6 @@
 import {
   CategorySummaryDto,
+  countedInvoices,
   InvoiceListDto,
 } from '../../../shared/data-access/invoices/invoice.model';
 import {
@@ -44,15 +45,17 @@ export interface ReportKpis {
  * Computes the reports KPI strip.
  *
  * `invoices` must already be filtered to `range` by the API (or be all invoices when
- * there is no range). `today` is injected so the "current month" rule is testable.
+ * there is no range). Only approved ones count, at their `amount` (spec §5.1).
+ * `today` is injected so the "current month" rule is testable.
  */
 export function calculateReportKpis(
-  invoices: InvoiceListDto[],
+  allInvoices: InvoiceListDto[],
   categories: CategorySummaryDto[],
   monthlyBudget: number,
   range: DateRangeFilter | null,
   today: Date,
 ): ReportKpis {
+  const invoices = countedInvoices(allInvoices);
   const totalSpend = sumTotals(invoices);
 
   // Average: over the months of the selected range, or, with no range, over the months
@@ -112,6 +115,29 @@ function invoiceSpanMonths(invoices: InvoiceListDto[]): number {
   return monthsBetweenInclusive(new Date(Math.min(...dates)), new Date(Math.max(...dates)));
 }
 
+export interface SupplierSpend {
+  name: string;
+  value: number;
+  /** Bar width relative to the first (largest) supplier, 0–100. */
+  pct: number;
+}
+
+/** The suppliers with the highest spend among the approved invoices, largest first. */
+export function topSuppliers(invoices: InvoiceListDto[], limit = 5): SupplierSpend[] {
+  const totals = new Map<string, number>();
+  for (const inv of countedInvoices(invoices)) {
+    const name = inv.supplierName || 'ללא ספק';
+    totals.set(name, (totals.get(name) ?? 0) + (Number(inv.amount) || 0));
+  }
+  const top = [...totals.entries()].sort((a, b) => b[1] - a[1]).slice(0, limit);
+  const max = top.length ? top[0][1] : 0;
+  return top.map(([name, value]) => ({
+    name,
+    value,
+    pct: max > 0 ? Math.round((value / max) * 100) : 0,
+  }));
+}
+
 function sumTotals(invoices: InvoiceListDto[]): number {
-  return invoices.reduce((sum, i) => sum + (Number(i.itemsTotal) || 0), 0);
+  return invoices.reduce((sum, i) => sum + (Number(i.amount) || 0), 0);
 }

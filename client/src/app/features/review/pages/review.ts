@@ -42,6 +42,16 @@ interface ReviewItem extends ExtractedItemDto {
 
 type DraftMeta = Omit<ExtractedData, 'items'>;
 
+/**
+ * The category every line has, or null when a line has none or the lines differ. The invoice's
+ * category is prefilled with it, so the invoice counts under it in the category breakdown, which
+ * uses the invoice's category only (D-5).
+ */
+export function sharedLineCategory(items: Pick<ExtractedItemDto, 'categoryId'>[]): number | null {
+  const first = items[0]?.categoryId ?? null;
+  return first != null && items.every((item) => item.categoryId === first) ? first : null;
+}
+
 @Component({
   selector: 'app-review',
   standalone: true,
@@ -95,6 +105,13 @@ export class Review implements OnInit {
   readonly isRejecting = signal(false);
 
   private nextKey = 1;
+
+  /**
+   * True while the invoice's category is a prefill from the lines, so it follows them as they
+   * change. False once the user sets or clears it, or when the server already filled it: those
+   * are never replaced.
+   */
+  private categoryFollowsLines = false;
 
   // ---- Derived state ---------------------------------------------------------------------------
 
@@ -195,6 +212,8 @@ export class Review implements OnInit {
         const { items, ...meta } = draft;
         this.draft.set({ ...meta, warnings: draft.warnings ?? [] });
         this.items.set((items ?? []).map((item) => ({ ...item, key: this.nextKey++ })));
+        this.categoryFollowsLines = meta.categoryId == null;
+        this.prefillCategoryFromLines();
         this.suppliers.set(suppliers);
         this.categories.set(categories);
         // The server pre-matches an existing supplier by tax id, then by name.
@@ -215,6 +234,8 @@ export class Review implements OnInit {
   // ---- Editing ---------------------------------------------------------------------------------
 
   patchDraft(patch: Partial<DraftMeta>): void {
+    // The user chose (or cleared) the invoice's category: stop prefilling it from the lines.
+    if ('categoryId' in patch) this.categoryFollowsLines = false;
     this.draft.update((d) => (d ? { ...d, ...patch } : d));
   }
 
@@ -222,6 +243,7 @@ export class Review implements OnInit {
     this.items.update((items) =>
       items.map((item) => (item.key === key ? { ...item, ...patch } : item)),
     );
+    if ('categoryId' in patch) this.prefillCategoryFromLines();
   }
 
   addItem(): void {
@@ -236,10 +258,19 @@ export class Review implements OnInit {
         categoryId: null,
       },
     ]);
+    this.prefillCategoryFromLines();
   }
 
   removeItem(key: number): void {
     this.items.update((items) => items.filter((item) => item.key !== key));
+    this.prefillCategoryFromLines();
+  }
+
+  /** While the invoice's category is a prefill: the lines' shared category, else none (D-5). */
+  private prefillCategoryFromLines(): void {
+    if (!this.categoryFollowsLines) return;
+    const categoryId = sharedLineCategory(this.items());
+    this.draft.update((d) => (d && d.categoryId !== categoryId ? { ...d, categoryId } : d));
   }
 
   lineTotal(item: ExtractedItemDto): number {
@@ -255,6 +286,24 @@ export class Review implements OnInit {
 
   getFieldError(field: string): string {
     return this.fieldErrors()[field] ?? '';
+  }
+
+  /**
+   * The user picks a supplier in the list. The invoice's category becomes that supplier's
+   * default, or empty when it has none (D-10): this is the one case where a category the server
+   * filled (the matched supplier's default) is replaced. With no category, the lines' shared
+   * category is prefilled again (D-5). Clearing the supplier keeps the category.
+   */
+  selectSupplier(supplierId: number | null): void {
+    const previous = this.selectedSupplierId();
+    this.selectedSupplierId.set(supplierId);
+    if (supplierId == null || supplierId === previous) return;
+
+    const supplier = this.suppliers().find((s) => s.id === supplierId);
+    const categoryId = supplier?.defaultCategoryId ?? null;
+    this.draft.update((d) => (d ? { ...d, categoryId } : d));
+    this.categoryFollowsLines = categoryId == null;
+    this.prefillCategoryFromLines();
   }
 
   // ---- Supplier / category modals --------------------------------------------------------------

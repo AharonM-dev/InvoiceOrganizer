@@ -25,7 +25,22 @@ namespace API.Controllers;
 [Route("api/[controller]")]
 public class InvoicesController(AppDbContext db, CategoryAuthorization categoryAuthorization) : ControllerBase
 {
-    private static readonly Expression<Func<Invoice, InvoiceDetailDto>> ToDetailDto = i => new InvoiceDetailDto
+    private static readonly Expression<Func<Invoice, InvoiceListDto>> ToListDto = WithAmount(i => new InvoiceListDto
+    {
+        Id = i.Id,
+        InvoiceNumber = i.InvoiceNumber,
+        InvoiceDate = i.InvoiceDate,
+        Status = i.Status,
+        ItemsTotal = i.ItemsTotal,
+        Total = i.Total,
+        Currency = i.Currency,
+        SupplierName = i.Supplier != null ? i.Supplier.Name : null,
+        DueDate = i.DueDate,
+        IsPaid = i.IsPaid,
+        HasFile = i.FilePath != null
+    }, dto => dto.Amount);
+
+    private static readonly Expression<Func<Invoice, InvoiceDetailDto>> ToDetailDto = WithAmount(i => new InvoiceDetailDto
     {
         Id = i.Id,
         InvoiceNumber = i.InvoiceNumber,
@@ -53,7 +68,21 @@ public class InvoicesController(AppDbContext db, CategoryAuthorization categoryA
             Quantity = item.Quantity,
             CategoryId = item.CategoryId
         }).ToList()
-    };
+    }, dto => dto.Amount);
+
+    /// <summary>
+    /// Adds <c>amount = InvoiceAmounts.Total(invoice)</c> to a DTO projection. The rule is invoked, not
+    /// written again, and EF inlines the invocation, so the amount is still computed in SQL.
+    /// </summary>
+    private static Expression<Func<Invoice, TDto>> WithAmount<TDto>(
+        Expression<Func<Invoice, TDto>> projection, Expression<Func<TDto, decimal>> amountProperty)
+    {
+        var init = (MemberInitExpression)projection.Body;
+        var property = ((MemberExpression)amountProperty.Body).Member;
+        var amount = Expression.Bind(property, Expression.Invoke(InvoiceAmounts.Total, projection.Parameters[0]));
+        return Expression.Lambda<Func<Invoice, TDto>>(
+            Expression.MemberInit(init.NewExpression, init.Bindings.Append(amount)), projection.Parameters);
+    }
 
     [HttpGet]
     public async Task<ActionResult<IEnumerable<InvoiceListDto>>> Get(
@@ -78,20 +107,7 @@ public class InvoicesController(AppDbContext db, CategoryAuthorization categoryA
         var data = await q
             .OrderByDescending(i => i.InvoiceDate)
             .ThenByDescending(i => i.Id)
-            .Select(i => new InvoiceListDto
-            {
-                Id = i.Id,
-                InvoiceNumber = i.InvoiceNumber,
-                InvoiceDate = i.InvoiceDate,
-                Status = i.Status,
-                ItemsTotal = i.ItemsTotal,
-                Total = i.Total,
-                Currency = i.Currency,
-                SupplierName = i.Supplier != null ? i.Supplier.Name : null,
-                DueDate = i.DueDate,
-                IsPaid = i.IsPaid,
-                HasFile = i.FilePath != null
-            })
+            .Select(ToListDto)
             .ToListAsync();
         return Ok(data);
     }

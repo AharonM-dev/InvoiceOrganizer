@@ -20,6 +20,7 @@ import {
 import {
   InvoiceListDto,
   CategorySummaryDto,
+  countedInvoices,
 } from '../../../shared/data-access/invoices/invoice.model';
 import { InvoiceAnalytics } from '../../../shared/analytics/invoiceAnalytics.service';
 import { ReportTrendBuilder } from '../../../shared/analytics/report-trend';
@@ -29,7 +30,7 @@ import {
   getTrendWindow,
   ReportRange,
 } from '../../../shared/analytics/invoiceAnalyticsDate';
-import { calculateReportKpis, DateRangeFilter } from '../data-access/report-kpis';
+import { calculateReportKpis, DateRangeFilter, topSuppliers } from '../data-access/report-kpis';
 import { ChartComponent } from '../../../shared/ui/chart/chart';
 import { KpiCard } from '../../../shared/ui/kpi-card/kpi-card';
 import { PageState } from '../../../shared/ui/page-state/page-state';
@@ -107,7 +108,8 @@ export class Reports implements OnInit {
     ),
   );
 
-  readonly hasInvoicesInView = computed(() => this.invoices().length > 0);
+  /** Whether the range has anything counted (approved), so its figures aren't all zero. */
+  readonly hasInvoicesInView = computed(() => countedInvoices(this.invoices()).length > 0);
 
   readonly periodLabel = computed(() => (this.appliedRange() ? 'בטווח שנבחר' : 'כל התקופה'));
 
@@ -152,20 +154,7 @@ export class Reports implements OnInit {
   );
 
   /** Top 5 suppliers by spend in the current view, with bar widths relative to the first. */
-  readonly topVendorsList = computed(() => {
-    const totals = new Map<string, number>();
-    for (const inv of this.invoices()) {
-      const name = inv.supplierName || 'ללא ספק';
-      totals.set(name, (totals.get(name) ?? 0) + (Number(inv.itemsTotal) || 0));
-    }
-    const top = [...totals.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
-    const max = top.length ? top[0][1] : 0;
-    return top.map(([name, value]) => ({
-      name,
-      value,
-      pct: max > 0 ? Math.round((value / max) * 100) : 0,
-    }));
-  });
+  readonly topVendorsList = computed(() => topSuppliers(this.invoices()));
 
   /* Trend chart header: reflects the active grain and date window. */
   readonly trendTitle = computed(() => {

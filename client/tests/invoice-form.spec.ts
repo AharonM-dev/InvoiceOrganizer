@@ -111,7 +111,8 @@ test('edit an uploaded invoice', async ({ page, seedApi }) => {
 
   await expect(page).toHaveURL(/\/invoices$/);
   const updatedRow = await findRow(page, invoiceNumber);
-  await expect(updatedRow.locator('.inv-cell-amount')).toHaveText('950.00');
+  // The list shows the document total including VAT (837.80), not the lines (spec §5.1).
+  await expect(updatedRow.locator('.inv-cell-amount')).toHaveText('837.80');
 
   const after = await seedApi.get<InvoiceDetail & { allocationNumber: string | null }>(
     `/api/invoices/${invoiceId}`,

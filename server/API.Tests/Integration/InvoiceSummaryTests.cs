@@ -76,6 +76,30 @@ public class InvoiceSummaryTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task The_list_and_detail_amount_is_the_document_total_with_the_same_fallbacks()
+    {
+        var user = await factory.RegisterUserAsync();
+        var supplierId = await user.CreateSupplierAsync();
+        var categoryId = (await user.GetCategoriesAsync()).First().Id;
+
+        var expected = new Dictionary<int, decimal>
+        {
+            [await user.CreateManualInvoiceAsync(Invoice(supplierId, categoryId, 100m, 18m, 118m))] = 118m,             // total
+            [await user.CreateManualInvoiceAsync(Invoice(supplierId, categoryId, 200m, 36m, total: null))] = 236m,      // subtotal + VAT
+            [await user.CreateManualInvoiceAsync(Invoice(supplierId, categoryId, 300m, vat: null, total: null, 40m))] = 40m, // lines
+        };
+
+        var list = (await user.Client.GetFromJsonAsync<List<InvoiceListDto>>("/api/invoices"))!;
+        Assert.Equal(expected, list.ToDictionary(i => i.Id, i => i.Amount));
+
+        foreach (var (id, amount) in expected)
+        {
+            var detail = (await user.Client.GetFromJsonAsync<InvoiceDetailDto>($"/api/invoices/{id}"))!;
+            Assert.Equal(amount, detail.Amount);
+        }
+    }
+
+    [Fact]
     public async Task An_invoice_without_vat_has_vat_zero_and_its_total_before_vat()
     {
         var user = await factory.RegisterUserAsync();
