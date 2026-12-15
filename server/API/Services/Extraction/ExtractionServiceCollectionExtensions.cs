@@ -16,13 +16,16 @@ public static class ExtractionServiceCollectionExtensions
         services.Configure<ExtractionOptions>(section);
         services.TryAddSingleton(TimeProvider.System);
 
+        // Always registered: demo accounts use it whatever the provider (D-19, OcrWorker).
+        services.TryAddScoped<FakeInvoiceExtractor>();
+
         var provider = section[nameof(ExtractionOptions.Provider)];
         if (string.IsNullOrWhiteSpace(provider))
             provider = ExtractionProviders.Fake;
 
         if (provider.Equals(ExtractionProviders.Fake, StringComparison.OrdinalIgnoreCase))
         {
-            services.AddScoped<IInvoiceExtractor, FakeInvoiceExtractor>();
+            services.AddScoped<IInvoiceExtractor>(sp => sp.GetRequiredService<FakeInvoiceExtractor>());
         }
         else if (provider.Equals(ExtractionProviders.Gemini, StringComparison.OrdinalIgnoreCase))
         {

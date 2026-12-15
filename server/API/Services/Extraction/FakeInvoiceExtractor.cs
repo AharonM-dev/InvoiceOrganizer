@@ -7,8 +7,9 @@ namespace API.Services.Extraction;
 /// <summary>
 /// Default provider. Returns fixed, clearly fictitious demo data so the whole
 /// upload → extraction → review → save flow runs without any API key.
-/// The document content is never read, only hashed to pick one of two scenarios:
-/// a clean invoice, or one with deliberate inconsistencies that trigger validation warnings.
+/// The document content is never read, only hashed to pick one of three scenarios (<see cref="ScenarioFor"/>):
+/// two clean invoices from different suppliers, or one with deliberate inconsistencies that trigger
+/// validation warnings. The same file always gets the same scenario, so a retry gives the same draft.
 /// </summary>
 public class FakeInvoiceExtractor : IInvoiceExtractor
 {
@@ -27,10 +28,19 @@ public class FakeInvoiceExtractor : IInvoiceExtractor
             await Task.Delay(_options.FakeDelayMilliseconds, ct);
 
         var today = DateOnly.FromDateTime(_time.GetLocalNow().DateTime);
-        var needsAttention = file.Length > 0 && SHA256.HashData(file)[0] % 2 == 1;
-
-        return needsAttention ? NeedsAttentionInvoice(today) : CleanInvoice(today);
+        return DraftFor(ScenarioFor(file), today);
     }
+
+    /// <summary>The scenario a file gets: picked by the first byte of its SHA-256; an empty file is clean.</summary>
+    public static FakeScenario ScenarioFor(byte[] file) =>
+        file.Length == 0 ? FakeScenario.Clean : (FakeScenario)(SHA256.HashData(file)[0] % 3);
+
+    public static ExtractedData DraftFor(FakeScenario scenario, DateOnly today) => scenario switch
+    {
+        FakeScenario.NeedsAttention => NeedsAttentionInvoice(today),
+        FakeScenario.SecondClean => SecondCleanInvoice(today),
+        _ => CleanInvoice(today),
+    };
 
     /// <summary>Consistent totals and a valid (fictitious) tax id: no warnings expected.</summary>
     public static ExtractedData CleanInvoice(DateOnly today) => new()
@@ -68,4 +78,30 @@ public class FakeInvoiceExtractor : IInvoiceExtractor
         VatAmount = 179.98m,
         Total = 1179.88m,
     };
+
+    /// <summary>A second clean invoice, from another fictitious supplier: no warnings expected.</summary>
+    public static ExtractedData SecondCleanInvoice(DateOnly today) => new()
+    {
+        SupplierName = "משרדיה לדוגמה בע״מ",
+        SupplierTaxId = "517654323", // passes the check digit, not a real company
+        InvoiceNumber = "DEMO-3003",
+        InvoiceDate = today.AddDays(-6),
+        Currency = "ILS",
+        Items =
+        [
+            new() { Name = "טונר למדפסת (הדגמה)", UnitPrice = 289.00m, Quantity = 1, LineTotal = 289.00m },
+            new() { Name = "קלסרים, חבילה (הדגמה)", UnitPrice = 34.90m, Quantity = 3, LineTotal = 104.70m },
+        ],
+        Subtotal = 393.70m,
+        VatAmount = 70.87m,
+        Total = 464.57m,
+    };
+}
+
+/// <summary>The Fake provider's drafts; the value is the file hash's first byte modulo 3.</summary>
+public enum FakeScenario
+{
+    Clean = 0,
+    NeedsAttention = 1,
+    SecondClean = 2,
 }

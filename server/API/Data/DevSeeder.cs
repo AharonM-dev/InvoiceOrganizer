@@ -30,7 +30,7 @@ public static class DevSeeder
     private const int DemoMonths = 4;
 
     // Fictitious suppliers; every tax id has a valid Israeli check digit.
-    // The first one is the supplier FakeInvoiceExtractor's "clean" scenario returns.
+    // The first two are the suppliers FakeInvoiceExtractor's two clean scenarios return.
     private static readonly (string Name, string TaxId)[] Suppliers =
     [
         ("ספק לדוגמה בע״מ", "999999998"),
@@ -97,35 +97,43 @@ public static class DevSeeder
         user.PasswordHash = new PasswordHasher<Users>().HashPassword(user, options.Password);
 
         var categories = DefaultCategories.For(user).ToList();
-        var suppliers = Suppliers
-            .Select(s => new Supplier
-            {
-                Name = s.Name,
-                TaxId = s.TaxId,
-                DealerType = DealerType.Company,
-                UserId = user.Id,
-                User = user,
-            })
-            .ToList();
+        var suppliers = DemoSuppliers(user);
 
         db.Users.Add(user);
         db.Categories.AddRange(categories);
         db.Suppliers.AddRange(suppliers);
-        db.Invoices.AddRange(DemoInvoices(user, suppliers, categories, today));
+        db.Invoices.AddRange(DemoInvoices(user, suppliers, categories, today, DemoInvoiceCount, DemoMonths));
         await db.SaveChangesAsync();
         return true;
     }
 
-    /// <summary>Clearly fictitious invoices spread over the last months (current month included), never in the future.</summary>
-    private static IEnumerable<Invoice> DemoInvoices(Users user, List<Supplier> suppliers, List<Category> categories, DateOnly today)
+    /// <summary>The fictitious suppliers, for a new user. Shared with the demo accounts (Services/Demo).</summary>
+    public static List<Supplier> DemoSuppliers(Users user) => Suppliers
+        .Select(s => new Supplier
+        {
+            Name = s.Name,
+            TaxId = s.TaxId,
+            DealerType = DealerType.Company,
+            UserId = user.Id,
+            User = user,
+        })
+        .ToList();
+
+    /// <summary>
+    /// <paramref name="count"/> clearly fictitious, approved invoices spread over the last <paramref name="months"/>
+    /// months (current month included), never in the future. <paramref name="categories"/> must hold the default
+    /// categories. Shared with the demo accounts (Services/Demo).
+    /// </summary>
+    public static IEnumerable<Invoice> DemoInvoices(Users user, List<Supplier> suppliers, List<Category> categories,
+        DateOnly today, int count, int months)
     {
         var random = new Random(42); // fixed seed: the same demo data on every fresh database
         var categoryByName = categories.ToDictionary(c => c.Name);
         var firstOfThisMonth = new DateOnly(today.Year, today.Month, 1);
 
-        for (var i = 0; i < DemoInvoiceCount; i++)
+        for (var i = 0; i < count; i++)
         {
-            var monthsAgo = i % DemoMonths;
+            var monthsAgo = i % months;
             var monthStart = firstOfThisMonth.AddMonths(-monthsAgo);
             var lastDay = monthsAgo == 0 ? today.Day : 28;
             var date = monthStart.AddDays(random.Next(0, lastDay));

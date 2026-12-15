@@ -8,6 +8,8 @@ using API.Hubs;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Diagnostics;
 using System.Security.Authentication;
+using System.Security.Claims;
+using API.Services.Demo;
 using Microsoft.AspNetCore.Mvc;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -24,6 +26,9 @@ builder.Services.AddScoped<CategoryAuthorization>();
 builder.Services.AddScoped<SupplierResolver>();
 
 builder.Services.AddScoped<ITokenService, TokenService>();
+
+// Demo accounts: POST api/account/demo with its rate limit, and the job that deletes them after 24 hours.
+builder.Services.AddDemoAccounts(builder.Configuration);
 
 builder.Services.AddSingleton<IBackgroundTaskQueue>(ctx => new BackgroundTaskQueue(100));
 builder.Services.AddSingleton<OcrWorker>();
@@ -58,6 +63,15 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 if (!string.IsNullOrEmpty(accessToken) && path.StartsWithSegments("/hubs"))
                     context.Token = accessToken;
                 return Task.CompletedTask;
+            },
+            // A valid token of a deleted account (a demo account after cleanup, or after DELETE api/account)
+            // is a 401, not a request that fails later on a missing user.
+            OnTokenValidated = async context =>
+            {
+                var userId = context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+                var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+                if (string.IsNullOrEmpty(userId) || !await db.Users.AnyAsync(u => u.Id == userId, context.HttpContext.RequestAborted))
+                    context.Fail("The account no longer exists.");
             }
         };
     });
@@ -111,6 +125,8 @@ app.UseExceptionHandler(errorApp =>
 });
 
 app.UseCors("AngularPolicy");
+
+app.UseRateLimiter();
 
 app.UseHttpsRedirection();
 

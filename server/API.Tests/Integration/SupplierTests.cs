@@ -1,7 +1,11 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
 using API.DTOs;
 using API.Entities;
+using API.Services.Extraction;
 using API.Tests.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
 
@@ -79,16 +83,22 @@ public class SupplierTests(ApiFactory factory) : IClassFixture<ApiFactory>
         // The Fake "clean" scenario prints tax id 999999998; the name differs on purpose.
         var supplierId = await user.CreateSupplierAsync("Stored under another name", "999999998");
 
-        for (var attempt = 0; attempt < 10; attempt++)
-        {
-            var draft = await user.WaitForDraftAsync(await user.UploadAsync());
-            if (draft.SupplierTaxId != "999999998")
-                continue; // the other Fake scenario; try another file
+        // A file the Fake extractor maps to its "clean" scenario, so the test never depends on a random hash.
+        byte[] bytes;
+        var n = 0;
+        do bytes = Encoding.UTF8.GetBytes($"fake document {n++}");
+        while (FakeInvoiceExtractor.ScenarioFor(bytes) != FakeScenario.Clean);
 
-            Assert.Equal(supplierId, draft.SupplierId);
-            return;
-        }
+        using var form = new MultipartFormDataContent();
+        var file = new ByteArrayContent(bytes);
+        file.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+        form.Add(file, "file", "invoice.png");
+        var upload = await user.Client.PostAsync("/api/upload", form);
+        upload.EnsureSuccessStatusCode();
+        var documentId = (await upload.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("uploadedDocumentId").GetInt32();
 
-        Assert.Fail("The Fake extractor never returned the clean scenario.");
+        var draft = await user.WaitForDraftAsync(documentId);
+        Assert.Equal("999999998", draft.SupplierTaxId);
+        Assert.Equal(supplierId, draft.SupplierId);
     }
 }

@@ -11,6 +11,8 @@ namespace API.Services
     /// <summary>
     /// Drains the background queue: extracts each uploaded document with the configured
     /// <see cref="IInvoiceExtractor"/>, stores the draft for review and notifies the owner via SignalR.
+    /// A demo account's documents always go to <see cref="FakeInvoiceExtractor"/>, whatever
+    /// <c>Extraction:Provider</c> says, so the public demo never reaches a paid provider (D-19).
     /// </summary>
     public class OcrWorker : BackgroundService
     {
@@ -66,12 +68,16 @@ namespace API.Services
         {
             using var scope = _scopeFactory.CreateScope();
             var context = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            var extractor = scope.ServiceProvider.GetRequiredService<IInvoiceExtractor>();
             var env = scope.ServiceProvider.GetRequiredService<IWebHostEnvironment>();
             var time = scope.ServiceProvider.GetRequiredService<TimeProvider>();
 
             var doc = await context.UploadedDocuments.FirstOrDefaultAsync(d => d.Id == documentId, ct);
             if (doc == null) return;
+
+            var isDemo = await context.Users.AnyAsync(u => u.Id == doc.UserId && u.IsDemo, ct);
+            IInvoiceExtractor extractor = isDemo
+                ? scope.ServiceProvider.GetRequiredService<FakeInvoiceExtractor>()
+                : scope.ServiceProvider.GetRequiredService<IInvoiceExtractor>();
 
             try
             {

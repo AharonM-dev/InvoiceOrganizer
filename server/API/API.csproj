@@ -31,4 +31,9 @@
     <Content Update="Services\Extraction\Gemini\Samples\**" CopyToPublishDirectory="Never" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Fictitious demo documents (Services/Demo), copied per demo account into wwwroot/uploads at runtime. -->
+    <None Update="DemoAssets\**" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
