@@ -11,16 +11,22 @@ public sealed record SummaryInvoice(
 /// <summary>Something waiting for review, dated in a period; <see cref="Estimate"/> is null when no total was extracted.</summary>
 public sealed record PendingItem(DateOnly Date, decimal? Estimate);
 
-/// <summary>What a row of "where the money went" stands for. Codes only: the client owns the wording (Q-10).</summary>
+/// <summary>
+/// What a row of "where the money went" stands for. Codes only: the client owns the wording (Q-10). Sent in
+/// kebab-case, like the other codes (D-20).
+/// </summary>
 [JsonConverter(typeof(JsonStringEnumConverter<CategoryShareKind>))]
 public enum CategoryShareKind
 {
+    [JsonStringEnumMemberName("category")]
     Category,
 
     /// <summary>Invoices with no category; ranked like a category.</summary>
+    [JsonStringEnumMemberName("uncategorized")]
     Uncategorized,
 
     /// <summary>Everything after the top categories.</summary>
+    [JsonStringEnumMemberName("other")]
     Other,
 }
 

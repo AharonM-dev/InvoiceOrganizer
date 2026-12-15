@@ -100,7 +100,7 @@ public class PeriodSummaryTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         var json = await user.Client.GetStringAsync($"/api/periods/{March:yyyy-MM-dd}/summary");
 
-        Assert.Contains("\"kind\":\"Uncategorized\"", json);
+        Assert.Contains("\"kind\":\"uncategorized\"", json);
     }
 
     [Fact]

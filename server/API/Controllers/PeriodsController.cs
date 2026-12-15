@@ -1,10 +1,8 @@
-using System.Text.Json;
-using API.Constants;
 using API.Data;
-using API.DTOs.Ocr;
 using API.DTOs.Periods;
 using API.Entities;
 using API.Extensions;
+using API.Services.Documents;
 using API.Services.Invoices;
 using API.Services.Periods;
 using Microsoft.AspNetCore.Authorization;
@@ -25,9 +23,6 @@ namespace API.Controllers;
 [Route("api/[controller]")]
 public class PeriodsController(AppDbContext db, TimeProvider time) : ControllerBase
 {
-    // Waiting for the user: still extracting, ready for review, or failed (to retry or reject).
-    private static readonly string[] PendingStatuses = [OcrStatuses.Pending, OcrStatuses.PendingValidation, OcrStatuses.Failed];
-
     private static readonly Func<Invoice, decimal> TotalOf = InvoiceAmounts.Total.Compile();
     private static readonly Func<Invoice, decimal> VatOf = InvoiceAmounts.Vat.Compile();
     private static readonly Func<Invoice, decimal> PreVatOf = InvoiceAmounts.PreVat.Compile();
@@ -282,12 +277,13 @@ public class PeriodsController(AppDbContext db, TimeProvider time) : ControllerB
         var loaded = await invoices.ToListAsync();
 
         var documents = await db.UploadedDocuments.AsNoTracking()
-            .Where(d => d.UserId == userId && PendingStatuses.Contains(d.OcrStatus))
-            .Select(d => new { d.UploadedAt, d.ExtractedJson })
+            .Where(d => d.UserId == userId && PendingDrafts.Statuses.Contains(d.OcrStatus))
+            .Select(d => new { d.OcrStatus, d.UploadedAt, d.ExtractedJson })
             .ToListAsync();
+        // Documents as the waiting list shows them (PendingDrafts), and invoices still waiting for review.
         var pending = documents
-            .Select(d => (Draft: ReadDraft(d.ExtractedJson), d.UploadedAt))
-            .Select(d => new PendingItem(d.Draft?.InvoiceDate ?? LocalDate(d.UploadedAt), Estimate(d.Draft)))
+            .Select(d => PendingDrafts.Read(d.OcrStatus, d.ExtractedJson, d.UploadedAt, time.LocalTimeZone))
+            .Select(d => new PendingItem(d.Date, d.Estimate))
             .Concat(loaded.Where(i => i.Status == InvoiceStatus.PendingReview).Select(i => new PendingItem(i.InvoiceDate, TotalOf(i))))
             .ToList();
 
@@ -302,32 +298,6 @@ public class PeriodsController(AppDbContext db, TimeProvider time) : ControllerB
 
         return new PeriodData(length, loaded.Where(i => i.Status == InvoiceStatus.Approved).ToList(), pending, records);
     }
-
-    /// <summary>The extracted draft; null when extraction has not run or the JSON is unreadable.</summary>
-    private static ExtractedData? ReadDraft(string? json)
-    {
-        if (string.IsNullOrWhiteSpace(json))
-            return null;
-        try
-        {
-            return JsonSerializer.Deserialize<ExtractedData>(json);
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
-    }
-
-    /// <summary>
-    /// A pending document's estimated amount including VAT: its extracted total, else pre-VAT + VAT when both were
-    /// extracted; null (counted, not estimated) otherwise. Extracted lines are not summed: too unreliable for a figure.
-    /// </summary>
-    private static decimal? Estimate(ExtractedData? draft) =>
-        draft?.Total ?? (draft?.Subtotal is { } subtotal && draft.VatAmount is { } vat ? subtotal + vat : null);
-
-    /// <summary>Upload times are stored in UTC; the period is chosen by the server's local date.</summary>
-    private DateOnly LocalDate(DateTime utc) =>
-        DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), time.LocalTimeZone));
 
     private sealed record PeriodData(ReportingPeriodLength Length, List<Invoice> Approved, List<PendingItem> Pending, List<ReportingPeriod> Records)
     {

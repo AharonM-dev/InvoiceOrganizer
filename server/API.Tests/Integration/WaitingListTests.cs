@@ -160,7 +160,7 @@ public class WaitingListTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var item = Assert.Single(JsonSerializer.Deserialize<List<WaitingItemDto>>(json, JsonSerializerOptions.Web)!);
         Assert.Equal((documentId, WaitingStatus.ToReview), (item.Id, item.Status));
         Assert.NotNull(item.SupplierName);
-        Assert.Contains("\"status\":\"ToReview\"", json);
+        Assert.Contains("\"status\":\"to-review\"", json);
     }
 
     [Fact]
