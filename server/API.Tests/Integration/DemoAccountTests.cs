@@ -13,6 +13,7 @@ using API.Services.Extraction;
 using API.Services.Periods;
 using API.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 
 namespace API.Tests.Integration;
 
@@ -29,14 +30,16 @@ public class DemoAccountTests(DemoApiFactory factory) : IClassFixture<DemoApiFac
         Assert.EndsWith("@demo.invalid", user.Email);
         Assert.Equal(DemoAccountService.Username, user.Username);
 
-        // The token works, and expires with the account (24 hours), not in 7 days.
+        // The token works, and ends before the account (24 hours), not in 7 days: early by the clock skew that
+        // validation allows, so it is never accepted once the cleanup may delete the account.
         var profile = await client.GetFromJsonAsync<ProfileDto>("/api/account/profile");
         Assert.Equal(user.Id, profile!.Id);
         Assert.Equal(0m, profile.Budget); // the budget is not part of the demo (R8.2)
         var stored = await factory.WithDbAsync(db => db.Users.AsNoTracking().SingleAsync(u => u.Id == user.Id));
         Assert.True(stored.IsDemo);
         var expires = new JwtSecurityTokenHandler().ReadJwtToken(user.Token).ValidTo;
-        Assert.Equal(stored.CreatedAt!.Value.AddHours(24), expires, TimeSpan.FromSeconds(2));
+        Assert.Equal(TimeSpan.FromMinutes(5), TokenValidationParameters.DefaultClockSkew);
+        Assert.Equal(stored.CreatedAt!.Value.AddHours(24) - TokenValidationParameters.DefaultClockSkew, expires, TimeSpan.FromSeconds(2));
 
         // Three months of approved history: the current month and the two before it.
         var periods = (await client.GetFromJsonAsync<List<PeriodDto>>("/api/periods"))!;

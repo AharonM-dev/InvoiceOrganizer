@@ -16,20 +16,23 @@ public class AccountDeletion(AppDbContext context, IWebHostEnvironment env, ILog
         if (!await context.Users.AnyAsync(u => u.Id == userId, ct))
             return false;
 
-        // Read the file paths before the rows that point to them are gone.
-        var filePaths = await context.UploadedDocuments
-            .Where(d => d.UserId == userId)
-            .Select(d => d.FilePath)
-            .ToListAsync(ct);
-        filePaths.AddRange(await context.Invoices
-            .Where(i => i.UserId == userId && i.FilePath != null)
-            .Select(i => i.FilePath!)
-            .ToListAsync(ct));
+        List<string> filePaths;
 
         // Explicit deletes in FK order instead of relying on cascade configuration. Reporting periods and their
         // export snapshots go with the user through the database cascade (AppDbContext).
         await using (var tx = await context.Database.BeginTransactionAsync(ct))
         {
+            // Read the file paths inside the transaction (SQLite's BEGIN IMMEDIATE holds off other writers), so an
+            // upload saved meanwhile can't leave a file whose row is deleted, and before the rows are gone.
+            filePaths = await context.UploadedDocuments
+                .Where(d => d.UserId == userId)
+                .Select(d => d.FilePath)
+                .ToListAsync(ct);
+            filePaths.AddRange(await context.Invoices
+                .Where(i => i.UserId == userId && i.FilePath != null)
+                .Select(i => i.FilePath!)
+                .ToListAsync(ct));
+
             await context.InvoiceItems.Where(i => i.Invoice.UserId == userId).ExecuteDeleteAsync(ct);
             await context.Invoices.Where(i => i.UserId == userId).ExecuteDeleteAsync(ct);
             await context.Suppliers.Where(s => s.UserId == userId).ExecuteDeleteAsync(ct);

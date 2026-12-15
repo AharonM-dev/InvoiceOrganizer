@@ -46,15 +46,20 @@ public class TokenService(IConfiguration config, IOptions<DemoOptions> demo) : I
         return tokenHandler.WriteToken(token);
     }
 
-    /// <summary>Seven days; a demo account's token expires with the account (G4-04), never later.</summary>
+    /// <summary>
+    /// Seven days. A demo account's token ends before the account does (G4-04): validation accepts a token up to
+    /// the default clock skew (5 minutes) after it expires, so it expires that much earlier and is never accepted
+    /// once the cleanup may delete the account.
+    /// </summary>
     private DateTime ExpiresAt(Users user)
     {
         var expires = DateTime.UtcNow.Add(Lifetime);
         if (user.IsDemo && user.CreatedAt is { } createdAt)
         {
             var accountEnd = DateTime.SpecifyKind(createdAt, DateTimeKind.Utc).Add(demo.Value.Lifetime);
-            if (accountEnd < expires)
-                expires = accountEnd;
+            var lastAccepted = accountEnd - TokenValidationParameters.DefaultClockSkew;
+            if (lastAccepted < expires)
+                expires = lastAccepted;
         }
         return expires;
     }
