@@ -3,6 +3,7 @@ import { loginAsSeedUser } from './support/seed-user';
 
 /** Reports → pick 1st of this month .. today in the range picker → KPIs and trend follow the range. */
 test('reports date range filter', async ({ page }) => {
+  test.skip(true, 'Reports redirects to /home since R3 (D-23); R8.1 deletes the page.');
   const today = new Date();
   const pad = (n: number) => String(n).padStart(2, '0');
   const ymd = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;

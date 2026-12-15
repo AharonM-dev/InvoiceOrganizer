@@ -1,8 +1,10 @@
+/* The bar stays on top and the page scrolls under it, in main. 100dvh, not 100vh, so the iOS
+   Safari toolbar never hides the bottom of the page (spec §10). */
 .wf-shell {
   display: flex;
-  flex-direction: row;
+  flex-direction: column;
   width: 100%;
-  height: 100vh;
+  height: 100dvh;
   background: var(--wf-bg);
   color: var(--wf-text);
   overflow: hidden;
@@ -10,12 +12,51 @@
 
 .wf-shell-main {
   flex: 1;
-  min-width: 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   overflow-y: auto;
   background: var(--wf-bg);
 }
 
-/* Pages render their own <app-top-bar> at the top and a .wf-page wrapper
-   below it. The TopBar sticks; the page content scrolls within main. */
+/* Pages render their own <app-top-bar> (the page title) at the top and a .wf-page wrapper below
+   it. The title sticks; the page content scrolls within main. */
+
+/* Tablet and desktop, on an invoice: "→ חזרה לבית" / "→ חזרה לחשבוניות" above the page. */
+.wf-shell-back {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 6px;
+  min-height: 44px;
+  margin-inline: calc(var(--wf-space-page) - 8px);
+  margin-block-start: 8px;
+  padding: 0 8px;
+  border-radius: var(--wf-radius-sm);
+  color: var(--wf-text-secondary);
+  font-weight: var(--wf-weight-medium);
+  text-decoration: none;
+}
+
+.wf-shell-back:hover {
+  color: var(--wf-text);
+  background: var(--wf-surface-2);
+}
+
+@media (max-width: 1024px) {
+  .wf-shell-back {
+    margin-inline: calc(var(--wf-space-page-compact) - 8px);
+  }
+}
+
+@media (max-width: 767.98px) {
+  /* The phone has the arrow in the bar. */
+  .wf-shell-back {
+    display: none;
+  }
+
+  /* Room under the last row for the floating button: 56 + 32 + the safe area (B3 §1.1). */
+  .wf-shell-main.has-fab {
+    padding-block-end: calc(var(--wf-fab-size) + 32px + env(safe-area-inset-bottom));
+  }
+}

@@ -51,21 +51,21 @@ for (const scenario of SCENARIOS) {
 }
 
 /*
- * The app is light only (G3-05): a dark OS must render the same pixels. The Reports datepicker is a
- * PrimeNG overlay, where a dark colour scheme would show first. It is compared with the light
+ * The app is light only (G3-05): a dark OS must render the same pixels. The Review supplier select
+ * is a PrimeNG overlay, where a dark colour scheme would show first. It is compared with the light
  * baseline and never written: under --update-snapshots it is skipped, so a dark render cannot
  * replace the light baseline.
  */
-test('dark OS renders the light reports-datepicker', async ({ page }, testInfo) => {
+test('dark OS renders the light review-supplier-select', async ({ page }, testInfo) => {
   test.skip(
     testInfo.config.updateSnapshots === 'all' || testInfo.config.updateSnapshots === 'changed',
     'compares with the light baseline only',
   );
-  const scenario = SCENARIOS.find((s) => s.name === 'reports-datepicker');
-  if (!scenario) throw new Error('The dark-OS test needs the reports-datepicker scenario');
+  const scenario = SCENARIOS.find((s) => s.name === 'review-supplier-select');
+  if (!scenario) throw new Error('The dark-OS test needs the review-supplier-select scenario');
   // A skipped scenario may have no baseline, and comparing would then write the dark render as one.
   test.skip(!!scenario.skip, scenario.skip);
   const desktop = combosFor(scenario).find((c) => c.viewport === 'desktop');
-  if (!desktop) throw new Error('The dark-OS test needs reports-datepicker at desktop width');
+  if (!desktop) throw new Error('The dark-OS test needs review-supplier-select at desktop width');
   await shoot(page, scenario, desktop, 'dark');
 });

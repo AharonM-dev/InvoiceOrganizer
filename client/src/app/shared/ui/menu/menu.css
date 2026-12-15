@@ -1,0 +1,38 @@
+/* Placement: under the trigger, aligned to its inline-end edge (the left in RTL). The parent of
+   the trigger and the menu is `position: relative`. The items and the header are projected, so
+   their styles are global (styles/primitives.css, .wf-menu-item and .wf-menu-header). */
+:host {
+  position: absolute;
+  inset-block-start: calc(100% + 6px);
+  inset-inline-end: 0;
+  z-index: var(--wf-z-menu);
+}
+
+.wf-menu-panel {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 220px;
+  max-inline-size: min(320px, calc(100vw - 32px));
+  padding: 6px;
+  background: var(--wf-surface);
+  border-radius: var(--wf-radius-xl);
+  box-shadow: var(--wf-shadow-overlay);
+  animation: wf-menu-in var(--wf-duration-medium) var(--wf-ease-out);
+}
+
+.wf-menu-panel[hidden] {
+  display: none;
+}
+
+.wf-menu-list {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Under prefers-reduced-motion, base.css shortens every animation to near zero. */
+@keyframes wf-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}

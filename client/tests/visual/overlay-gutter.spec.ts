@@ -33,12 +33,6 @@ async function overlayMarginTop(
     });
 }
 
-test('the Reports datepicker opens 2px below its field', async ({ page }) => {
-  expect(await overlayMarginTop(page, 'reports-datepicker', 'desktop', '.p-datepicker-panel')).toBe(
-    '2px',
-  );
-});
-
 test('the Review supplier select opens 2px below its field on mobile', async ({ page }) => {
   expect(
     await overlayMarginTop(page, 'review-supplier-select', 'mobile', '.p-select-overlay'),

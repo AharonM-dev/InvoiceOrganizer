@@ -1,6 +1,6 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { Page, Route } from '@playwright/test';
+import { Page, Route, WebSocketRoute } from '@playwright/test';
 import { Fixtures, fixedNow, loadFixtures } from './fixtures';
 
 /** A replacement response for one API request, keyed like the fixtures: "GET /api/...?query". */
@@ -115,7 +115,13 @@ function documentFile(pathname: string, { meta, file }: Fixtures): Buffer | null
 
 const RS = '\u001e'; // SignalR JSON protocol record separator
 
-/** A hub that accepts the connection and JoinUserGroup, and never sends a notification. */
+/** The page's open hub connection, once the app has joined; see sendOcrFinished. */
+const hubs = new WeakMap<Page, WebSocketRoute>();
+
+/**
+ * A hub that accepts the connection and JoinUserGroup. It sends a notification only when a test
+ * asks for one with sendOcrFinished.
+ */
 async function mockSignalR(page: Page): Promise<void> {
   await page.route('**/hubs/ocr/negotiate**', (route) =>
     route.fulfill({
@@ -128,6 +134,7 @@ async function mockSignalR(page: Page): Promise<void> {
     }),
   );
   await page.routeWebSocket(/\/hubs\/ocr/, (ws) => {
+    hubs.set(page, ws);
     ws.onMessage((message) => {
       for (const record of String(message).split(RS).filter(Boolean)) {
         const msg = JSON.parse(record);
@@ -139,6 +146,19 @@ async function mockSignalR(page: Page): Promise<void> {
       }
     });
   });
+}
+
+/** Sends the hub's OcrFinished for a document, as the server does once it has read it. */
+export function sendOcrFinished(
+  page: Page,
+  documentId: number,
+  status = 'PendingValidation',
+): void {
+  const ws = hubs.get(page);
+  if (!ws) throw new Error('The app has not connected to the OCR hub');
+  ws.send(
+    JSON.stringify({ type: 1, target: 'OcrFinished', arguments: [{ documentId, status }] }) + RS,
+  );
 }
 
 // ---- Fonts and other external requests ---------------------------------------------------------

@@ -1,0 +1,51 @@
+<div class="cap-anchor">
+  <div class="cap-split" [class.has-arrow]="device.pickerFirst()">
+    <button
+      #main
+      type="button"
+      class="wf-btn wf-btn-primary cap-main"
+      [attr.aria-haspopup]="device.pickerFirst() ? null : 'menu'"
+      [attr.aria-expanded]="device.pickerFirst() ? null : menu.isOpen()"
+      [attr.aria-controls]="device.pickerFirst() ? null : menu.id"
+      (click)="onMain(main, inputs)"
+      (keydown)="onMainKeydown($event, main)"
+    >
+      <i class="pi pi-plus" aria-hidden="true"></i>
+      <span>{{ copy.upload }}</span>
+    </button>
+    @if (device.pickerFirst()) {
+      <button
+        #arrow
+        type="button"
+        class="wf-btn wf-btn-primary cap-arrow"
+        [attr.aria-label]="copy.more"
+        aria-haspopup="menu"
+        [attr.aria-expanded]="menu.isOpen()"
+        [attr.aria-controls]="menu.id"
+        (click)="menu.toggle(arrow)"
+        (keydown)="menu.onTriggerKeydown($event, arrow)"
+      >
+        <i class="pi pi-chevron-down" aria-hidden="true"></i>
+      </button>
+    }
+  </div>
+
+  <app-menu #menu [label]="copy.menu">
+    @if (device.canTakePhoto()) {
+      <button appMenuItem type="button" (click)="inputs.takePhoto()">
+        <i class="pi pi-camera" aria-hidden="true"></i>
+        <span>{{ copy.photo }}</span>
+      </button>
+    }
+    <button appMenuItem type="button" (click)="inputs.pickFiles()">
+      <i class="pi pi-folder-open" aria-hidden="true"></i>
+      <span>{{ copy.pickFiles }}</span>
+    </button>
+    <a appMenuItem routerLink="/invoices/new">
+      <i class="pi pi-pencil" aria-hidden="true"></i>
+      <span>{{ copy.manual }}</span>
+    </a>
+  </app-menu>
+
+  <app-capture-inputs #inputs />
+</div>

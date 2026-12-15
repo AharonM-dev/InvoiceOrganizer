@@ -17,7 +17,7 @@ test('upload, review, correct a quantity and save', async ({ page, seedApi }) =>
 
   // Upload
   await page.goto('/upload');
-  await page.locator('input[type="file"]').setInputFiles({
+  await page.locator('main input[type="file"]').setInputFiles({
     name: 'e2e-invoice.png',
     mimeType: 'image/png',
     buffer: scenarioPng('clean'),

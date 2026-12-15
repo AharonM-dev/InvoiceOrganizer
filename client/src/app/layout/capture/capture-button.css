@@ -1,0 +1,30 @@
+:host {
+  display: block;
+}
+
+.cap-anchor {
+  position: relative;
+}
+
+.cap-split {
+  display: flex;
+  align-items: stretch;
+}
+
+.cap-main {
+  white-space: nowrap;
+}
+
+/* Split button: the arrow shares the button's ink, divided by a hairline of the page colour. */
+.cap-split.has-arrow .cap-main {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.cap-arrow {
+  min-inline-size: 40px;
+  padding-inline: 10px;
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  border-inline-start: 1px solid var(--wf-bg);
+}

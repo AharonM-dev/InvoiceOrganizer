@@ -1,10 +1,14 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
+import { guestGuard } from './core/auth/guest.guard';
 import { DEV_ROUTES } from './dev/ui-gallery/dev.routes';
 
 export const routes: Routes = [
   {
+    // The guest landing; a signed-in user goes to /home (D-23).
     path: '',
+    pathMatch: 'full',
+    canActivate: [guestGuard],
     loadComponent: () => import('./features/home/pages/home').then((m) => m.HomeComponent),
   },
   {
@@ -24,11 +28,17 @@ export const routes: Routes = [
     canActivate: [authGuard],
     children: [
       {
-        path: 'dashboard',
+        // The signed-in home (D-23). Today's dashboard until R4.1 builds the new home.
+        path: 'home',
         loadComponent: () =>
           import('./features/dashboard/pages/dashboard').then((m) => m.DashboardComponent),
       },
+      // Old addresses of what is now home (D-23). Login and register still go to /dashboard.
+      { path: 'dashboard', redirectTo: 'home', pathMatch: 'full' },
+      { path: 'reports', redirectTo: 'home', pathMatch: 'full' },
       {
+        // Off the navigation, kept until R4.1: its queue is the only place to see or retry a
+        // failed document (D-24).
         path: 'upload',
         loadComponent: () => import('./features/upload/pages/upload').then((m) => m.Upload),
       },
@@ -54,10 +64,6 @@ export const routes: Routes = [
           import('./features/invoices/pages/invoice-form/invoice-form').then(
             (m) => m.InvoiceFormPage,
           ),
-      },
-      {
-        path: 'reports',
-        loadComponent: () => import('./features/reports/pages/reports').then((m) => m.Reports),
       },
       {
         path: 'settings',

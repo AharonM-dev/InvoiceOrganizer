@@ -34,6 +34,5 @@
       }
     ]
   },
-  { "page": "reports", "violations": [] },
   { "page": "settings-profile", "violations": [] }
 ]

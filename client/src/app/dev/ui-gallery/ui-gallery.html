@@ -411,6 +411,98 @@
     </div>
   </section>
 
+  <!-- ===== Navigation primitives (R3.1): menu, bottom sheet, toast, .sr-only ===== -->
+
+  <section id="menu" class="wf-surface gal-section">
+    <div class="wf-card-head">
+      <div>
+        <h2 class="wf-card-title">app-menu</h2>
+        <p class="wf-card-sub">
+          appMenuHeader, appMenuItem. חיצים, Home/End, Esc מחזיר את הפוקוס לכפתור, Tab או לחיצה בחוץ
+          סוגרים
+        </p>
+      </div>
+    </div>
+    <div class="gal-row">
+      <span class="gal-menu-anchor">
+        <button
+          #menuTrigger
+          type="button"
+          class="wf-btn wf-btn-ghost"
+          aria-haspopup="menu"
+          [attr.aria-expanded]="menu.isOpen()"
+          [attr.aria-controls]="menu.id"
+          (click)="menu.toggle(menuTrigger)"
+          (keydown)="menu.onTriggerKeydown($event, menuTrigger)"
+        >
+          פתיחת תפריט <i class="pi pi-chevron-down" aria-hidden="true"></i>
+        </button>
+        <app-menu #menu label="תפריט לדוגמה">
+          <div appMenuHeader>
+            <strong>משתמש לדוגמה</strong>
+            <span class="wf-card-sub" dir="ltr">a.very.long.email.address@example.com</span>
+          </div>
+          <button appMenuItem type="button">
+            <i class="pi pi-folder-open" aria-hidden="true"></i> פריט ראשון
+          </button>
+          <button appMenuItem type="button">
+            <i class="pi pi-pencil" aria-hidden="true"></i> פריט שני
+          </button>
+        </app-menu>
+      </span>
+    </div>
+  </section>
+
+  <section id="bottom-sheet" class="wf-surface gal-section">
+    <div class="wf-card-head">
+      <div>
+        <h2 class="wf-card-title">app-bottom-sheet</h2>
+        <p class="wf-card-sub">
+          גיליון תחתון לטלפון. .wf-sheet-action, .wf-sheet-action-primary. Esc, רקע או "סגירה"
+          סוגרים; מתחת ל־560px גובה מלא
+        </p>
+      </div>
+    </div>
+    <div class="gal-row">
+      <button type="button" class="wf-btn wf-btn-ghost" (click)="bottomSheetOpen.set(true)">
+        פתיחת גיליון
+      </button>
+    </div>
+  </section>
+
+  <section id="toast" class="wf-surface gal-section">
+    <div class="wf-card-head">
+      <div>
+        <h2 class="wf-card-title">app-toast-host</h2>
+        <p class="wf-card-sub">
+          ToastService: הודעה עם פעולה אחת, וגם שגיאה. 4 שניות (שגיאה 8), עוצרת בריחוף ובפוקוס
+        </p>
+      </div>
+    </div>
+    <div class="gal-row">
+      <button type="button" class="wf-btn wf-btn-primary" (click)="showToast('info')">
+        הודעה עם פעולה
+      </button>
+      <button type="button" class="wf-btn wf-btn-ghost" (click)="showToast('error')">שגיאה</button>
+    </div>
+  </section>
+
+  <section id="sr-only" class="wf-surface gal-section">
+    <div class="wf-card-head">
+      <div>
+        <h2 class="wf-card-title">.sr-only</h2>
+        <p class="wf-card-sub">טקסט לקורא מסך בלבד: הכפתור למטה מוקרא "מחיקה, ספק לדוגמה"</p>
+      </div>
+    </div>
+    <div class="gal-row">
+      <button type="button" class="wf-btn wf-btn-danger">
+        <i class="pi pi-trash" aria-hidden="true"></i> מחיקה<span class="sr-only"
+          >, ספק לדוגמה</span
+        >
+      </button>
+    </div>
+  </section>
+
   <!-- ===== PrimeNG kept on purpose (styled by the preset, core/theme) ===== -->
 
   <section id="primeng" class="wf-surface gal-section">
@@ -628,3 +720,25 @@
   (confirmed)="confirm()"
   (cancelled)="confirmOpen.set(null)"
 />
+
+<app-bottom-sheet
+  [open]="bottomSheetOpen()"
+  label="גיליון לדוגמה"
+  (closeRequest)="bottomSheetOpen.set(false)"
+>
+  <button
+    type="button"
+    class="wf-sheet-action wf-sheet-action-primary"
+    (click)="bottomSheetOpen.set(false)"
+  >
+    <i class="pi pi-camera" aria-hidden="true"></i> פעולה ראשית
+  </button>
+  <button type="button" class="wf-sheet-action" (click)="bottomSheetOpen.set(false)">
+    <i class="pi pi-folder-open" aria-hidden="true"></i> פעולה שנייה
+  </button>
+  <button type="button" class="wf-sheet-action" (click)="bottomSheetOpen.set(false)">
+    <i class="pi pi-pencil" aria-hidden="true"></i> פעולה שלישית
+  </button>
+</app-bottom-sheet>
+
+<app-toast-host />

@@ -62,6 +62,8 @@
   --wf-radius-lg: 12px; /* toasts, inner boxes; the same as a button */
   --wf-radius-xl: 16px; /* cards, document stage, dialogs */
   --wf-radius-pill: 999px; /* pills, chips, search, segmented tabs */
+  --wf-radius-fab: 20px; /* the phone's floating capture button */
+  --wf-radius-sheet: 22px; /* the top corners of a bottom sheet */
 
   /* Font size: the Soft scale */
   --wf-font-size-sm: 12px; /* micro: field marks, chart labels, mono labels, table heads */
@@ -85,15 +87,15 @@
   --wf-duration-slow: 0.3s;
   --wf-ease: ease;
   --wf-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
-  --wf-ease-out: ease-out; /* entering content; not used yet */
+  --wf-ease-out: ease-out; /* entering content: menus, sheets, toasts */
   --wf-duration-count: 400ms; /* counting up an amount; not used yet */
   --wf-duration-reduced: 0.01ms; /* every duration under prefers-reduced-motion (base.css) */
 
   /* Elevation. Cards have a shadow and no border. */
   --wf-shadow-card: 0 1px 2px rgb(20 20 30 / 5%), 0 6px 18px rgb(20 20 30 / 5%);
-  --wf-shadow-fab: 0 8px 20px rgb(22 24 29 / 25%); /* floating action button; not used yet */
-  --wf-shadow-sheet: 0 -8px 28px rgb(20 20 30 / 12%); /* bottom sheet; not used yet */
-  /* Dialogs, the side sheet, the mobile menu and toasts. Soft gives no value for these; this one
+  --wf-shadow-fab: 0 8px 20px rgb(22 24 29 / 25%); /* the phone's floating capture button */
+  --wf-shadow-sheet: 0 -8px 28px rgb(20 20 30 / 12%); /* bottom sheet */
+  /* Dialogs, the side sheet, menus and toasts. Soft gives no value for these; this one
      sits between the card and the bottom sheet. */
   --wf-shadow-overlay: 0 12px 32px rgb(20 20 30 / 14%);
 
@@ -109,9 +111,24 @@
 
   /* Layout sizes */
   --wf-content-max: 1240px; /* content width cap of the new shell; not used yet */
-  --wf-topbar-h: 76px; /* top bar of the new shell (60 on a phone); not used yet */
+  --wf-topbar-h: 76px; /* the shell's top bar; 60 on a phone (below) */
+  --wf-tabs-h: 48px; /* the phone's row of two tabs under the top bar (B3 §1) */
+  --wf-fab-size: 56px; /* the phone's floating capture button (B3 §1) */
   --wf-control-h: 48px; /* field height */
   --wf-control-h-compact: 44px; /* field height on the desktop review screen */
   --wf-button-h: 44px; /* button height */
   --wf-chip-h: 38px; /* filter chip (40 on a phone; no chips today); not used yet */
+
+  /* Stacking of the shell's layers. Native dialogs and sheets are in the top layer, above all. */
+  --wf-z-bar: 20; /* the shell's top bar, above the pages' sticky headers (10) */
+  --wf-z-menu: 30;
+  --wf-z-fab: 30;
+  --wf-z-toast: 40;
+}
+
+/* Phone (below 768): the top bar is 60 (spec §6). */
+@media (max-width: 767.98px) {
+  :root {
+    --wf-topbar-h: 60px;
+  }
 }

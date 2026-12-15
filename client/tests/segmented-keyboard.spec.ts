@@ -22,6 +22,7 @@ const outlineOf = (radio: Locator) =>
 test('reports range picker: Tab enters once, arrows change the range and the trend', async ({
   page,
 }) => {
+  test.skip(true, 'Reports redirects to /home since R3 (D-23); R8.1 deletes the page.');
   await loginAsSeedUser(page);
   await page.goto('/reports');
 

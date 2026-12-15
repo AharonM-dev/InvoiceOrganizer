@@ -46,7 +46,7 @@ export async function settle(page: Page): Promise<void> {
  * Chart.js animates on first draw and on resize; wait until every canvas is unchanged for 150ms
  * and as wide as its container. The width check matters on a busy machine: Chart.js resizes on
  * a ResizeObserver plus an animation frame, and when frames are late a canvas can look unchanged
- * for 150ms while it still has the size of an earlier layout (seen after the sidebar collapses).
+ * for 150ms while it still has the size of an earlier layout (seen when the layout changed width).
  */
 async function waitForCanvases(page: Page): Promise<void> {
   let previous = '';

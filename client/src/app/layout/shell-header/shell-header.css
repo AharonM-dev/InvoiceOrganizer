@@ -1,0 +1,202 @@
+/* The shell's top bar (spec §3, §6: top bar 76 / phone 60; tabs are pills, the current one ink). */
+:host {
+  display: block;
+  position: relative;
+  z-index: var(--wf-z-bar);
+  background: var(--wf-surface);
+  border-block-end: 1px solid var(--wf-border);
+  padding-block-start: env(safe-area-inset-top);
+}
+
+.shell-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  block-size: var(--wf-topbar-h);
+  padding-inline: calc(var(--wf-space-page) + env(safe-area-inset-right))
+    calc(var(--wf-space-page) + env(safe-area-inset-left));
+}
+
+.shell-brand {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  min-block-size: 44px;
+  margin-inline-end: 16px;
+  border-radius: var(--wf-radius-sm);
+  color: inherit;
+  text-decoration: none;
+}
+
+/* The phone's back arrow; tablet and desktop show a back link above the page instead. */
+.shell-back {
+  display: none;
+}
+
+/* ---- Tabs ---- */
+
+.shell-tabs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-inline-size: 0;
+}
+
+.shell-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-block-size: 40px;
+  padding: 0 16px;
+  border-radius: var(--wf-radius-pill);
+  color: var(--wf-text-secondary);
+  font-weight: var(--wf-weight-medium);
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color var(--wf-duration-fast) var(--wf-ease),
+    color var(--wf-duration-fast) var(--wf-ease);
+}
+
+.shell-tab:hover {
+  background: var(--wf-surface-2);
+  color: var(--wf-text);
+}
+
+.shell-tab[aria-current] {
+  background: var(--wf-accent);
+  color: var(--wf-accent-on);
+}
+
+/* "2 מחכות": text, not a bare number (Q-05), quieter than the tab's name. */
+.shell-tab-count {
+  font-size: var(--wf-font-size-md);
+  font-weight: var(--wf-weight-regular);
+  color: var(--wf-text-muted);
+}
+
+.shell-tab[aria-current] .shell-tab-count {
+  color: inherit;
+  opacity: 0.8;
+}
+
+/* ---- Capture and the avatar, at the inline end ---- */
+
+.shell-capture {
+  margin-inline-start: auto;
+}
+
+.shell-account {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.shell-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--wf-radius-pill);
+  background: var(--wf-neutral-dim);
+  color: var(--wf-text);
+  font: inherit;
+  font-weight: var(--wf-weight-semibold);
+  cursor: pointer;
+  transition: background-color var(--wf-duration-fast) var(--wf-ease);
+}
+
+.shell-avatar:hover,
+.shell-avatar[aria-expanded='true'] {
+  background: color-mix(in oklab, var(--wf-neutral-dim), var(--wf-text) 8%);
+}
+
+/* The user's name and email at the top of the menu and the sheet; a long email ends with "…". */
+.shell-who {
+  min-inline-size: 0;
+}
+
+.shell-who-name {
+  font-weight: var(--wf-weight-semibold);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.shell-who-email {
+  font-size: var(--wf-font-size-md);
+  color: var(--wf-text-muted);
+  text-align: end;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- Phone: the brand · the avatar, and the tabs on a second row (B3 §1) ---- */
+
+@media (max-width: 767.98px) {
+  .shell-bar {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas:
+      'brand . account'
+      'tabs tabs tabs';
+    grid-template-rows: var(--wf-topbar-h) auto;
+    gap: 0;
+    block-size: auto;
+    padding-inline: calc(var(--wf-space-page-compact) + env(safe-area-inset-right))
+      calc(var(--wf-space-page-compact) + env(safe-area-inset-left));
+  }
+
+  .shell-brand,
+  .shell-back {
+    grid-area: brand;
+    margin: 0;
+  }
+
+  .shell-account {
+    grid-area: account;
+  }
+
+  .shell-capture {
+    display: none;
+  }
+
+  .shell-tabs {
+    grid-area: tabs;
+    gap: 8px;
+    block-size: var(--wf-tabs-h);
+    padding-block-end: 8px;
+  }
+
+  .shell-tab {
+    flex: 1 1 0;
+    min-inline-size: 0;
+  }
+
+  /* On an invoice: a back arrow replaces the brand, and the tabs step aside. */
+  .on-invoice .shell-brand,
+  .on-invoice .shell-tabs {
+    display: none;
+  }
+
+  .on-invoice .shell-back {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: 44px;
+    block-size: 44px;
+    margin-inline-start: -10px;
+    border-radius: var(--wf-radius-pill);
+    color: var(--wf-text);
+    font-size: var(--wf-font-size-xl);
+    text-decoration: none;
+  }
+
+  .on-invoice .shell-back:hover {
+    background: var(--wf-surface-2);
+  }
+}

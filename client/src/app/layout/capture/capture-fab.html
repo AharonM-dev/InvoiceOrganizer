@@ -1,0 +1,36 @@
+@if (state.fabOnScreen()) {
+  <button
+    type="button"
+    class="cap-fab"
+    [class.is-covered]="!state.fabVisible()"
+    [attr.aria-label]="copy.fab"
+    aria-haspopup="dialog"
+    [attr.aria-expanded]="state.captureSheetOpen()"
+    (click)="open()"
+  >
+    <i class="pi pi-plus" aria-hidden="true"></i>
+  </button>
+}
+
+<app-bottom-sheet [open]="state.captureSheetOpen()" [label]="copy.menu" (closeRequest)="close()">
+  @if (device.canTakePhoto()) {
+    <button
+      type="button"
+      class="wf-sheet-action wf-sheet-action-primary"
+      (click)="choose(inputs, 'photo')"
+    >
+      <i class="pi pi-camera" aria-hidden="true"></i>
+      <span>{{ copy.photo }}</span>
+    </button>
+  }
+  <button type="button" class="wf-sheet-action" (click)="choose(inputs, 'files')">
+    <i class="pi pi-folder-open" aria-hidden="true"></i>
+    <span>{{ copy.pickFiles }}</span>
+  </button>
+  <a class="wf-sheet-action" routerLink="/invoices/new" (click)="close()">
+    <i class="pi pi-pencil" aria-hidden="true"></i>
+    <span>{{ copy.manual }}</span>
+  </a>
+</app-bottom-sheet>
+
+<app-capture-inputs #inputs />

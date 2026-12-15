@@ -6,12 +6,12 @@ them with zero diffs.
 
 ## Commands (from `client/`)
 
-| Command                                    | What it does                                                             |
-| ------------------------------------------ | ------------------------------------------------------------------------ |
-| `npm run test:visual:docker`               | Compare against the baselines, inside the Playwright Docker image        |
-| `npm run test:visual:update`               | Re-render the baselines (commit them with the change that explains them) |
-| `npm run test:visual:docker -- -g reports` | Any `playwright test` argument, e.g. one scenario                        |
-| `npm run test:visual:capture`              | Re-capture the API fixtures from a running dev API (rarely needed)       |
+| Command                                   | What it does                                                             |
+| ----------------------------------------- | ------------------------------------------------------------------------ |
+| `npm run test:visual:docker`              | Compare against the baselines, inside the Playwright Docker image        |
+| `npm run test:visual:update`              | Re-render the baselines (commit them with the change that explains them) |
+| `npm run test:visual:docker -- -g review` | Any `playwright test` argument, e.g. one scenario                        |
+| `npm run test:visual:capture`             | Re-capture the API fixtures from a running dev API (rarely needed)       |
 
 Docker must be running. CI runs the same command (`.github/workflows/ci.yml`, job `visual`).
 
@@ -37,7 +37,10 @@ rendered by Linux Chromium in `mcr.microsoft.com/playwright:v<@playwright/test v
   States such as empty or error are per-scenario overrides in `support/scenarios.ts`.
   `GET /api/invoices/{invoiceWithFile}` (the edit page) was added to `api.json` by hand, from the
   captured list entry and the draft that invoice was saved from; the next capture records it.
-- **SignalR**: `/hubs/ocr` is faked (handshake and `JoinUserGroup` only).
+  `GET /api/documents/waiting` (the shell's waiting count) was added the same way, from drafts 3
+  and 2 as two items to review.
+- **SignalR**: `/hubs/ocr` is faked (handshake and `JoinUserGroup`); a scenario sends
+  `OcrFinished` itself with `sendOcrFinished`.
 - **Clock**: starts at noon on `fixtures/meta.json` `capturedAt`, Israel time, so "this month"
   on the dashboard is always the month the fixtures were captured in.
 - **Fonts**: the Google Fonts stylesheet (Rubik 400–700) is answered with the same weights from
@@ -48,12 +51,12 @@ rendered by Linux Chromium in `mcr.microsoft.com/playwright:v<@playwright/test v
 
 ## Matrix
 
-`support/scenarios.ts`: every scenario × 2 viewports (desktop 1440, mobile 390), minus the
-states that exist at one width only: 80 baselines. The app is light only (G3-05), so there is no
-theme axis.
+`support/scenarios.ts`: every scenario × 3 viewports (desktop 1440, tablet 768×1024, mobile
+390), minus the states that exist at some widths only: 117 baselines. The app is light only
+(G3-05), so there is no theme axis.
 
 Page shots grow the viewport to the full height of the app's scroll container; overlay shots
-(dialogs, pickers, drawer, mobile menu) are taken at the viewport size.
+(dialogs, pickers, drawer, menus, sheets, toast) are taken at the viewport size.
 
 ## Comparison
 

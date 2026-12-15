@@ -20,12 +20,16 @@ import {
   spendAreaStyle,
 } from '../../core/theme/chart-theme';
 import { Alert } from '../../shared/ui/alert/alert';
+import { BottomSheet } from '../../shared/ui/bottom-sheet/bottom-sheet';
 import { Brand } from '../../shared/ui/brand/brand';
 import { ChartComponent } from '../../shared/ui/chart/chart';
 import { ConfirmDialog } from '../../shared/ui/confirm-dialog/confirm-dialog';
 import { WfDialog } from '../../shared/ui/dialog/wf-dialog';
 import { KpiCard } from '../../shared/ui/kpi-card/kpi-card';
+import { Menu, MenuHeader, MenuItem } from '../../shared/ui/menu/menu';
 import { PageState, PageStateLayout } from '../../shared/ui/page-state/page-state';
+import { ToastHost } from '../../shared/ui/toast/toast-host';
+import { ToastService } from '../../shared/ui/toast/toast.service';
 
 /** How long the gallery's fake async actions keep a dialog busy. */
 const BUSY_MS = 1500;
@@ -54,6 +58,11 @@ type ConfirmDemo = 'primary' | 'danger' | 'disabled';
     WfDialog,
     KpiCard,
     PageState,
+    Menu,
+    MenuHeader,
+    MenuItem,
+    BottomSheet,
+    ToastHost,
   ],
   providers: [MessageService],
   templateUrl: './ui-gallery.html',
@@ -62,6 +71,7 @@ type ConfirmDemo = 'primary' | 'danger' | 'disabled';
 })
 export class UiGallery {
   private readonly messages = inject(MessageService);
+  private readonly toasts = inject(ToastService);
   private readonly chartColors = inject(ChartColorsService).colors;
   private readonly timers = new Set<ReturnType<typeof setTimeout>>();
 
@@ -79,6 +89,10 @@ export class UiGallery {
     { id: 'chart', label: 'app-chart' },
     { id: 'dialog', label: 'wf-dialog' },
     { id: 'confirm-dialog', label: 'app-confirm-dialog' },
+    { id: 'menu', label: 'app-menu' },
+    { id: 'bottom-sheet', label: 'app-bottom-sheet' },
+    { id: 'toast', label: 'app-toast-host' },
+    { id: 'sr-only', label: '.sr-only' },
     { id: 'primeng', label: 'PrimeNG' },
   ];
 
@@ -138,6 +152,7 @@ export class UiGallery {
   protected readonly sheetOpen = signal(false);
   protected readonly confirmOpen = signal<ConfirmDemo | null>(null);
   protected readonly confirmBusy = signal(false);
+  protected readonly bottomSheetOpen = signal(false);
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.timers.forEach(clearTimeout));
@@ -145,6 +160,19 @@ export class UiGallery {
 
   protected toast(severity: 'success' | 'info' | 'warn' | 'error'): void {
     this.messages.add({ severity, summary: 'הודעה לדוגמה', detail: `severity: ${severity}` });
+  }
+
+  /** A global toast (ToastService), as the capture action shows them. */
+  protected showToast(tone: 'info' | 'error'): void {
+    if (tone === 'info') {
+      this.toasts.show({
+        text: 'הועלתה',
+        detail: 'invoice-example.pdf',
+        action: { label: 'פתח', run: () => undefined },
+      });
+    } else {
+      this.toasts.show({ text: 'הקובץ "notes.docx" אינו נתמך.', tone: 'error' });
+    }
   }
 
   /** Save in the modal: busy for a moment, then close. */
