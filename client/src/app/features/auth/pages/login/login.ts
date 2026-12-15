@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { COPY } from '../../../../core/copy/he';
 import { authErrorMessage } from '../../data-access/auth-error-message';
 import { AuthLayout } from '../../../../layout/auth-layout/auth-layout';
 import { Alert } from '../../../../shared/ui/alert/alert';
@@ -18,6 +19,9 @@ export class LoginComponent {
   private router = inject(Router);
   private fb = inject(FormBuilder);
   private authService = inject(AuthService);
+
+  protected readonly copy = COPY.auth.login;
+  protected readonly common = COPY.common;
 
   // Signal so the template updates from async callbacks (the app is zoneless).
   errorMessage = signal<string | null>(null);

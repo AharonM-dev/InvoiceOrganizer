@@ -13,6 +13,7 @@ import { DomSanitizer, SafeResourceUrl, SafeUrl } from '@angular/platform-browse
 import { Subscription } from 'rxjs';
 import { DocumentService } from '../../data-access/documents/document.service';
 import { DocumentSource } from '../../data-access/documents/document.model';
+import { COPY } from '../../../core/copy/he';
 import { PageState } from '../../ui/page-state/page-state';
 
 type ViewerState = 'idle' | 'loading' | 'ready' | 'not-found' | 'error';
@@ -50,6 +51,9 @@ export class DocumentViewer implements OnDestroy {
   invoiceId = input<number | null | undefined>(null);
   /** Header text, e.g. "מסמך #12". */
   label = input('');
+
+  protected readonly copy = COPY.documentViewer;
+  protected readonly common = COPY.common;
 
   readonly state = signal<ViewerState>('idle');
   readonly kind = signal<FileKind>('unsupported');

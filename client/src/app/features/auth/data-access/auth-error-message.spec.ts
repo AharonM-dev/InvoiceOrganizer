@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { COPY } from '../../../core/copy/he';
 import { authErrorMessage } from './auth-error-message';
 
 function httpError(status: number, error: unknown): HttpErrorResponse {
@@ -97,6 +98,12 @@ describe('authErrorMessage', () => {
 
     it('any other status is generic', () => {
       expect(authErrorMessage(httpError(503, null), 'login')).toBe(LOGIN_GENERIC);
+    });
+
+    it('an unknown server message falls back to the generic error from the copy module', () => {
+      const unknown = httpError(500, { message: 'Something unexpected happened' });
+      expect(authErrorMessage(unknown, 'login')).toBe(COPY.auth.errors.loginFailed);
+      expect(authErrorMessage(unknown, 'register')).toBe(COPY.auth.errors.registerFailed);
     });
   });
 });

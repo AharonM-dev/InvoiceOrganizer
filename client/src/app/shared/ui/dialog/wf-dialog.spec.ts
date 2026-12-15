@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MessageService } from 'primeng/api';
+import { COPY } from '../../../core/copy/he';
 import { WfDialog } from './wf-dialog';
 
 @Component({
@@ -368,5 +369,29 @@ describe('WfDialog variant="sheet"', () => {
     await fixture.whenStable();
     expect(host.closeRequests).toBe(0);
     expect(dialog().open).toBeTrue();
+  });
+});
+
+@Component({
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [WfDialog],
+  template: `
+    <wf-dialog header="Default" />
+    <wf-dialog header="Own" closeLabel="סגור את החלון" />
+  `,
+})
+class CloseLabelHostComponent {}
+
+describe('WfDialog close label', () => {
+  it('names the close button from the copy module, unless the caller passes its own', async () => {
+    // The close button renders while the dialog is closed too, so neither needs to open.
+    const fixture = TestBed.createComponent(CloseLabelHostComponent);
+    await fixture.whenStable();
+    const [byDefault, own] = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('.wf-dialog-close'),
+    );
+    expect(byDefault.getAttribute('aria-label')).toBe(COPY.common.close);
+    expect(own.getAttribute('aria-label')).toBe('סגור את החלון');
+    fixture.destroy();
   });
 });

@@ -1,4 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
+import { COPY } from '../copy/he';
 
 /** RFC 7807 body returned by the API; `errors` is present on 400 validation failures. */
 export interface ProblemDetails {
@@ -23,7 +24,7 @@ export function parseHttpError(err: unknown, fallback: string): ParsedHttpError 
   const body: unknown = err instanceof HttpErrorResponse ? err.error : undefined;
 
   if (status === 0) {
-    return { status, message: 'לא ניתן להתחבר לשרת. בדוק את החיבור ונסה שוב.', fieldErrors: {} };
+    return { status, message: COPY.errors.network, fieldErrors: {} };
   }
 
   if (typeof body === 'string' && body.trim()) {

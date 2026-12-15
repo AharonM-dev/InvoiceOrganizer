@@ -1,3 +1,5 @@
+import { COPY } from '../../../core/copy/he';
+
 export interface Invoice {
   id: number;
   invoiceNumber: string;
@@ -15,11 +17,7 @@ export interface Invoice {
 export type InvoiceStatus = 'PendingReview' | 'Approved';
 export type DocumentType = 'TaxInvoice' | 'Receipt' | 'TaxInvoiceReceipt';
 
-export const DOCUMENT_TYPE_LABELS: Record<DocumentType, string> = {
-  TaxInvoice: 'חשבונית מס',
-  Receipt: 'קבלה',
-  TaxInvoiceReceipt: 'חשבונית מס / קבלה',
-};
+export const DOCUMENT_TYPE_LABELS: Record<DocumentType, string> = COPY.documentTypes;
 
 /** A saved line (server: InvoiceItemDetailDto). */
 export interface InvoiceItemDetailDto {

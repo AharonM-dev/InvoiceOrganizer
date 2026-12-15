@@ -4,6 +4,7 @@ import { RouterLink, RouterLinkActive, Router, NavigationEnd } from '@angular/ro
 import { AuthService } from '../../core/auth/auth.service';
 import { filter } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { COPY } from '../../core/copy/he';
 import { SIDEBAR_LABELS } from '../../shared/constants/navigation.constants';
 import { Brand } from '../../shared/ui/brand/brand';
 
@@ -20,6 +21,8 @@ export class SidebarComponent {
   private auth = inject(AuthService);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
+
+  protected readonly copy = COPY.layout.sidebar;
 
   isOpen = signal(false);
 

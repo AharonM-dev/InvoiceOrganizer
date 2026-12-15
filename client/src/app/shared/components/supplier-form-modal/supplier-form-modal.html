@@ -1,22 +1,22 @@
 <wf-dialog
   [open]="visible"
-  [header]="isEdit ? 'עריכת ספק' : 'הוספת ספק חדש'"
+  [header]="isEdit ? copy.editTitle : copy.addTitle"
   width="min(480px, calc(100vw - 32px))"
   [busy]="isSaving()"
   (closeRequest)="cancel()"
 >
   <form [formGroup]="form" (ngSubmit)="save()" class="wf-modal-form">
-    <!-- שם ספק -->
+    <!-- Supplier name -->
     <div class="wf-modal-field">
       <label class="wf-mono" for="supplier-name">
-        שם ספק <span class="wf-modal-required">*</span>
+        {{ copy.name }} <span class="wf-modal-required">*</span>
       </label>
       <input
         id="supplier-name"
         class="wf-input"
         type="text"
         formControlName="name"
-        placeholder="לדוגמה: חברת א' בע&quot;מ"
+        [placeholder]="copy.namePlaceholder"
         [attr.aria-invalid]="nameControl?.invalid && nameControl?.touched ? 'true' : null"
         [attr.aria-describedby]="
           nameControl?.invalid && nameControl?.touched ? 'supplier-name-error' : null
@@ -27,21 +27,21 @@
         id="supplier-name-error"
         class="wf-modal-error"
       >
-        שם ספק הוא שדה חובה (לפחות 2 תווים)
+        {{ copy.nameRequired }}
       </p>
     </div>
 
-    <!-- מספר ספק / ח.פ -->
+    <!-- Supplier number / tax id -->
     <div class="wf-modal-field">
       <label class="wf-mono" for="supplier-tax-id">
-        מספר ספק / ח.פ <span class="wf-modal-required">*</span>
+        {{ copy.taxId }} <span class="wf-modal-required">*</span>
       </label>
       <input
         id="supplier-tax-id"
         class="wf-input"
         type="text"
         formControlName="taxId"
-        placeholder="לדוגמה: 512345678"
+        [placeholder]="copy.taxIdPlaceholder"
         inputmode="numeric"
         [attr.aria-invalid]="taxIdControl?.invalid && taxIdControl?.touched ? 'true' : null"
         [attr.aria-describedby]="
@@ -53,34 +53,34 @@
         id="supplier-tax-id-error"
         class="wf-modal-error"
       >
-        <span *ngIf="taxIdControl?.hasError('required')">מספר ספק הוא שדה חובה</span>
-        <span *ngIf="taxIdControl?.hasError('pattern')">יש להזין עד 9 ספרות בלבד</span>
+        <span *ngIf="taxIdControl?.hasError('required')">{{ copy.taxIdRequired }}</span>
+        <span *ngIf="taxIdControl?.hasError('pattern')">{{ copy.taxIdPattern }}</span>
       </p>
     </div>
 
-    <!-- סוג עוסק -->
+    <!-- Dealer type -->
     <div class="wf-modal-field">
-      <label class="wf-mono" for="supplier-dealer-type">סוג עוסק</label>
+      <label class="wf-mono" for="supplier-dealer-type">{{ copy.dealerType }}</label>
       <select id="supplier-dealer-type" class="wf-input" formControlName="dealerType">
-        <option [ngValue]="null">לא צוין</option>
+        <option [ngValue]="null">{{ copy.dealerTypeNone }}</option>
         <option *ngFor="let type of dealerTypes" [ngValue]="type[0]">{{ type[1] }}</option>
       </select>
     </div>
 
-    <!-- קטגוריית ברירת מחדל -->
+    <!-- Default category -->
     <div *ngIf="categories.length" class="wf-modal-field">
-      <label class="wf-mono" for="supplier-default-category">קטגוריית ברירת מחדל</label>
+      <label class="wf-mono" for="supplier-default-category">{{ copy.defaultCategory }}</label>
       <select id="supplier-default-category" class="wf-input" formControlName="defaultCategoryId">
-        <option [ngValue]="null">ללא</option>
+        <option [ngValue]="null">{{ copy.defaultCategoryNone }}</option>
         <option *ngFor="let category of categories" [ngValue]="category.id">
           {{ category.name }}
         </option>
       </select>
     </div>
 
-    <!-- אימייל -->
+    <!-- Email -->
     <div class="wf-modal-field">
-      <label class="wf-mono" for="supplier-email">אימייל</label>
+      <label class="wf-mono" for="supplier-email">{{ common.email }}</label>
       <input
         id="supplier-email"
         class="wf-input"
@@ -98,13 +98,13 @@
         id="supplier-email-error"
         class="wf-modal-error"
       >
-        כתובת אימייל לא תקינה
+        {{ copy.emailInvalid }}
       </p>
     </div>
 
-    <!-- טלפון -->
+    <!-- Phone -->
     <div class="wf-modal-field">
-      <label class="wf-mono" for="supplier-phone">טלפון</label>
+      <label class="wf-mono" for="supplier-phone">{{ copy.phone }}</label>
       <input
         id="supplier-phone"
         class="wf-input"
@@ -115,19 +115,19 @@
       />
     </div>
 
-    <!-- כתובת -->
+    <!-- Address -->
     <div class="wf-modal-field">
-      <label class="wf-mono" for="supplier-address">כתובת</label>
+      <label class="wf-mono" for="supplier-address">{{ copy.address }}</label>
       <input
         id="supplier-address"
         class="wf-input"
         type="text"
         formControlName="address"
-        placeholder="רחוב, עיר"
+        [placeholder]="copy.addressPlaceholder"
       />
     </div>
 
-    <!-- הודעת שגיאה כללית -->
+    <!-- General error message -->
     <p *ngIf="errorMessage()" class="wf-modal-banner">
       {{ errorMessage() }}
     </p>
@@ -136,11 +136,11 @@
   <div wfDialogFooter class="wf-modal-actions">
     <button type="button" class="wf-btn wf-btn-primary" [disabled]="isSaving()" (click)="save()">
       <i [class]="isSaving() ? 'pi pi-spinner pi-spin' : 'pi pi-check'" aria-hidden="true"></i>
-      שמור ספק
+      {{ copy.save }}
     </button>
     <button type="button" class="wf-btn wf-btn-ghost" [disabled]="isSaving()" (click)="cancel()">
       <i class="pi pi-times" aria-hidden="true"></i>
-      ביטול
+      {{ common.cancel }}
     </button>
   </div>
 </wf-dialog>

@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { MessageService } from 'primeng/api';
 import { Toast, ToastModule } from 'primeng/toast';
+import { COPY } from '../../../core/copy/he';
 
 let nextId = 0;
 
@@ -66,7 +67,7 @@ export class WfDialog {
   readonly busy = input(false);
   /** CSS width; capped by the viewport. */
   readonly width = input('480px');
-  readonly closeLabel = input('סגירה');
+  readonly closeLabel = input<string>(COPY.common.close);
   /** Key of the page toast to mirror while open; `undefined` = messages without a key. */
   readonly toastKey = input<string | undefined>(undefined);
   readonly toastPosition = input<Toast['position']>('bottom-center');

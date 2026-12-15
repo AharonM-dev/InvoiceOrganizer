@@ -1,22 +1,22 @@
 <wf-dialog
   [open]="visible"
-  header="הוספת קטגוריה חדשה"
+  [header]="copy.title"
   width="min(420px, calc(100vw - 32px))"
   [busy]="isSaving()"
   (closeRequest)="cancel()"
 >
   <form [formGroup]="form" (ngSubmit)="save()" class="wf-modal-form">
-    <!-- שם קטגוריה -->
+    <!-- Category name -->
     <div class="wf-modal-field">
       <label class="wf-mono" for="category-name">
-        שם קטגוריה <span class="wf-modal-required">*</span>
+        {{ copy.name }} <span class="wf-modal-required">*</span>
       </label>
       <input
         id="category-name"
         class="wf-input"
         type="text"
         formControlName="name"
-        placeholder="לדוגמה: מזון, תחבורה"
+        [placeholder]="copy.namePlaceholder"
         [attr.aria-invalid]="nameControl?.invalid && nameControl?.touched ? 'true' : null"
         [attr.aria-describedby]="
           nameControl?.invalid && nameControl?.touched ? 'category-name-error' : null
@@ -27,11 +27,11 @@
         id="category-name-error"
         class="wf-modal-error"
       >
-        שם קטגוריה הוא שדה חובה (לפחות 2 תווים)
+        {{ copy.nameRequired }}
       </p>
     </div>
 
-    <!-- הודעת שגיאה כללית -->
+    <!-- General error message -->
     <p *ngIf="errorMessage()" class="wf-modal-banner">
       {{ errorMessage() }}
     </p>
@@ -40,11 +40,11 @@
   <div wfDialogFooter class="wf-modal-actions">
     <button type="button" class="wf-btn wf-btn-primary" [disabled]="isSaving()" (click)="save()">
       <i [class]="isSaving() ? 'pi pi-spinner pi-spin' : 'pi pi-check'" aria-hidden="true"></i>
-      שמור קטגוריה
+      {{ copy.save }}
     </button>
     <button type="button" class="wf-btn wf-btn-ghost" [disabled]="isSaving()" (click)="cancel()">
       <i class="pi pi-times" aria-hidden="true"></i>
-      ביטול
+      {{ common.cancel }}
     </button>
   </div>
 </wf-dialog>
