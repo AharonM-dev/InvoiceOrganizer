@@ -91,14 +91,22 @@ export async function fitViewportToContent(page: Page, maxHeight = 6000): Promis
   if (!viewport) return;
 
   for (let i = 0; i < 4; i++) {
-    const overflow = await page.evaluate(() => {
+    // The target comes from one snapshot of the page, never from page.viewportSize() plus a
+    // separate reading: right after a resize the page can still report the old clientHeight,
+    // and adding that stale overflow to the new size counted it twice (CI: 844 + 2 x 214).
+    const target = await page.evaluate(() => {
       const main = document.querySelector<HTMLElement>('main.wf-shell-main');
-      return main ? main.scrollHeight - main.clientHeight : 0;
+      return main ? window.innerHeight - main.clientHeight + main.scrollHeight : 0;
     });
-    if (overflow <= 0) break;
-    const height = Math.min(page.viewportSize()!.height + overflow, maxHeight);
-    if (height === page.viewportSize()!.height) break;
+    const height = Math.min(target, maxHeight);
+    if (height <= page.viewportSize()!.height) break;
     await page.setViewportSize({ width: viewport.width, height });
+    // Measure again only once the page itself has taken the new size.
+    await expect
+      .poll(() => page.evaluate(() => window.innerHeight), {
+        message: `viewport did not reach ${height}px`,
+      })
+      .toBe(height);
     await settle(page);
   }
 }
