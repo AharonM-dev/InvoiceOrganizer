@@ -125,6 +125,27 @@ public class DemoAccountTests(DemoApiFactory factory) : IClassFixture<DemoApiFac
     }
 
     [Fact]
+    public async Task The_seeded_export_has_the_same_rows_as_a_real_export_of_the_same_invoices()
+    {
+        var (user, client) = await factory.CreateDemoAsync();
+        Task<ReportingPeriod> RecordAsync() => factory.WithDbAsync(db => db.ReportingPeriods.AsNoTracking()
+            .Include(r => r.ExportedInvoices).SingleAsync(r => r.UserId == user.Id));
+        static (int, decimal, decimal)[] Rows(ReportingPeriod record) =>
+            record.ExportedInvoices.Select(e => (e.InvoiceId, e.Total, e.Vat)).Order().ToArray();
+
+        var seeded = await RecordAsync();
+        Assert.NotEmpty(seeded.ExportedInvoices);
+
+        // Exported again through the API, twice: the rows are replaced each time, never added to.
+        for (var i = 0; i < 2; i++)
+        {
+            var export = await client.PostAsync($"/api/periods/{seeded.Start:yyyy-MM-dd}/export", null);
+            Assert.Equal(HttpStatusCode.OK, export.StatusCode);
+            Assert.Equal(Rows(seeded), Rows(await RecordAsync()));
+        }
+    }
+
+    [Fact]
     public async Task A_demo_user_can_save_a_waiting_document()
     {
         var (_, client) = await factory.CreateDemoAsync();
@@ -144,7 +165,10 @@ public class DemoAccountTests(DemoApiFactory factory) : IClassFixture<DemoApiFac
     }
 }
 
-/// <summary>The seed's dates on the first day of a month and on 1 January (never in the future, previous period right).</summary>
+/// <summary>
+/// The seed's dates on the first day of a month and on 1 January (never in the future, previous period right), and its
+/// waiting drafts' dates early and late in a month (T-8 j).
+/// </summary>
 public class DemoSeedDateTests
 {
     // Fixed and in the future: tokens are checked against the real clock, and an invoice's UpdatedAt (real clock)
@@ -174,10 +198,72 @@ public class DemoSeedDateTests
         Assert.Equal(today, periods[0].Start);
         Assert.Equal((PeriodState.AwaitingSend, false), (periods[1].State, periods[1].Changed));
 
-        // Waiting drafts are dated in the past too.
+        // Waiting drafts are never in the future, and never before the current period (T-8 j): on its first day,
+        // that is today.
         var waiting = (await client.GetFromJsonAsync<List<WaitingItemDto>>("/api/documents/waiting"))!;
         Assert.Equal(3, waiting.Count);
-        Assert.All(waiting, w => Assert.True(w.Date < today));
+        Assert.All(waiting, w => Assert.Equal(today, w.Date));
+    }
+
+    [Fact]
+    public async Task On_the_3rd_the_waiting_drafts_move_into_the_current_period_and_the_export_stays_unchanged()
+    {
+        var today = new DateOnly(2099, 5, 3);
+        using var factory = new DemoApiFactory(time: new FixedTimeProvider(new DateTimeOffset(today.ToDateTime(new TimeOnly(9, 30)), TimeSpan.Zero)));
+        var (_, client) = await factory.CreateDemoAsync();
+
+        // The Fake dates (3, 6 and 10 days back) all fall in April, which the seed exported.
+        var waiting = (await client.GetFromJsonAsync<List<WaitingItemDto>>("/api/documents/waiting"))!;
+        Assert.Equal(3, waiting.Count);
+        Assert.All(waiting, w => Assert.Equal(new DateOnly(2099, 5, 1), w.Date));
+        var clean = waiting.First(w => w.CheckCount == 0);
+
+        // The stored draft carries the same date, and its checks were run on it.
+        var draft = (await client.GetFromJsonAsync<ExtractedData>($"/api/ocr/draft/{clean.Id}"))!;
+        Assert.Equal(new DateOnly(2099, 5, 1), draft.InvoiceDate);
+        Assert.Empty(draft.Warnings);
+
+        // Approving it adds to May, so April stays "exported, not sent", not "changed since the export".
+        var suppliers = (await client.GetFromJsonAsync<List<SupplierDto>>("/api/suppliers"))!;
+        var categories = (await client.GetFromJsonAsync<List<CategoryDto>>("/api/categories"))!;
+        draft.SupplierId = suppliers.Single(s => s.TaxId == draft.SupplierTaxId).Id;
+        draft.Items.ForEach(i => i.CategoryId = categories.First().Id);
+        var save = await client.PostAsJsonAsync("/api/ocr/validate", draft);
+        Assert.True(save.IsSuccessStatusCode, await save.Content.ReadAsStringAsync());
+
+        var april = (await client.GetFromJsonAsync<List<PeriodDto>>("/api/periods"))!.Single(p => p.Start == new DateOnly(2099, 4, 1));
+        Assert.Equal((PeriodState.AwaitingSend, false), (april.State, april.Changed));
+    }
+
+    [Fact]
+    public async Task On_the_20th_the_waiting_drafts_keep_the_fake_dates()
+    {
+        var today = new DateOnly(2099, 5, 20);
+        using var factory = new DemoApiFactory(time: new FixedTimeProvider(new DateTimeOffset(today.ToDateTime(new TimeOnly(9, 30)), TimeSpan.Zero)));
+        var (_, client) = await factory.CreateDemoAsync();
+
+        var waiting = (await client.GetFromJsonAsync<List<WaitingItemDto>>("/api/documents/waiting"))!;
+
+        Assert.Equal([today.AddDays(-10), today.AddDays(-6), today.AddDays(-3)], waiting.Select(w => w.Date).Order());
+    }
+
+    [Theory]
+    [InlineData("2099-05-03", ReportingPeriodLength.Month, "2099-04-23", "2099-05-01")]       // before the month: moved
+    [InlineData("2099-05-20", ReportingPeriodLength.Month, "2099-05-10", "2099-05-10")]       // in it: kept
+    [InlineData("2099-05-03", ReportingPeriodLength.TwoMonths, "2099-04-23", "2099-05-01")]   // May–June starts on 1 May
+    [InlineData("2099-04-03", ReportingPeriodLength.TwoMonths, "2099-03-24", "2099-03-24")]   // March–April holds it
+    [InlineData("2099-03-03", ReportingPeriodLength.TwoMonths, "2099-02-21", "2099-03-01")]   // January–February is behind
+    public void A_draft_date_before_the_current_period_moves_to_its_first_day(string today, ReportingPeriodLength length,
+        string extracted, string expected)
+    {
+        Assert.Equal(DateOnly.Parse(expected),
+            DemoAccountService.DraftDateFor(DateOnly.Parse(extracted), DateOnly.Parse(today), length));
+    }
+
+    [Fact]
+    public void A_draft_with_no_date_keeps_none()
+    {
+        Assert.Null(DemoAccountService.DraftDateFor(null, new DateOnly(2099, 5, 3), ReportingPeriodLength.Month));
     }
 }
 

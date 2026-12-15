@@ -136,15 +136,7 @@ public class PeriodsController(AppDbContext db, TimeProvider time) : ControllerB
         var invoices = data.ApprovedIn(span)
             .OrderBy(i => i.InvoiceDate).ThenBy(i => i.InvoiceNumber).ThenBy(i => i.Id)
             .ToList();
-        record.ExportedAt = time.GetUtcNow().UtcDateTime;
-        record.ExportedInvoices.Clear();
-        foreach (var invoice in invoices)
-            record.ExportedInvoices.Add(new ReportingPeriodExportedInvoice
-            {
-                InvoiceId = invoice.Id,
-                Total = TotalOf(invoice),
-                Vat = VatOf(invoice),
-            });
+        PeriodExport.Snapshot(record, invoices, time.GetUtcNow().UtcDateTime);
         await db.SaveChangesAsync();
 
         return new PeriodExportDto

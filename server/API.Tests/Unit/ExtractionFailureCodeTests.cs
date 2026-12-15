@@ -42,19 +42,36 @@ public class ExtractionFailureCodeTests
         Assert.Equal(FailureCodes.ServiceUnavailable, ex.FailureCode);
     }
 
+    [Fact]
+    public async Task A_network_failure_says_the_service_is_unavailable()
+    {
+        var ex = await FailureAsync(new ThrowingHandler());
+
+        Assert.Equal(InvoiceExtractionException.ServiceUnavailableUserMessage, ex.UserMessage);
+    }
+
     [Theory]
-    [InlineData(HttpStatusCode.TooManyRequests, FailureCodes.ServiceUnavailable)]
-    [InlineData(HttpStatusCode.ServiceUnavailable, FailureCodes.ServiceUnavailable)]
-    [InlineData(HttpStatusCode.InternalServerError, FailureCodes.ServiceUnavailable)]
-    [InlineData(HttpStatusCode.BadRequest, FailureCodes.Unreadable)]
-    [InlineData(HttpStatusCode.Forbidden, FailureCodes.Unreadable)]
-    public async Task An_http_error_is_unavailable_only_when_retrying_later_may_work(HttpStatusCode status, string expected)
+    [InlineData(HttpStatusCode.RequestTimeout)]      // 408: transient for the resilience handler too (T-8 l)
+    [InlineData(HttpStatusCode.TooManyRequests)]
+    [InlineData(HttpStatusCode.ServiceUnavailable)]
+    [InlineData(HttpStatusCode.InternalServerError)]
+    public async Task An_http_error_that_may_pass_later_is_service_unavailable_with_its_message(HttpStatusCode status)
     {
         var ex = await FailureAsync(new AnsweringHandler(status, "{\"error\":{\"message\":\"x\"}}"));
 
-        Assert.Equal(expected, ex.FailureCode);
-        // The message the user sees is unchanged by the code (no wording in scope).
-        Assert.Equal(InvoiceExtractionException.DefaultUserMessage, ex.UserMessage);
+        // The same code and message as a network failure (T-8 k).
+        Assert.Equal((FailureCodes.ServiceUnavailable, InvoiceExtractionException.ServiceUnavailableUserMessage),
+            (ex.FailureCode, ex.UserMessage));
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.BadRequest)]
+    [InlineData(HttpStatusCode.Forbidden)]
+    public async Task Any_other_http_error_is_unreadable_with_the_default_message(HttpStatusCode status)
+    {
+        var ex = await FailureAsync(new AnsweringHandler(status, "{\"error\":{\"message\":\"x\"}}"));
+
+        Assert.Equal((FailureCodes.Unreadable, InvoiceExtractionException.DefaultUserMessage), (ex.FailureCode, ex.UserMessage));
     }
 
     public static TheoryData<string> UnusableResponses() => new()

@@ -46,9 +46,6 @@ public class DemoAccountService(
     // Stateless and thread-safe.
     private static readonly PasswordHasher<Users> PasswordHasher = new();
 
-    private static readonly Func<Invoice, decimal> TotalOf = InvoiceAmounts.Total.Compile();
-    private static readonly Func<Invoice, decimal> VatOf = InvoiceAmounts.Vat.Compile();
-
     public async Task<Users> CreateAsync(CancellationToken ct = default)
     {
         var now = time.GetUtcNow().UtcDateTime;
@@ -145,16 +142,29 @@ public class DemoAccountService(
             draft.UploadedDocumentId = document.Id;
             draft.SupplierId = null;
             draft.Items.ForEach(i => i.CategoryId = null);
+            // Before the validator, so its warnings match the stored date.
+            draft.InvoiceDate = DraftDateFor(draft.InvoiceDate, today, user.ReportingPeriod);
             draft.Warnings.AddRange(ExtractedDataValidator.Validate(draft, today));
             document.ExtractedJson = JsonSerializer.Serialize(draft);
         }
     }
 
     /// <summary>
-    /// Records the previous period as exported and not sent, with the same record and snapshot as
-    /// <c>PeriodsController.Export</c>: <see cref="ReportingPeriod.ExportedAt"/> and each approved invoice's
-    /// amounts by <see cref="InvoiceAmounts"/>. Called after the invoices are saved, so none of them is newer
-    /// than the export and the period is not "changed since the export".
+    /// The date a waiting draft is seeded with: the Fake extractor's date, moved up to the first day of the current
+    /// period when it falls before it. The previous period is seeded as exported, so a waiting document dated in it
+    /// would make that period "changed since the export" once approved; the demo doesn't intend that (days 1–10 of
+    /// a month, for the draft dated ten days back).
+    /// </summary>
+    public static DateOnly? DraftDateFor(DateOnly? extracted, DateOnly today, ReportingPeriodLength length)
+    {
+        var start = PeriodCalendar.For(today, length).Start;
+        return extracted < start ? start : extracted;
+    }
+
+    /// <summary>
+    /// Records the previous period as exported and not sent, with the same snapshot as
+    /// <c>PeriodsController.Export</c> (<see cref="PeriodExport.Snapshot"/>). Called after the invoices are saved,
+    /// so none of them is newer than the export and the period is not "changed since the export".
     /// </summary>
     private void ExportPreviousPeriod(Users user, List<Invoice> invoices, DateOnly today)
     {
@@ -165,15 +175,11 @@ public class DemoAccountService(
             User = user,
             Start = span.Start,
             End = span.End,
-            ExportedAt = time.GetUtcNow().UtcDateTime,
         };
-        foreach (var invoice in invoices.Where(i => i.Status == InvoiceStatus.Approved && span.Contains(i.InvoiceDate)))
-            record.ExportedInvoices.Add(new ReportingPeriodExportedInvoice
-            {
-                InvoiceId = invoice.Id,
-                Total = TotalOf(invoice),
-                Vat = VatOf(invoice),
-            });
+        var approved = invoices
+            .Where(i => i.Status == InvoiceStatus.Approved && span.Contains(i.InvoiceDate))
+            .OrderBy(i => i.InvoiceDate).ThenBy(i => i.InvoiceNumber).ThenBy(i => i.Id);
+        PeriodExport.Snapshot(record, approved, time.GetUtcNow().UtcDateTime);
         db.ReportingPeriods.Add(record);
     }
 }

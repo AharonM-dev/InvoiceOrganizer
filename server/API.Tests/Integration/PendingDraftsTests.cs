@@ -62,6 +62,21 @@ public class PendingDraftsTests(ApiFactory factory) : IClassFixture<ApiFactory>
     /// <summary>The month the June upload falls in, in the server's zone (June itself, unless far behind UTC).</summary>
     private static DateOnly UploadMonth => PeriodCalendar.For(LocalDate(UploadedInJune), ReportingPeriodLength.Month).Start;
 
+    [Fact]
+    public async Task Only_the_queue_statuses_are_in_both_one_row_each()
+    {
+        // One document in every status, uploaded in June with no draft: only reading, to review and failed are in
+        // the queue (PendingDrafts.Statuses, read through EF's Contains in both endpoints).
+        var user = await factory.RegisterUserAsync("drafts");
+        foreach (var status in OcrStatuses.All)
+            await AddDocumentAsync(user, status, UploadedInJune, extractedJson: null);
+
+        var waiting = await WaitingAsync(user);
+
+        Assert.Equal(3, waiting.Count);
+        Assert.Equal(new PendingSummary(3, 0, 0m), await PendingInAsync(user, UploadMonth));
+    }
+
     [Theory]
     [InlineData(OcrStatuses.Failed)]
     [InlineData(OcrStatuses.Pending)]

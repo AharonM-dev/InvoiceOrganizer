@@ -66,13 +66,19 @@ public class ApiFactory : WebApplicationFactory<AppDbContext>
 
     protected override IHost CreateHost(IHostBuilder builder)
     {
-        var host = base.CreateHost(builder);
+        // Before the host starts: background jobs that run at startup (the demo cleanup) must find the schema, and
+        // must not read the shared in-memory database while a migration writes it.
+        using (var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlite(_connectionString).Options))
+        {
+            db.Database.Migrate();
+            SeedBeforeStart(db);
+        }
 
-        using var scope = host.Services.CreateScope();
-        scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
-
-        return host;
+        return base.CreateHost(builder);
     }
+
+    /// <summary>Data that must be there when the host starts, before any background job runs.</summary>
+    protected virtual void SeedBeforeStart(AppDbContext db) { }
 
     /// <summary>Runs <paramref name="action"/> against the test database in its own scope.</summary>
     public async Task WithDbAsync(Func<AppDbContext, Task> action)

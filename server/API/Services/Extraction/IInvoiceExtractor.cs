@@ -22,6 +22,9 @@ public class InvoiceExtractionException : Exception
 {
     public const string DefaultUserMessage = "לא ניתן היה לעבד את המסמך. נסה שוב מאוחר יותר או הזן את הנתונים ידנית.";
 
+    /// <summary>The message for <see cref="FailureCodes.ServiceUnavailable"/>: the provider may work again later.</summary>
+    public const string ServiceUnavailableUserMessage = "שירות החילוץ האוטומטי אינו זמין כרגע. נסה שוב בעוד כמה דקות.";
+
     /// <summary>One of <see cref="FailureCodes"/>.</summary>
     public string FailureCode { get; }
 
