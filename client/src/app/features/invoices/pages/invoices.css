@@ -26,7 +26,7 @@
   padding: 8px 12px;
   border: 1px solid var(--wf-border-control);
   border-radius: var(--wf-radius-sm);
-  background: var(--wf-surface);
+  background: var(--wf-field-bg);
   color: var(--wf-text-muted);
   transition: border-color var(--wf-duration-fast) var(--wf-ease);
 }
@@ -56,7 +56,7 @@
   padding: 8px 12px;
   border: 1px solid var(--wf-border-control);
   border-radius: var(--wf-radius-sm);
-  background: var(--wf-surface);
+  background: var(--wf-field-bg);
   color: var(--wf-text-secondary);
   font-family: var(--wf-sans);
   font-size: var(--wf-font-size-sm);
@@ -172,7 +172,7 @@
 .inv-action:hover {
   background: var(--wf-surface);
   color: var(--wf-danger);
-  border-color: var(--wf-border);
+  border-color: var(--wf-border-control);
 }
 
 .inv-empty {

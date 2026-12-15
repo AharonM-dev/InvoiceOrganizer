@@ -16,9 +16,9 @@ export interface ChartColors {
   textSecondary: string;
   textMuted: string;
   accent: string;
-  success: string;
-  warn: string;
-  danger: string;
+  borderControl: string;
+  chartOther: string;
+  chartBar: string;
   border: string;
   surface: string;
 }
@@ -30,17 +30,21 @@ export function readChartColors(): ChartColors {
     textSecondary: cssVar('--wf-text-secondary'),
     textMuted: cssVar('--wf-text-muted'),
     accent: cssVar('--wf-accent'),
-    success: cssVar('--wf-success'),
-    warn: cssVar('--wf-warn'),
-    danger: cssVar('--wf-danger'),
+    borderControl: cssVar('--wf-border-control'),
+    chartOther: cssVar('--wf-chart-other'),
+    chartBar: cssVar('--wf-chart-bar'),
     border: cssVar('--wf-border'),
     surface: cssVar('--wf-surface'),
   };
 }
 
-/** Per-category colors, in order; categories past the end wrap around. */
+/**
+ * Per-category colors, in order; categories past the end wrap around. Ink to light grey: the
+ * status colours keep their meaning (amber and red only for a warning or a failed read, spec
+ * §5.4), so a category never borrows them.
+ */
 export function categoryPalette(c: ChartColors): readonly string[] {
-  return [c.accent, c.textSecondary, c.success, c.warn, c.danger, c.textMuted];
+  return [c.accent, c.textMuted, c.borderControl, c.chartOther, c.chartBar];
 }
 
 /** The palette color of the category at `index`. */

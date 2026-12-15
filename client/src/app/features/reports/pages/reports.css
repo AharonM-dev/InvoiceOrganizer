@@ -27,7 +27,7 @@
   padding: 5px 12px;
   border: 1px solid var(--wf-border-control);
   border-radius: var(--wf-radius-sm);
-  background: var(--wf-surface);
+  background: var(--wf-field-bg);
   font-size: var(--wf-font-size-sm);
   color: var(--wf-text-secondary);
   min-width: 0;

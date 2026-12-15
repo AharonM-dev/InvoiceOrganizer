@@ -10,11 +10,13 @@
 
 :host([data-severity='error']) {
   border-color: var(--wf-danger-dim);
+  background: var(--wf-danger-dim);
   color: var(--wf-danger);
 }
 
 :host([data-severity='success']) {
   border-color: var(--wf-success-dim);
+  background: var(--wf-success-dim);
   color: var(--wf-success);
 }
 

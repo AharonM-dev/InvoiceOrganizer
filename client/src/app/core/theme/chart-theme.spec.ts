@@ -20,9 +20,9 @@ const COLORS: ChartColors = {
   textSecondary: '#000002',
   textMuted: '#000003',
   accent: '#102030',
-  success: '#000005',
-  warn: '#000006',
-  danger: '#000007',
+  borderControl: '#000005',
+  chartOther: '#000006',
+  chartBar: '#000007',
   border: '#405060',
   surface: '#000009',
 };
@@ -50,22 +50,21 @@ describe('chart theme', () => {
   });
 
   describe('category palette', () => {
-    it('orders accent, secondary text, success, warn, danger, muted text', () => {
+    it('runs from ink to light grey, without the status colours', () => {
       expect(categoryPalette(COLORS)).toEqual([
         COLORS.accent,
-        COLORS.textSecondary,
-        COLORS.success,
-        COLORS.warn,
-        COLORS.danger,
         COLORS.textMuted,
+        COLORS.borderControl,
+        COLORS.chartOther,
+        COLORS.chartBar,
       ]);
     });
 
     it('wraps around after the last color', () => {
       expect(categoryColor(COLORS, 0)).toBe(COLORS.accent);
-      expect(categoryColor(COLORS, 5)).toBe(COLORS.textMuted);
-      expect(categoryColor(COLORS, 6)).toBe(COLORS.accent);
-      expect(categoryColor(COLORS, 7)).toBe(COLORS.textSecondary);
+      expect(categoryColor(COLORS, 4)).toBe(COLORS.chartBar);
+      expect(categoryColor(COLORS, 5)).toBe(COLORS.accent);
+      expect(categoryColor(COLORS, 6)).toBe(COLORS.textMuted);
     });
   });
 

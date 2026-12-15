@@ -12,7 +12,7 @@
    text, secondary, small). The app has no p-button of its own (Native First, wf-btn), so
    these are scoped by being the only p-buttons on the page. Kept as CSS, not button tokens
    (plan §8 stage 3: button overrides do not move to the preset): font size, letter-spacing,
-   the hover filter and the transition have no token. */
+   the hover colour and the transition have no token. */
 .p-button {
   font-family: var(--wf-sans);
   font-size: var(--wf-font-size-md);
@@ -29,8 +29,10 @@
     color var(--wf-duration-fast) var(--wf-ease);
   letter-spacing: -0.005em;
 }
-.p-button:not(:disabled):hover {
-  filter: brightness(1.05);
+
+/* Filled buttons only (same specificity as before): the text and secondary ones keep theirs. */
+.p-button:not(:disabled, .p-button-text, .p-button-secondary):hover {
+  background: var(--wf-accent-hover);
 }
 .p-button.p-button-text {
   background: transparent;
@@ -44,7 +46,7 @@
 .p-button.p-button-secondary {
   background: transparent;
   color: var(--wf-text-muted);
-  border-color: var(--wf-border);
+  border-color: var(--wf-border-control);
 }
 .p-button .p-button-icon {
   color: inherit;

@@ -182,10 +182,13 @@
 .st-list-action:hover {
   background: var(--wf-surface-2);
   color: var(--wf-danger);
-  border-color: var(--wf-border);
+  border-color: var(--wf-border-control);
 }
+/* The one disabled look (primitives.css .wf-btn:disabled). */
 .st-list-action[disabled] {
-  opacity: 0.5;
+  background: var(--wf-surface-2);
+  color: var(--wf-text-muted);
+  border-color: var(--wf-border-control);
   cursor: not-allowed;
 }
 .st-list-actions {

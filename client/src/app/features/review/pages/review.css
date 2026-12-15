@@ -99,7 +99,7 @@
   padding: 10px 12px;
   border: 1px solid var(--wf-border-control);
   border-radius: var(--wf-radius-sm);
-  background: var(--wf-bg);
+  background: var(--wf-field-bg);
   font-size: var(--wf-font-size-md);
   color: var(--wf-text);
 }
@@ -144,9 +144,9 @@
   padding: 8px 12px;
   font-size: var(--wf-font-size-xs);
   color: var(--wf-accent);
-  border: 1px solid var(--wf-accent-dim);
+  border: 1px solid var(--wf-neutral-dim);
   border-radius: var(--wf-radius-sm);
-  background: color-mix(in oklab, var(--wf-accent) 6%, transparent);
+  background: var(--wf-neutral-dim);
   min-width: 0;
 }
 .rv-hint-strong {
@@ -224,7 +224,7 @@
   flex-shrink: 0;
   border-radius: var(--wf-radius-sm);
   background: transparent;
-  border: 1px solid var(--wf-border);
+  border: 1px solid var(--wf-border-control);
   color: var(--wf-text-secondary);
   cursor: pointer;
   display: inline-flex;
@@ -234,8 +234,11 @@
     background-color var(--wf-duration-fast) var(--wf-ease),
     color var(--wf-duration-fast) var(--wf-ease);
 }
+/* The one disabled look (primitives.css .wf-btn:disabled). */
 .rv-icon-btn:disabled {
-  opacity: 0.4;
+  background: var(--wf-surface-2);
+  color: var(--wf-text-muted);
+  border-color: var(--wf-border-control);
   cursor: not-allowed;
 }
 .rv-icon-btn:hover:not(:disabled) {
@@ -246,7 +249,7 @@
 /* Extraction warnings */
 .rv-warnings {
   border: 1px solid var(--wf-warn-dim);
-  background: color-mix(in oklab, var(--wf-warn) 8%, transparent);
+  background: var(--wf-warn-dim);
   border-radius: var(--wf-radius-md);
   padding: 10px 12px;
   font-size: var(--wf-font-size-sm);
@@ -282,7 +285,7 @@
 }
 .rv-item-name-input:focus {
   border-color: var(--wf-accent);
-  background: var(--wf-bg);
+  background: var(--wf-field-bg);
 }
 
 .rv-item-amounts {
@@ -351,7 +354,7 @@
   color: var(--wf-danger);
 }
 .rv-item-warn {
-  border-color: var(--wf-warn-dim);
+  border-color: var(--wf-warn-ring);
 }
 
 .rv-section-head {
@@ -380,7 +383,7 @@
   margin-block-start: 2px;
 }
 .rv-input-warn {
-  border-color: var(--wf-warn);
+  border-color: var(--wf-warn-ring);
 }
 
 /* Unknown supplier: offer to create it from the extracted details */
@@ -391,9 +394,9 @@
   gap: 10px;
   flex-wrap: wrap;
   padding: 10px 12px;
-  border: 1px solid var(--wf-accent-dim);
+  border: 1px solid var(--wf-neutral-dim);
   border-radius: var(--wf-radius-md);
-  background: color-mix(in oklab, var(--wf-accent) 6%, transparent);
+  background: var(--wf-neutral-dim);
   font-size: var(--wf-font-size-sm);
   color: var(--wf-text);
 }

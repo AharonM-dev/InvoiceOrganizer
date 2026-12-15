@@ -44,7 +44,7 @@ const wfScheme = {
     contrastColor: 'var(--wf-accent-on)',
   },
   formField: {
-    background: 'var(--wf-bg)',
+    background: 'var(--wf-field-bg)',
     disabledBackground: 'var(--wf-surface-2)',
     borderColor: 'var(--wf-border-control)',
     hoverBorderColor: 'var(--wf-border-control)',
@@ -87,9 +87,9 @@ const toastMessage = {
   shadow: '0 16px 40px rgba(0, 0, 0, 0.5)',
 };
 
-/** Toast severities differ only by the border colour. */
+/** Toast severities differ only by the border colour: the fill of their status pair (spec §5.4). */
 const toastScheme = {
-  info: { ...toastMessage, borderColor: 'var(--wf-accent-dim)' },
+  info: { ...toastMessage, borderColor: 'var(--wf-neutral-dim)' },
   success: { ...toastMessage, borderColor: 'var(--wf-success-dim)' },
   warn: { ...toastMessage, borderColor: 'var(--wf-warn-dim)' },
   error: { ...toastMessage, borderColor: 'var(--wf-danger-dim)' },

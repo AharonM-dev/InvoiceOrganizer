@@ -41,7 +41,7 @@
 }
 
 .auth-field .wf-input.is-invalid {
-  border-color: var(--wf-danger-dim);
+  border-color: var(--wf-danger);
 }
 
 .auth-field-hint {

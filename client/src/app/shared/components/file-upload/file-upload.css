@@ -150,7 +150,7 @@
 .fu-file-remove:hover {
   background: var(--wf-bg);
   color: var(--wf-danger);
-  border-color: var(--wf-border);
+  border-color: var(--wf-border-control);
 }
 
 @media (max-width: 640px) {

@@ -56,7 +56,7 @@
 }
 
 .wf-dialog::backdrop {
-  background: rgba(0, 0, 0, 0);
+  background: transparent;
   /* stylelint-disable declaration-property-value-allowed-list -- same curve as the dialog; older engines do not inherit custom properties into ::backdrop */
   transition:
     background-color 300ms cubic-bezier(0.19, 1, 0.22, 1),
@@ -66,12 +66,12 @@
 }
 
 .wf-dialog[open]::backdrop {
-  background: rgba(0, 0, 0, 0.6);
+  background: var(--wf-scrim);
 }
 
 @starting-style {
   .wf-dialog[open]::backdrop {
-    background: rgba(0, 0, 0, 0);
+    background: transparent;
   }
 }
 
@@ -125,8 +125,11 @@
   outline: 2px solid var(--wf-accent);
   outline-offset: 2px;
 }
+/* The one disabled look (primitives.css .wf-btn:disabled). */
 .wf-dialog-close:disabled {
-  opacity: 0.5;
+  background: var(--wf-surface-2);
+  color: var(--wf-text-muted);
+  border-color: var(--wf-border-control);
   cursor: not-allowed;
 }
 

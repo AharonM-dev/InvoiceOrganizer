@@ -9,42 +9,46 @@
    and grid gaps, control padding. Inner spacing stays in the component. */
 
 :root {
-  --wf-bg: #f5f5f7;
-  --wf-surface: #ffffff;
-  --wf-surface-2: #efeff2;
-  --wf-border: #e2e2e6;
-  --wf-text: #1a1a1d;
-  --wf-text-secondary: #4a4a52;
-  --wf-text-muted: #8a8a93;
+  /* Soft palette (REDESIGN_SPEC §6, B4 Appendix A). Light only. Ink is the text and the accent:
+     primary action, active tab, current bar. There is no brand colour (V-08). */
+  --wf-bg: #f2f2ef; /* page */
+  --wf-surface: #ffffff; /* card */
+  --wf-surface-2: #f2f2ef; /* sunken: initials, notes, meter track; hover on a card */
+  --wf-surface-3: #ebeae6; /* document stage: the viewer behind a document */
+  --wf-border: #eeeeea; /* hairline between rows and sections; cards have no border */
+  --wf-border-control: #7f8289; /* field and control borders, 3:1 on the card and the page (D-12) */
+  --wf-field-bg: #f7f7f5; /* every field fill (D-13) */
+  --wf-text: #16181d; /* ink */
+  --wf-text-secondary: #3d4047; /* table cells, secondary copy; the neutral pill's text */
+  --wf-text-muted: #5d6168; /* labels and hints: 5.55 on the page, 6.22 on a card (Q-01) */
 
-  --wf-accent: #c8a76d;
-  --wf-accent-on: #1a1308;
-  --wf-accent-dim: #e3d2a8;
+  --wf-accent: #16181d; /* ink, the same as --wf-text */
+  --wf-accent-on: #fff;
+  /* Ink has no lighter brightness step that shows, so hover mixes in a little white. */
+  --wf-accent-hover: color-mix(in oklab, var(--wf-accent), #fff 14%);
 
-  --wf-success: #3c8d72;
-  --wf-success-dim: #c6dfd2;
-  --wf-warn: #a87a35;
-  --wf-warn-dim: #e8d4b2;
-  --wf-danger: #a44a4a;
-  --wf-danger-dim: #ecc6c6;
+  /* Status pairs: text / fill (spec §5.4). */
+  --wf-neutral: #3d4047;
+  --wf-neutral-dim: #ecebe7;
+  --wf-success: #1b6a3c;
+  --wf-success-dim: #e3f2e8;
+  --wf-warn: #7a4300;
+  --wf-warn-dim: #fff0d4;
+  --wf-warn-ring: #b86e00; /* border of a field with a warning */
+  --wf-warn-field: #fffaf0; /* fill of a field with a warning; not used yet */
+  --wf-danger: #a8261b;
+  --wf-danger-dim: #fde9e7;
 
-  /* Soft slots (R1.2, B4 Appendix A). Each holds what the product draws today for that role,
-     or its Soft value with "not used yet" where nothing draws it. R1.3 and R1.4 set the Soft
-     values. Literal values, not var(), so each slot changes on its own. The one exception is
-     --wf-focus-ring, which follows --wf-accent on purpose (Soft: a 2px ink ring). */
-  --wf-surface-3: #efeff2; /* document stage; the viewer reads --wf-surface-2 today, not used yet */
-  --wf-border-control: #e2e2e6; /* field and control borders (row and card lines stay --wf-border) */
-  --wf-field-bg: #f5f5f7; /* field fill; not used yet. .wf-input and PrimeNG fields read --wf-bg
-     today, but the Invoices search and filter (.inv-search, .inv-select) and the Reports date
-     field (.rp-date) are white (--wf-surface): pointing them here changes their fill. */
-  --wf-neutral: #8a8a93; /* neutral tag text; not used yet */
-  --wf-neutral-dim: transparent; /* neutral tag fill (none today); not used yet */
-  --wf-warn-ring: #a87a35; /* border of a field with a warning; review reads --wf-warn, not used yet */
-  --wf-warn-field: #f5f5f7; /* fill of a field with a warning (plain fill today); not used yet */
-  --wf-chart-bar: #e4e3de; /* chart bars (no bar chart today); not used yet */
-  --wf-chart-other: #c9c9c4; /* the "other" share of a chart or meter; not used yet */
-  --wf-focus-ring: 2px solid var(--wf-accent); /* the focus outline, follows the accent; not used yet (R1.5) */
-  --wf-focus-ring-offset: 2px; /* not used yet (R1.5) */
+  --wf-chart-bar: #e4e3de; /* chart bars; the lightest category colour */
+  --wf-chart-other: #c9c9c4; /* the "other" share of a chart or meter; a category colour */
+
+  /* The one focus ring (R1.5): 2px ink. It follows --wf-accent on purpose; the other slots are
+     literal values so each changes on its own. */
+  --wf-focus-ring: 2px solid var(--wf-accent);
+  --wf-focus-ring-offset: 2px;
+
+  /* Overlays */
+  --wf-scrim: rgb(22 24 29 / 40%); /* behind a modal dialog or the mobile menu */
 
   --wf-sans: 'Heebo', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --wf-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
