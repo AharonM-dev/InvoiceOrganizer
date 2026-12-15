@@ -7,11 +7,27 @@ import { Page, expect } from '@playwright/test';
 export async function settle(page: Page): Promise<void> {
   await expect(page.locator('.pi-spin:visible')).toHaveCount(0);
 
-  await page.evaluate(() => document.fonts.ready);
+  // Load every Rubik face the app uses (index.html: 400–700, Hebrew and Latin subsets) before
+  // anything is measured. A face the page has not asked for yet is not covered by
+  // `document.fonts.ready`, and one that arrives later reflows text after fitViewportToContent.
+  await page.evaluate(async () => {
+    await Promise.all(
+      [400, 500, 600, 700].map((weight) =>
+        document.fonts.load(`${weight} 16px Rubik`, 'אבג Abc 123 ₪'),
+      ),
+    );
+    await document.fonts.ready;
+  });
   await expect
-    .poll(() => page.evaluate(() => document.fonts.check('400 16px Rubik', 'אבג')), {
-      message: 'Rubik (Hebrew) is not loaded',
-    })
+    .poll(
+      () =>
+        page.evaluate(() =>
+          [400, 500, 600, 700].every((weight) =>
+            document.fonts.check(`${weight} 16px Rubik`, 'אבג Abc 123 ₪'),
+          ),
+        ),
+      { message: 'Rubik (400–700, Hebrew and Latin) is not loaded' },
+    )
     .toBe(true);
 
   await expect
