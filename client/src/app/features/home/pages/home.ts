@@ -41,11 +41,20 @@ export class HomeComponent {
 
     this.auth.enterDemo().subscribe({
       // Stays loading while the app navigates away, so a second click can't send another request.
-      next: () => this.router.navigate(['/dashboard']),
-      error: (error) => {
-        this.demoError.set(demoErrorMessage(error));
-        this.demoLoading.set(false);
-      },
+      // A move that fails (a page chunk that doesn't load) or is refused frees the button again.
+      next: () =>
+        this.router.navigate(['/dashboard']).then(
+          (moved) => {
+            if (!moved) this.demoFailed(COPY.auth.demo.failed);
+          },
+          () => this.demoFailed(COPY.auth.demo.failed),
+        ),
+      error: (error) => this.demoFailed(demoErrorMessage(error)),
     });
+  }
+
+  private demoFailed(message: string): void {
+    this.demoError.set(message);
+    this.demoLoading.set(false);
   }
 }

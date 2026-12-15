@@ -12,6 +12,9 @@ test('edit a supplier from settings', async ({ page, seedApi }) => {
 
   await loginAsSeedUser(page);
   await page.goto('/settings');
+  // The tabs answer clicks once the page has rendered; the danger zone is the profile tab's
+  // last card (as in tests/visual/support/scenarios.ts).
+  await expect(page.getByRole('heading', { name: 'אזור מסוכן' })).toBeVisible();
   await page.getByRole('button', { name: 'ספקים' }).click();
   await page.getByRole('button', { name: `ערוך ${supplier.name}` }).click();
 

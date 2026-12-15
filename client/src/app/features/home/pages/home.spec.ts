@@ -106,7 +106,7 @@ describe('HomeComponent (landing)', () => {
     http.expectOne('/api/account/demo').error(new ProgressEvent('error'), { status: 0 });
     await settled();
 
-    expect(alertText()).toBe(COPY.auth.errors.network);
+    expect(alertText()).toBe(COPY.errors.network);
   });
 
   it('demo: a new try clears the last error', async () => {
@@ -120,4 +120,31 @@ describe('HomeComponent (landing)', () => {
     expect(alertText()).toBeUndefined();
     http.expectOne('/api/account/demo').flush(DEMO_USER);
   });
+
+  for (const [how, navigate] of [
+    ['is refused', () => Promise.resolve(false)],
+    ['fails (a page that does not load)', () => Promise.reject(new Error('chunk load failed'))],
+  ] as const) {
+    it(`demo: a move to the dashboard that ${how} frees the button and says so`, async () => {
+      (router.navigate as jasmine.Spy).and.callFake(navigate);
+      demoButton().click();
+      http.expectOne('/api/account/demo').flush(DEMO_USER);
+      // The navigate promise settles after the response; let its handler run, then render.
+      await new Promise((resolve) => setTimeout(resolve));
+      await settled();
+
+      expect(alertText()).toBe(COPY.auth.demo.failed);
+      expect(demoButton().getAttribute('aria-busy')).toBe('false');
+      expect(demoButton().textContent?.trim()).toBe(COPY.auth.demo.enter);
+
+      // A second click works: a new request, and this time the move goes through.
+      (router.navigate as jasmine.Spy).and.resolveTo(true);
+      demoButton().click();
+      await settled();
+      expect(alertText()).toBeUndefined();
+      http.expectOne('/api/account/demo').flush(DEMO_USER);
+      await settled();
+      expect(router.navigate).toHaveBeenCalledTimes(2);
+    });
+  }
 });

@@ -2,7 +2,19 @@ import { Injectable, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse, HttpEventType } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { Subject, catchError, filter, firstValueFrom, of, timeout } from 'rxjs';
+import {
+  Subject,
+  catchError,
+  distinctUntilChanged,
+  filter,
+  firstValueFrom,
+  map,
+  of,
+  skip,
+  takeUntil,
+  timeout,
+} from 'rxjs';
+import { AuthService } from '../../core/auth/auth.service';
 import { COPY } from '../../core/copy/he';
 import { UploadService } from '../../features/upload/data-access/upload.service';
 import {
@@ -40,6 +52,7 @@ export class CaptureService {
   private readonly ocr = inject(OcrNotificationService);
   private readonly toasts = inject(ToastService);
   private readonly router = inject(Router);
+  private readonly auth = inject(AuthService);
 
   private readonly uploadedSubject = new Subject<number>();
   /** The id of each document uploaded through here. */
@@ -48,10 +61,36 @@ export class CaptureService {
   /** Every OcrFinished seen, so a result that comes before its upload's response isn't lost. */
   private readonly results = new Map<number, OcrNotification>();
 
+  /**
+   * Counts changes of the signed-in user. Work started before one (an upload, an announcement
+   * waiting for its read) compares its count after each wait and stops, so the next user on this
+   * tab never sees the last user's files, and their queued files aren't sent with the next token.
+   */
+  private session = 0;
+  private readonly userChanged = new Subject<void>();
+
   constructor() {
     this.ocr.ocrResult$
       .pipe(takeUntilDestroyed())
       .subscribe((result) => this.results.set(result.documentId, result));
+    // Every sign-out goes through AuthService.logout() (the avatar menu, account deletion, a 401),
+    // which sets the user to null; signing in as someone else changes the id too.
+    this.auth.currentUser$
+      .pipe(
+        map((user) => user?.id ?? null),
+        distinctUntilChanged(),
+        skip(1),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => this.reset());
+  }
+
+  /** The user changed: drop pending announcements, the results seen so far and every toast. */
+  private reset(): void {
+    this.session++;
+    this.results.clear();
+    this.toasts.clear();
+    this.userChanged.next();
   }
 
   /** Why a file can't be uploaded, or null when it can. */
@@ -75,6 +114,7 @@ export class CaptureService {
       else valid.push(file);
     }
     if (valid.length === 0) return;
+    const session = this.session;
 
     // Uploads work without live updates; the service logs a hub error.
     const live = await this.ocr.startConnection().then(
@@ -82,25 +122,36 @@ export class CaptureService {
       () => false,
     );
 
-    for (const file of valid) await this.uploadOne(file, live);
+    for (const file of valid) {
+      if (session !== this.session) return;
+      await this.uploadOne(file, live, session);
+    }
   }
 
-  private async uploadOne(file: File, live: boolean): Promise<void> {
+  private async uploadOne(file: File, live: boolean, session: number): Promise<void> {
     try {
       const response = await firstValueFrom(
         this.uploadService.upload(file).pipe(filter((e) => e.type === HttpEventType.Response)),
       );
+      if (session !== this.session) return;
       const documentId: number = response.body.uploadedDocumentId;
       this.uploadedSubject.next(documentId);
-      void this.announce(file.name, documentId, live);
+      void this.announce(file.name, documentId, live, session);
     } catch (err) {
+      if (session !== this.session) return;
       this.toasts.show({ text: uploadErrorMessage(err), detail: file.name, tone: 'error' });
     }
   }
 
   /** The upload's toast, once the document is read (see the class comment). */
-  private async announce(name: string, documentId: number, live: boolean): Promise<void> {
+  private async announce(
+    name: string,
+    documentId: number,
+    live: boolean,
+    session: number,
+  ): Promise<void> {
     const result = live ? await this.whenRead(documentId) : null;
+    if (session !== this.session) return;
     if (result?.status === 'Failed') {
       this.toasts.show({ text: COPY.capture.errors.readFailed, detail: name, tone: 'error' });
       return;
@@ -117,7 +168,7 @@ export class CaptureService {
     });
   }
 
-  /** The document's OcrFinished, or null when none comes in time. */
+  /** The document's OcrFinished, or null when none comes in time or the user changes first. */
   private whenRead(documentId: number): Promise<OcrNotification | null> {
     const known = this.results.get(documentId);
     if (known) return Promise.resolve(known);
@@ -126,7 +177,9 @@ export class CaptureService {
         filter((result) => result.documentId === documentId),
         timeout(CAPTURE_READ_TIMEOUT_MS),
         catchError(() => of(null)),
+        takeUntil(this.userChanged),
       ),
+      { defaultValue: null },
     );
   }
 }

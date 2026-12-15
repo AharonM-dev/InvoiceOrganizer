@@ -1,8 +1,19 @@
-import { HttpErrorResponse, HttpEventType, HttpResponse } from '@angular/common/http';
+import {
+  HttpClient,
+  HttpErrorResponse,
+  HttpEventType,
+  HttpResponse,
+  provideHttpClient,
+  withInterceptors,
+} from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
-import { Observable, Subject, of, throwError } from 'rxjs';
+import { BehaviorSubject, Observable, Subject, of, throwError } from 'rxjs';
+import { authInterceptor } from '../../core/auth/auth.interceptor';
+import { AuthService } from '../../core/auth/auth.service';
 import { COPY } from '../../core/copy/he';
+import { environment } from '../../../environments/environment';
 import {
   OcrNotification,
   OcrNotificationService,
@@ -23,6 +34,8 @@ describe('CaptureService', () => {
   let navigate: jasmine.Spy;
   let nextId: number;
   let ocrResult$: Subject<OcrNotification>;
+  let currentUser$: BehaviorSubject<{ id: string } | null>;
+  const signOut = () => currentUser$.next(null);
   const read = async (...ids: number[]) => {
     for (const documentId of ids) ocrResult$.next({ documentId, status: 'PendingValidation' });
     await settle();
@@ -40,11 +53,13 @@ describe('CaptureService', () => {
     startConnection = jasmine.createSpy('startConnection').and.resolveTo();
     navigate = jasmine.createSpy('navigate').and.resolveTo(true);
     ocrResult$ = new Subject();
+    currentUser$ = new BehaviorSubject<{ id: string } | null>({ id: 'a' });
     TestBed.configureTestingModule({
       providers: [
         { provide: UploadService, useValue: { upload } },
         { provide: OcrNotificationService, useValue: { startConnection, ocrResult$ } },
         { provide: Router, useValue: { navigate } },
+        { provide: AuthService, useValue: { currentUser$ } },
       ],
     });
     service = TestBed.inject(CaptureService);
@@ -142,6 +157,71 @@ describe('CaptureService', () => {
     ]);
   });
 
+  describe('sign-out (another user may sign in on this tab next)', () => {
+    it('the same user again (a profile refresh) changes nothing', async () => {
+      await service.uploadFiles([file('a.pdf')]);
+      currentUser$.next({ id: 'a' });
+      await read(101);
+      expect(toasts.toasts().map((t) => t.detail)).toEqual(['a.pdf']);
+    });
+
+    it('signing in as someone else without signing out clears it too', async () => {
+      await service.uploadFiles([file('a.pdf')]);
+      currentUser$.next({ id: 'b' });
+      await read(101);
+      expect(toasts.toasts()).toEqual([]);
+    });
+
+    it('an announcement waiting for its read never shows', async () => {
+      await service.uploadFiles([file('a.pdf')]);
+      signOut();
+      await read(101);
+      expect(toasts.toasts()).toEqual([]);
+    });
+
+    it('closes the toasts showing, "פתח" included', async () => {
+      await service.uploadFiles([file('notes.docx'), file('a.pdf')]);
+      await read(101);
+      expect(toasts.toasts().length).toBe(2);
+      signOut();
+      expect(toasts.toasts()).toEqual([]);
+    });
+
+    it('forgets the results seen: an old read does not count for a later upload', async () => {
+      ocrResult$.next({ documentId: 101, status: 'PendingValidation' });
+      signOut();
+      nextId = 100;
+      await service.uploadFiles([file('b.pdf')]);
+      await settle();
+      expect(toasts.toasts()).toEqual([]);
+    });
+
+    it('stops the files still queued, and says nothing of the one in flight', async () => {
+      const inFlight = new Subject<unknown>();
+      upload.and.returnValue(inFlight);
+      const done = service.uploadFiles([file('a.pdf'), file('b.pdf')]);
+      await settle();
+      signOut();
+      inFlight.next(new HttpResponse({ status: 200, body: { uploadedDocumentId: 9 } }));
+      inFlight.complete();
+      await done;
+      await read(9);
+
+      expect(upload).toHaveBeenCalledTimes(1);
+      expect(toasts.toasts()).toEqual([]);
+    });
+
+    it("the next user's upload announces as usual", async () => {
+      await service.uploadFiles([file('a.pdf')]);
+      signOut();
+      await service.uploadFiles([file('b.pdf')]);
+      await read(101, 102);
+      expect(toasts.toasts().map((t) => [t.detail, t.action?.label])).toEqual([
+        ['b.pdf', COPY.capture.open],
+      ]);
+    });
+  });
+
   it('words server errors as the upload page does', () => {
     const err = (status: number, error: unknown = null) => new HttpErrorResponse({ status, error });
     const e = COPY.capture.errors;
@@ -152,5 +232,48 @@ describe('CaptureService', () => {
     expect(uploadErrorMessage(err(400, 'File is empty'))).toBe(e.empty);
     expect(uploadErrorMessage(err(400, { title: 'x' }))).toBe(e.invalid);
     expect(uploadErrorMessage(err(500))).toBe(e.failed);
+  });
+});
+
+/** The real AuthService and interceptor: a 401 on any request signs out and clears capture too. */
+describe('CaptureService and a 401 sign-out', () => {
+  afterEach(() => localStorage.removeItem('user'));
+
+  it('clears the toasts and the pending announcement', async () => {
+    localStorage.setItem('user', JSON.stringify({ id: 'a', email: 'a@x.test', token: 't' }));
+    const ocrResult$ = new Subject<OcrNotification>();
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(withInterceptors([authInterceptor])),
+        provideHttpClientTesting(),
+        {
+          provide: OcrNotificationService,
+          useValue: { startConnection: () => Promise.resolve(), ocrResult$ },
+        },
+        { provide: Router, useValue: { navigate: () => Promise.resolve(true) } },
+      ],
+    });
+    const service = TestBed.inject(CaptureService);
+    const toasts = TestBed.inject(ToastService);
+    const http = TestBed.inject(HttpClient);
+    const backend = TestBed.inject(HttpTestingController);
+
+    const done = service.uploadFiles([file('notes.docx'), file('a.pdf')]);
+    await settle();
+    backend.expectOne(`${environment.apiUrl}/upload`).flush({ uploadedDocumentId: 3 });
+    await done;
+    expect(toasts.toasts().length).toBe(1);
+
+    http.get(`${environment.apiUrl}/periods`).subscribe({ error: () => undefined });
+    backend.expectOne(`${environment.apiUrl}/periods`).flush(null, {
+      status: 401,
+      statusText: 'Unauthorized',
+    });
+    expect(toasts.toasts()).toEqual([]);
+
+    ocrResult$.next({ documentId: 3, status: 'PendingValidation' });
+    await settle();
+    expect(toasts.toasts()).toEqual([]);
+    backend.verify();
   });
 });

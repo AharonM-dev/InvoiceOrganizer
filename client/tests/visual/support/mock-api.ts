@@ -46,7 +46,15 @@ export async function mockApp(page: Page, options: MockOptions): Promise<MockLog
       else localStorage.removeItem('user');
     },
     {
-      user: auth ? { ...fixtures.meta.user, token: 'visual-test-token' } : null,
+      // JWT-shaped, with exp 2100-01-01: the route guards read exp and treat an unreadable or
+      // past one as signed out. The signature is never checked (the API is mocked).
+      user: auth
+        ? {
+            ...fixtures.meta.user,
+            token:
+              'eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJleHAiOjQxMDI0NDQ4MDB9.visual-test-signature',
+          }
+        : null,
     },
   );
 

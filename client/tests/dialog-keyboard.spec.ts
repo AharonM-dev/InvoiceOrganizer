@@ -85,7 +85,7 @@ test('invoice delete: focus stays inside, Esc closes and returns focus, not whil
   await trigger.click();
   await dialog.getByRole('button', { name: 'מחק' }).click();
   await expect(dialog.getByRole('button', { name: 'ביטול' })).toBeDisabled();
-  await expect(dialog.getByRole('button', { name: 'סגירה' })).toBeDisabled();
+  await expect(dialog.getByRole('button', { name: 'סגור', exact: true })).toBeDisabled();
   await expectEscapeIgnored(page, dialog);
 
   release();
@@ -108,7 +108,7 @@ test('invoice file sheet: keyboard open, focus stays inside, Esc / close button 
     .getByRole('button', { name: 'צפה בקובץ' });
   // Named by its title: the vendor, then the invoice number and date.
   const sheet = page.getByRole('dialog', { name: new RegExp(`#${invoiceNumber}`) });
-  const close = sheet.getByRole('button', { name: 'סגירה' });
+  const close = sheet.getByRole('button', { name: 'סגור', exact: true });
 
   await trigger.focus();
   await page.keyboard.press('Enter');
@@ -278,6 +278,9 @@ test.describe('settings form modals', () => {
     }) => {
       await loginAsSeedUser(page);
       await page.goto('/settings');
+      // The tabs answer clicks once the page has rendered; the danger zone is the profile tab's
+      // last card (as in tests/visual/support/scenarios.ts).
+      await expect(page.getByRole('heading', { name: 'אזור מסוכן' })).toBeVisible();
       await page.getByRole('button', { name: c.tab }).click();
       const trigger = page.getByRole('button', { name: c.open });
       const dialog = page.getByRole('dialog', { name: c.title });
@@ -298,7 +301,7 @@ test.describe('settings form modals', () => {
       await c.fill(dialog);
       await dialog.getByRole('button', { name: c.save }).click();
       await expect(dialog.getByRole('button', { name: 'ביטול' })).toBeDisabled();
-      await expect(dialog.getByRole('button', { name: 'סגירה' })).toBeDisabled();
+      await expect(dialog.getByRole('button', { name: 'סגור', exact: true })).toBeDisabled();
       await expectEscapeIgnored(page, dialog);
 
       release();

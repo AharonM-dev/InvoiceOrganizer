@@ -5,7 +5,7 @@
  *
  * Grouped by area. The text is today's, unchanged: the approved wording of REDESIGN_SPEC.md §7
  * arrives with the screens that show it. Where two places word the same thing differently today
- * (e.g. `errors.network` and `auth.errors.network`), both are kept, so nothing on screen changes;
+ * (e.g. `auth.errors.invalidInput` and `auth.register.formInvalid`), both are kept, so nothing on screen changes;
  * each carries a "Same thing, worded differently" comment naming the other. They are an open
  * wording item in the plan: one text per pair is chosen when the new screens use it.
  *
@@ -19,13 +19,7 @@ export const COPY = {
   /** Actions and words used by several areas. */
   common: {
     cancel: 'ביטול',
-    /**
-     * Accessible name of a dialog's close button. Same thing, worded differently: `common.dismiss`.
-     */
-    close: 'סגירה',
-    /**
-     * Accessible name of an alert's close button. Same thing, worded differently: `common.close`.
-     */
+    /** Accessible name of every close button: dialogs, sheets, alerts and toasts (D-25). */
     dismiss: 'סגור',
     retry: 'נסה שוב',
     downloadFile: 'הורדת הקובץ',
@@ -72,14 +66,14 @@ export const COPY = {
       `סוג הקובץ "${ext}" אינו נתמך. נא להעלות PDF, JPG, PNG או TIFF.`,
     tooLarge: (name: string, maxMb: number) =>
       `הקובץ "${name}" גדול מדי. גודל מקסימלי: ${maxMb}MB.`,
-    /** Upload errors from the server, as the upload page words them today. */
+    /** Upload errors from the server, as the upload page words them, ending "נסה שוב" (D-25). */
     errors: {
-      sessionExpired: 'פג תוקף ההתחברות. התחבר מחדש ונסה שנית.',
+      sessionExpired: 'פג תוקף ההתחברות. התחבר מחדש ונסה שוב.',
       tooLarge: 'הקובץ גדול מדי. הגודל המרבי הוא 10MB.',
       typeNotAllowed: 'סוג הקובץ אינו נתמך.',
       empty: 'הקובץ ריק.',
-      invalid: 'הקובץ אינו תקין. בדוק אותו ונסה שנית.',
-      failed: 'שגיאה בהעלאת הקובץ. אנא נסה שנית.',
+      invalid: 'הקובץ אינו תקין. בדוק אותו ונסה שוב.',
+      failed: 'שגיאה בהעלאת הקובץ. אנא נסה שוב.',
       /** The upload page's wording when extraction fails. */
       readFailed: 'לא ניתן היה לעבד את המסמך.',
     },
@@ -173,8 +167,6 @@ export const COPY = {
     },
     /** Messages for errors from the account endpoints (see auth-error-message.ts). */
     errors: {
-      /** Same thing, worded differently: `errors.network`. */
-      network: 'לא ניתן להתחבר לשרת. בדוק את החיבור ונסה שנית.',
       badCredentials: 'אימייל או סיסמה שגויים',
       emailInUse: 'כתובת האימייל כבר קיימת במערכת',
       /** Same thing, worded differently: `auth.register.usernameRequired`. */
@@ -258,10 +250,7 @@ export const COPY = {
 
   /** Generic error messages for any screen. */
   errors: {
-    /**
-     * The server could not be reached (status 0). Same thing, worded differently:
-     * `auth.errors.network`.
-     */
+    /** The server could not be reached (status 0), on every screen, sign-in included (D-25). */
     network: 'לא ניתן להתחבר לשרת. בדוק את החיבור ונסה שוב.',
   },
 } as const;

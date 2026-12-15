@@ -32,7 +32,7 @@
 }
 
 .brand-sheet-front {
-  fill: var(--wf-chart-bar);
+  fill: var(--wf-brand-sheet);
 }
 
 .brand-name {

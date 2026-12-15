@@ -60,6 +60,17 @@ export class ToastService {
     this.list.update((list) => list.filter((t) => t.id !== id));
   }
 
+  /**
+   * Closes every toast and stops their timers. Called on a change of signed-in user by
+   * CaptureService (layout/capture), which the shell always creates; shared/ui can't watch the
+   * user itself. A new caller that shows a toast after a wait must also stop on that change.
+   */
+  clear(): void {
+    this.timers.forEach((timer) => clearTimeout(timer));
+    this.timers.clear();
+    this.list.set([]);
+  }
+
   /** Runs the toast's action and closes it. */
   act(id: number): void {
     const toast = this.list().find((t) => t.id === id);
