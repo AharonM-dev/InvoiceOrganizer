@@ -248,7 +248,6 @@ test.describe('settings form modals', () => {
 
   const cases = [
     {
-      tab: 'ספקים',
       open: 'הוסף ספק',
       title: 'הוספת ספק חדש',
       save: 'שמור ספק',
@@ -260,7 +259,6 @@ test.describe('settings form modals', () => {
       error: 'שמירת הספק נכשלה. בדוק את הנתונים ונסה שוב.',
     },
     {
-      tab: 'קטגוריות',
       open: 'הוסף קטגוריה',
       title: 'הוספת קטגוריה חדשה',
       save: 'שמור קטגוריה',
@@ -278,7 +276,6 @@ test.describe('settings form modals', () => {
     }) => {
       await loginAsSeedUser(page);
       await page.goto('/settings');
-      await page.getByRole('button', { name: c.tab }).click();
       const trigger = page.getByRole('button', { name: c.open });
       const dialog = page.getByRole('dialog', { name: c.title });
 
@@ -298,7 +295,7 @@ test.describe('settings form modals', () => {
       await c.fill(dialog);
       await dialog.getByRole('button', { name: c.save }).click();
       await expect(dialog.getByRole('button', { name: 'ביטול' })).toBeDisabled();
-      await expect(dialog.getByRole('button', { name: 'סגירה' })).toBeDisabled();
+      await expect(dialog.getByRole('button', { name: 'סגור' })).toBeDisabled();
       await expectEscapeIgnored(page, dialog);
 
       release();

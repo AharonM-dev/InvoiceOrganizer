@@ -79,8 +79,47 @@ const dashboardReady = text('הוצאות החודש');
 const invoicesReady = text(/מציג \d+ מתוך \d+ חשבוניות/);
 const uploadReady = (page: Page) => expect(page.locator('#up-pending-title')).toBeVisible();
 const reviewReady = (page: Page) => expect(page.locator('app-document-viewer img')).toBeVisible();
-// The danger zone is the profile tab's last card, static like the rest of the tab.
-const settingsReady = heading('אזור מסוכן');
+// Settings is one screen: wait for its last section and for both lists (or their error states).
+const settingsReady = async (page: Page) => {
+  await heading('מחיקת חשבון')(page);
+  await expect(page.locator('#st-suppliers app-page-state[data-state="loading"]')).toHaveCount(0);
+  await expect(page.locator('#st-categories app-page-state[data-state="loading"]')).toHaveCount(0);
+  // The profile has loaded: the period options are enabled (the axe suite mocks without overrides,
+  // so the stored length may be missing there).
+  await expect(page.locator('input[name="st-period"]').first()).toBeEnabled();
+};
+
+/**
+ * Settings data the captured fixtures don't have: the profile's reporting period, two suppliers
+ * with a default category and one global category (it has the "ברירת מחדל" tag and no actions).
+ */
+function settingsData(profile: { reportingPeriod?: string } = {}): Record<string, MockResponse> {
+  const fixtures = loadFixtures().api as Record<string, unknown>;
+  const suppliers = fixtures[`GET ${url.suppliers}`] as { id: number }[];
+  const categories = fixtures[`GET ${url.categories}`] as unknown[];
+  const defaults: Record<number, number> = { 3: 3, 2: 2 };
+  return {
+    [`GET ${url.profile}`]: {
+      body: {
+        ...(fixtures[`GET ${url.profile}`] as object),
+        reportingPeriod: 'Month',
+        ...profile,
+      },
+    },
+    [`GET ${url.suppliers}`]: {
+      body: suppliers.map((s) => ({ ...s, defaultCategoryId: defaults[s.id] ?? null })),
+    },
+    [`GET ${url.categories}`]: {
+      body: [...categories, { id: 100, name: 'כללי', isGlobal: true }],
+    },
+  };
+}
+
+/** An action of a row's "⋯": an item of its menu, or a row of its sheet on a phone. */
+const rowAction = (page: Page, name: string) =>
+  page
+    .locator('.wf-menu-panel:not([hidden]) .wf-menu-item, dialog[open] .wf-sheet-action')
+    .filter({ hasText: name });
 
 export const SCENARIOS: Scenario[] = [
   // ---- Public pages ----
@@ -372,102 +411,96 @@ export const SCENARIOS: Scenario[] = [
   },
 
   // ---- Settings ----
-  { name: 'settings-profile', path: '/settings', ready: settingsReady },
+  // One screen with five sections (R7.1). The captured fixtures predate the reporting period and
+  // the default categories, so the settings scenarios add them (settingsData).
+  { name: 'settings', path: '/settings', overrides: settingsData(), ready: settingsReady },
   {
-    name: 'settings-categories',
+    // The other length stored: the second option is the selected one.
+    name: 'settings-period-two-months',
     path: '/settings',
-    ready: async (page) => {
-      await settingsReady(page);
-      await click('קטגוריות')(page);
-      await heading('ניהול קטגוריות')(page);
-    },
-  },
-  {
-    name: 'settings-suppliers',
-    path: '/settings',
-    ready: async (page) => {
-      await settingsReady(page);
-      await click('ספקים')(page);
-      await text('הוסף ספק')(page);
-    },
+    overrides: settingsData({ reportingPeriod: 'TwoMonths' }),
+    ready: settingsReady,
   },
   {
     name: 'settings-categories-error',
     path: '/settings',
-    overrides: { [`GET ${url.categories}`]: serverError },
+    overrides: { ...settingsData(), [`GET ${url.categories}`]: serverError },
     ready: async (page) => {
       await settingsReady(page);
-      await click('קטגוריות')(page);
       await text('טעינת הקטגוריות נכשלה')(page);
     },
   },
   {
     name: 'settings-suppliers-error',
     path: '/settings',
-    overrides: { [`GET ${url.suppliers}`]: serverError },
+    overrides: { ...settingsData(), [`GET ${url.suppliers}`]: serverError },
     ready: async (page) => {
       await settingsReady(page);
-      await click('ספקים')(page);
       await text('טעינת רשימת הספקים נכשלה')(page);
+    },
+  },
+  {
+    // The "⋯" of a supplier row: a menu by the button; a bottom sheet on a phone.
+    name: 'settings-row-actions',
+    path: '/settings',
+    overrides: settingsData(),
+    ready: settingsReady,
+    open: async (page) => {
+      await page
+        .getByRole('button', { name: /^פעולות עבור / })
+        .first()
+        .click();
+      await expect(rowAction(page, 'ערוך')).toBeVisible();
+      await page.mouse.move(0, 0); // no hover look on the row under the pointer
     },
   },
   {
     name: 'settings-category-dialog',
     path: '/settings',
-    ready: async (page) => {
-      await settingsReady(page);
-      await click('קטגוריות')(page);
-    },
+    overrides: settingsData(),
+    ready: settingsReady,
     open: openDialog('הוסף קטגוריה'),
   },
   {
     name: 'settings-supplier-dialog',
     path: '/settings',
-    ready: async (page) => {
-      await settingsReady(page);
-      await click('ספקים')(page);
-    },
+    overrides: settingsData(),
+    ready: settingsReady,
     open: openDialog('הוסף ספק'),
   },
   {
+    // An edit: a centred dialog, a bottom sheet on a phone.
     name: 'settings-supplier-edit-dialog',
     path: '/settings',
-    ready: async (page) => {
-      await settingsReady(page);
-      await click('ספקים')(page);
+    overrides: settingsData(),
+    ready: settingsReady,
+    open: async (page) => {
+      await page
+        .getByRole('button', { name: /^פעולות עבור / })
+        .first()
+        .click();
+      await rowAction(page, 'ערוך').click();
+      await expect(page.getByRole('dialog', { name: 'עריכת ספק' })).toBeVisible();
+      await page.mouse.move(0, 0); // no hover look on the control under the pointer
     },
-    open: openDialog(/^ערוך /),
   },
   {
-    // A toast added while a dialog is open shows above it (wf-dialog's own p-toast in the top
-    // layer); the page's copy under the backdrop is hidden. No real flow does this today (a save
-    // closes the dialog first), so the message goes in through Angular's dev-mode `ng` global.
-    name: 'settings-supplier-dialog-toast',
+    // Deleting a category that a supplier has as its default: the confirmation says so.
+    name: 'settings-category-delete-confirm',
     path: '/settings',
-    ready: async (page) => {
-      await settingsReady(page);
-      await click('ספקים')(page);
-    },
+    overrides: settingsData(),
+    ready: settingsReady,
     open: async (page) => {
-      await openDialog('הוסף ספק')(page);
-      await page.evaluate(() => {
-        const ng = (window as unknown as { ng: { getComponent(el: Element): unknown } }).ng;
-        const settings = ng.getComponent(document.querySelector('app-settings')!) as {
-          messageService: { add(message: object): void };
-        };
-        settings.messageService.add({
-          severity: 'success',
-          summary: 'נוסף',
-          detail: 'הספק "ספק לדוגמה" נוסף בהצלחה',
-          sticky: true,
-        });
-      });
-      await expect(page.locator('dialog .p-toast-message')).toBeVisible();
+      await page.getByRole('button', { name: 'פעולות עבור דלק ותחבורה' }).click();
+      await rowAction(page, 'מחק').click();
+      await expect(page.getByRole('dialog', { name: 'מחיקת קטגוריה' })).toBeVisible();
+      await page.mouse.move(0, 0); // the sheet's "מחק" row was under the pointer, now its button is
     },
   },
   {
     name: 'settings-delete-account-dialog',
     path: '/settings',
+    overrides: settingsData(),
     ready: settingsReady,
     open: openDialog('מחק חשבון'),
   },

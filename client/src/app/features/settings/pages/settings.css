@@ -1,67 +1,107 @@
+/* Settings: one screen with sections (spec §4.5, B3 §7).
+   - Phone: the sections stack under a short list of links.
+   - Tablet (768): the same, at most 640 wide.
+   - Desktop (1024): a fixed 240 table of contents at the inline start, the sections beside it at
+     most 720 wide. */
+:host {
+  display: block;
+  /* The page scrolls inside the shell's main, below the shell's fixed top bar (the page title
+     scrolls with the page). A section scrolled to, and the desktop table of contents, keep this gap
+     from the top of main. */
+  --st-scroll-gap: 16px;
+}
+
 .st {
   display: flex;
   flex-direction: column;
   gap: var(--wf-gap-section);
+  inline-size: 100%;
+  max-inline-size: 640px;
+  margin-inline: auto;
 }
 
-.st-grid {
-  display: grid;
-  grid-template-columns: 200px 1fr;
-  gap: 18px;
-  align-items: flex-start;
-}
-
-/* Sub-nav */
-.st-subnav {
+.st-sections {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  min-width: 0;
+  gap: var(--wf-gap-section);
+  min-inline-size: 0;
 }
 
-.st-subnav-item {
-  padding: 8px 12px;
-  border-radius: var(--wf-radius-sm);
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--wf-text-secondary);
-  font-size: var(--wf-font-size-md);
-  font-family: var(--wf-sans);
-  text-align: start;
-  cursor: pointer;
-  transition:
-    background-color var(--wf-duration-fast) var(--wf-ease),
-    color var(--wf-duration-fast) var(--wf-ease),
-    border-color var(--wf-duration-fast) var(--wf-ease);
+/* ── Links to the sections ─────────────────────────────────────────────── */
+
+.st-toc-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
-.st-subnav-item:hover {
-  color: var(--wf-text);
+
+.st-toc-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--wf-border-control);
+  border-radius: var(--wf-radius-pill);
   background: var(--wf-surface);
-}
-.st-subnav-item.is-active {
-  background: var(--wf-surface-2);
   color: var(--wf-text);
-  border-color: var(--wf-border);
+  font-size: var(--wf-font-size-md);
+  font-weight: var(--wf-weight-medium);
+  text-decoration: none;
+  transition: background-color var(--wf-duration-fast) var(--wf-ease);
 }
 
-/* Main panel */
-.st-main {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
+.st-toc-link:hover {
+  background: var(--wf-surface-2);
 }
+
+/* ── Sections ──────────────────────────────────────────────────────────── */
 
 .st-card {
   padding: var(--wf-space-card);
+  scroll-margin-block-start: var(--st-scroll-gap);
 }
 
-/* Settings card heads sit 16px above the content (12px elsewhere); kept (Stage 5 candidate). */
+.st-title:focus {
+  outline: none;
+}
+
+.st-title:focus-visible {
+  outline: var(--wf-focus-ring);
+  outline-offset: var(--wf-focus-ring-offset);
+  border-radius: var(--wf-radius-xs);
+}
+
+.st-sub {
+  margin-block-end: 16px;
+}
+
+.st-card > .st-title + :not(.st-sub) {
+  margin-block-start: 16px;
+}
+
 .st-card-head {
   margin-block-end: 16px;
 }
 
-/* Form */
+/* Delete account: last, set apart from the rest. */
+.st-danger {
+  margin-block-start: 16px;
+}
+
+.st-danger-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  min-inline-size: 0;
+}
+
+/* ── Profile form ──────────────────────────────────────────────────────── */
+
 .st-form {
   display: flex;
   flex-direction: column;
@@ -70,7 +110,7 @@
 
 .st-form-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 14px;
 }
 
@@ -78,15 +118,16 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  min-inline-size: 0;
 }
+
 .st-field label {
   display: block;
 }
+
 .st-field-hint {
-  display: block;
-  margin-block-start: 2px;
   color: var(--wf-text-muted);
-  font-size: var(--wf-font-size-sm);
+  font-size: var(--wf-font-size-md);
 }
 
 /* A validation error under its field (same look as Review's field errors). */
@@ -94,9 +135,8 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  margin-block-start: 2px;
   color: var(--wf-danger);
-  font-size: var(--wf-font-size-sm);
+  font-size: var(--wf-font-size-md);
 }
 
 .st-field-error .pi {
@@ -106,160 +146,246 @@
 .st-form-actions {
   display: flex;
   justify-content: flex-start;
-  gap: 8px;
 }
 
-/* Lists */
+/* ── Reporting period ──────────────────────────────────────────────────── */
+
+/* Phone and tablet: a radio group of 48px rows, not a dropdown (B3 §7). */
+.st-period-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.st-period-option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-block-size: 48px;
+  padding: 0 12px;
+  border-radius: var(--wf-radius-sm);
+  font-size: var(--wf-font-size-body);
+  cursor: pointer;
+  transition: background-color var(--wf-duration-fast) var(--wf-ease);
+}
+
+.st-period-option:hover,
+.st-period-option:has(> input:checked) {
+  background: var(--wf-surface-2);
+}
+
+.st-period-option:has(> input:checked) {
+  font-weight: var(--wf-weight-medium);
+}
+
+.st-period-option > input {
+  inline-size: 20px;
+  block-size: 20px;
+  margin: 0;
+  accent-color: var(--wf-accent);
+  cursor: inherit;
+}
+
+/* Desktop: one row, the segmented control (styles/primitives.css), only as wide as its options. */
+.st-period.wf-segmented {
+  inline-size: fit-content;
+}
+
+.st-period .wf-segmented-option {
+  min-block-size: 40px;
+  padding-inline: 20px;
+}
+
+.st-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 12px 0 0;
+  color: var(--wf-text-muted);
+  font-size: var(--wf-font-size-md);
+  line-height: 1.5;
+}
+
+.st-note > .pi {
+  margin-block-start: 3px;
+  font-size: var(--wf-font-size-md);
+}
+
+/* ── Suppliers and categories ──────────────────────────────────────────── */
+
 .st-empty {
   --app-page-state-gap: 8px;
   --app-page-state-padding: 32px 16px;
   --app-page-state-icon-size: 28px;
 }
 
-.st-list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+/* Phone: two-line rows. */
+.st-rows {
   display: flex;
   flex-direction: column;
-  border: 1px solid var(--wf-border);
-  border-radius: var(--wf-radius-md);
-  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.st-list-row {
+.st-row {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
+  gap: 8px;
+  min-block-size: 56px;
+  padding-block: 8px;
   border-block-end: 1px solid var(--wf-border);
 }
-.st-list-row:last-child {
+
+.st-row:last-child {
   border-block-end: none;
 }
 
-.st-list-info {
+.st-row-text {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  min-width: 0;
   flex: 1;
+  min-inline-size: 0;
 }
 
-.st-list-name {
+.st-row-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 2px;
+  min-inline-size: 0;
+}
+
+.st-row-name {
   font-size: var(--wf-font-size-body);
   font-weight: var(--wf-weight-medium);
   color: var(--wf-text);
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
-.st-list-sub {
-  font-size: var(--wf-font-size-sm);
+.st-row-meta,
+.st-row-sub {
   color: var(--wf-text-muted);
+  font-size: var(--wf-font-size-md);
 }
 
-.st-list-action {
-  width: 32px;
-  height: 32px;
+/* Tablet and desktop: tables. */
+.st-table > tbody > tr > td {
+  padding-block: 6px;
+  block-size: 56px;
+  vertical-align: middle;
+}
+
+.st-table .st-cell-name {
+  color: var(--wf-text);
+  font-weight: var(--wf-weight-medium);
+}
+
+.st-table .st-col-actions {
+  inline-size: 56px;
+  padding-inline: 4px;
+  text-align: end;
+}
+
+/* ── Confirmations ─────────────────────────────────────────────────────── */
+
+.st-confirm-note {
+  margin: 0;
+  padding: 10px 12px;
   border-radius: var(--wf-radius-sm);
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--wf-text-muted);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition:
-    background-color var(--wf-duration-fast) var(--wf-ease),
-    color var(--wf-duration-fast) var(--wf-ease),
-    border-color var(--wf-duration-fast) var(--wf-ease);
-  flex-shrink: 0;
-}
-.st-list-action:hover {
-  background: var(--wf-surface-2);
-  color: var(--wf-danger);
-  border-color: var(--wf-border-control);
-}
-/* The one disabled look (primitives.css .wf-btn:disabled). */
-.st-list-action[disabled] {
-  background: var(--wf-surface-2);
-  color: var(--wf-text-muted);
-  border-color: var(--wf-border-control);
-  cursor: not-allowed;
-}
-.st-list-actions {
-  display: flex;
-  gap: 4px;
-  flex-shrink: 0;
+  background: var(--wf-warn-dim);
+  color: var(--wf-warn);
+  font-size: var(--wf-font-size-md);
+  line-height: 1.5;
 }
 
-/* Danger card */
-.st-danger {
-}
-.st-danger-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  min-width: 0;
-}
-
-@media (max-width: 960px) {
-  .st-grid {
-    grid-template-columns: 1fr;
-  }
-  .st-subnav {
-    flex-direction: row;
-    overflow-x: auto;
-    padding-block-end: 4px;
-    scrollbar-width: thin;
-  }
-  .st-subnav-item {
-    flex: 0 0 auto;
-    white-space: nowrap;
-  }
-  .st-form-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-@media (max-width: 640px) {
-  .st-card {
-    padding: var(--wf-space-card-compact);
-  }
-
-  .st-card-head,
-  .st-danger-row {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .st-card-head .wf-btn,
-  .st-danger-row .wf-btn {
-    width: 100%;
-  }
-
-  .st-form-actions .wf-btn {
-    width: 100%;
-    justify-content: center;
-  }
-}
-
-/* Delete-account dialog */
 .st-delete-warning {
   margin: 0 0 12px;
   font-size: var(--wf-font-size-body);
   line-height: 1.6;
   color: var(--wf-danger);
 }
+
 /* Show the email exactly as it must be typed (the mono label style uppercases text). */
 .st-delete-email {
   text-transform: none;
   letter-spacing: normal;
   font-weight: var(--wf-weight-semibold);
+}
+
+/* ── By width ──────────────────────────────────────────────────────────── */
+
+@media (min-width: 768px) {
+  .st-form-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (min-width: 1024px) {
+  .st {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 720px);
+    align-items: start;
+    gap: 32px;
+    max-inline-size: calc(240px + 32px + 720px);
+  }
+
+  .st-toc {
+    position: sticky;
+    inset-block-start: var(--st-scroll-gap);
+  }
+
+  .st-toc-list {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .st-toc-link {
+    display: flex;
+    min-block-size: 40px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--wf-radius-sm);
+    background: transparent;
+    color: var(--wf-text-secondary);
+    font-size: var(--wf-font-size-body);
+    font-weight: var(--wf-weight-regular);
+  }
+
+  .st-toc-link:hover {
+    background: var(--wf-surface);
+    color: var(--wf-text);
+  }
+}
+
+/* A touch screen at desktop width keeps 44px targets (B3 §0). */
+@media (min-width: 1024px) and (pointer: coarse) {
+  .st-toc-link {
+    min-block-size: 44px;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .st-card {
+    padding: var(--wf-space-card-compact);
+  }
+
+  .st-card-head,
+  .st-danger-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .st-card-head .wf-btn,
+  .st-danger-row .wf-btn,
+  .st-form-actions .wf-btn {
+    inline-size: 100%;
+    justify-content: center;
+  }
 }

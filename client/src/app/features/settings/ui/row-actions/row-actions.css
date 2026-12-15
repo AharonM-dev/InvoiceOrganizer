@@ -1,0 +1,33 @@
+/* The menu is placed under its trigger: the wrapper is its positioned parent (shared/ui/menu). */
+.row-actions {
+  position: relative;
+  display: inline-flex;
+}
+
+.row-actions-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--wf-radius-sm);
+  background: transparent;
+  color: var(--wf-text-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--wf-duration-fast) var(--wf-ease),
+    color var(--wf-duration-fast) var(--wf-ease);
+}
+
+.row-actions-trigger:hover,
+.row-actions-trigger[aria-expanded='true'] {
+  background: var(--wf-surface-2);
+  color: var(--wf-text);
+}
+
+.row-actions-danger,
+.row-actions-danger > .pi {
+  color: var(--wf-danger);
+}

@@ -24,7 +24,7 @@ const PAGES = [
   'invoices',
   'invoice-new',
   'invoice-edit',
-  'settings-profile',
+  'settings',
 ];
 const OUT_DIR = __dirname;
 

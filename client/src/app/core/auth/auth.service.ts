@@ -23,12 +23,27 @@ interface StoredUser {
   isAdmin?: boolean;
 }
 
-/** Server payload from GET /api/account/profile. */
+/** The reporting period's length (server enum `ReportingPeriodLength`, serialized by name). */
+export type ReportingPeriodLength = 'Month' | 'TwoMonths';
+
+/** Server payload from GET and PUT /api/account/profile. */
 export interface ProfileDto {
   id: string;
   email: string;
   username: string;
+  /** No longer shown (G1-02); sent back unchanged until the column is dropped (R8.2). */
   budget: number;
+  reportingPeriod: ReportingPeriodLength;
+}
+
+/**
+ * PUT /api/account/profile. The server writes `budget` on every call (an omitted one becomes 0),
+ * so callers send the loaded value. An omitted `reportingPeriod` keeps the stored one.
+ */
+export interface UpdateProfileRequest {
+  username: string;
+  budget: number;
+  reportingPeriod?: ReportingPeriodLength;
 }
 
 @Injectable({
@@ -91,12 +106,12 @@ export class AuthService {
   }
 
   /**
-   * Persists username changes. Updates the cached user on success so
-   * the new name appears everywhere it's bound without needing a logout.
+   * Saves the profile. Updates the cached user on success so the new name appears everywhere it's
+   * bound (the avatar) without needing a logout.
    */
-  updateProfile(username: string, budget: number): Observable<ProfileDto> {
+  updateProfile(request: UpdateProfileRequest): Observable<ProfileDto> {
     return this.http
-      .put<ProfileDto>(`${this.apiUrl}/profile`, { username, budget })
+      .put<ProfileDto>(`${this.apiUrl}/profile`, request)
       .pipe(tap((profile) => this.mergeProfileIntoStoredUser(profile)));
   }
 

@@ -1,88 +1,148 @@
-import { Component, computed, ElementRef, inject, OnInit, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
 import {
-  FormBuilder,
-  FormGroup,
-  ReactiveFormsModule,
-  Validators,
-  FormsModule,
-} from '@angular/forms';
-
-// PrimeNG Imports
-import { ToastModule } from 'primeng/toast';
-import { MessageService } from 'primeng/api';
-import { ConfirmDialog } from '../../../shared/ui/confirm-dialog/confirm-dialog';
+  Component,
+  ElementRef,
+  Injector,
+  OnInit,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { environment } from '../../../../environments/environment';
-import { AuthService } from '../../../core/auth/auth.service';
+import { COPY } from '../../../core/copy/he';
+import { AuthService, ProfileDto, ReportingPeriodLength } from '../../../core/auth/auth.service';
+import { Device } from '../../../layout/shell/device';
+import { TopBarComponent } from '../../../layout/top-bar/top-bar';
 import { SupplierService } from '../../../shared/data-access/suppliers/supplier.service';
 import { Supplier } from '../../../shared/data-access/suppliers/supplier.model';
-import { SupplierFormModal } from '../../../shared/components/supplier-form-modal/supplier-form-modal';
 import { CategoryService } from '../../../shared/data-access/categories/category.service';
 import { Category } from '../../../shared/data-access/categories/category.model';
+import { SupplierFormModal } from '../../../shared/components/supplier-form-modal/supplier-form-modal';
 import { CategoryFormModal } from '../../../shared/components/category-form-modal/category-form-modal';
-import { TopBarComponent } from '../../../layout/top-bar/top-bar';
 import { PageState } from '../../../shared/ui/page-state/page-state';
+import { ToastService } from '../../../shared/ui/toast/toast.service';
+import { RowActions } from '../ui/row-actions/row-actions';
+import { SettingsConfirm } from '../ui/settings-confirm/settings-confirm';
 
-type SettingsTab = 'profile' | 'categories' | 'suppliers';
-/** Where a section's list is: the error state stands in for the list, so a failed load
- *  never reads as "nothing defined yet". */
-type ListStatus = 'loading' | 'ready' | 'error';
+/** Where a section's data is: the error state stands in for it, so a failed load never reads as
+ *  "nothing defined yet". */
+type LoadStatus = 'loading' | 'ready' | 'error';
 
-/** A failed action stays up longer than PrimeNG's 3s default, so the user can read it. */
-const FAILURE_TOAST_LIFE_MS = 8000;
+/** The delete waiting for the user's confirmation. */
+type PendingDelete = { kind: 'supplier'; item: Supplier } | { kind: 'category'; item: Category };
 
+const copy = COPY.settings;
+
+/**
+ * Settings: one screen with five sections (spec §4.5, B3 §7): profile, reporting period, suppliers
+ * with their default category, categories, and delete account last.
+ *
+ * Layout by width (settings.css): the sections stack under a list of links on a phone and a tablet
+ * (up to 640 wide there); on a desktop a fixed table of contents sits at the inline start. Lists are
+ * two-line rows on a phone and tables from 768; edits and confirmations are bottom sheets on a
+ * phone and centred dialogs from 768.
+ */
 @Component({
   selector: 'app-settings',
   standalone: true,
   imports: [
-    CommonModule,
+    NgTemplateOutlet,
     ReactiveFormsModule,
     FormsModule,
-    ConfirmDialog,
-    ToastModule,
     SupplierFormModal,
     CategoryFormModal,
     TopBarComponent,
     PageState,
+    RowActions,
+    SettingsConfirm,
   ],
-  providers: [MessageService],
   templateUrl: './settings.html',
   styleUrls: ['./settings.css'],
 })
 export class Settings implements OnInit {
-  private fb = inject(FormBuilder);
-  private http = inject(HttpClient);
-  private messageService = inject(MessageService);
-  private authService = inject(AuthService);
-  private supplierService = inject(SupplierService);
-  private categoryService = inject(CategoryService);
-  private host: ElementRef<HTMLElement> = inject(ElementRef);
+  private readonly fb = inject(FormBuilder);
+  private readonly http = inject(HttpClient);
+  private readonly authService = inject(AuthService);
+  private readonly supplierService = inject(SupplierService);
+  private readonly categoryService = inject(CategoryService);
+  private readonly toast = inject(ToastService);
+  private readonly host: ElementRef<HTMLElement> = inject(ElementRef);
+  private readonly injector = inject(Injector);
+  protected readonly device = inject(Device);
 
-  /* Profile form — limited to the two fields that actually exist on the
-     Users entity. Email is captured for display only (no update path). */
-  profileForm!: FormGroup;
-  /** Read-only email derived from the auth state. Email cannot be changed
-   *  via this screen — that would require a separate re-auth flow. */
+  protected readonly copy = copy;
+  protected readonly retryLabel = COPY.common.retry;
+
+  protected readonly sections = [
+    { id: 'st-profile', label: copy.sections.profile },
+    { id: 'st-period', label: copy.sections.period },
+    { id: 'st-suppliers', label: copy.sections.suppliers },
+    { id: 'st-categories', label: copy.sections.categories },
+    { id: 'st-delete-account', label: copy.sections.deleteAccount },
+  ] as const;
+
+  protected readonly periodOptions: { value: ReportingPeriodLength; label: string }[] = [
+    { value: 'Month', label: copy.period.month },
+    { value: 'TwoMonths', label: copy.period.twoMonths },
+  ];
+
+  // ── Profile and reporting period ─────────────────────────────────────────
+
+  /** The profile as last loaded or saved. Every PUT starts from it (budget, saved username). */
+  readonly profile = signal<ProfileDto | null>(null);
+  readonly profileStatus = signal<LoadStatus>('loading');
+  readonly profileForm = this.fb.nonNullable.group({
+    username: ['', [Validators.required, Validators.pattern(/\S/)]],
+  });
+  /** Read only: the email is the login key (no endpoint changes it). */
   readonly profileEmail = signal('');
   readonly isSavingProfile = signal(false);
 
-  // Categories data
-  readonly categories = signal<Category[]>([]);
-  readonly categoriesStatus = signal<ListStatus>('loading');
-  readonly showCategoryModal = signal(false);
-  readonly isDeletingCategoryId = signal<number | null>(null);
+  /** The selected length; set at once on a choice and put back if the save fails. */
+  readonly period = signal<ReportingPeriodLength | null>(null);
+  readonly isSavingPeriod = signal(false);
 
-  // Suppliers data
+  // ── Suppliers and categories ─────────────────────────────────────────────
+
   readonly suppliers = signal<Supplier[]>([]);
-  readonly suppliersStatus = signal<ListStatus>('loading');
+  readonly suppliersStatus = signal<LoadStatus>('loading');
   readonly showSupplierModal = signal(false);
   /** The supplier being edited in the modal; null when adding one. */
   readonly editingSupplier = signal<Supplier | null>(null);
-  readonly isDeletingId = signal<number | null>(null);
 
-  // Delete account: the user must retype their email before the button unlocks.
+  readonly categories = signal<Category[]>([]);
+  readonly categoriesStatus = signal<LoadStatus>('loading');
+  readonly showCategoryModal = signal(false);
+  /** The category being renamed in the modal; null when adding one. */
+  readonly editingCategory = signal<Category | null>(null);
+
+  private readonly categoryNames = computed(
+    () => new Map(this.categories().map((c) => [c.id, c.name])),
+  );
+
+  readonly pendingDelete = signal<PendingDelete | null>(null);
+  readonly isDeleting = signal(false);
+  /** How many suppliers lose their default when the pending category is deleted (FK SetNull). */
+  readonly suppliersLosingDefault = computed(() => {
+    const pending = this.pendingDelete();
+    if (pending?.kind !== 'category') return 0;
+    return this.suppliers().filter((s) => s.defaultCategoryId === pending.item.id).length;
+  });
+  readonly deleteMessage = computed(() => {
+    const pending = this.pendingDelete();
+    if (!pending) return '';
+    return pending.kind === 'supplier'
+      ? copy.suppliers.deleteMessage(pending.item.name)
+      : copy.categories.deleteMessage(pending.item.name);
+  });
+
+  // ── Delete account ───────────────────────────────────────────────────────
+
+  /** The user must retype their email before the button unlocks. */
   readonly showDeleteDialog = signal(false);
   readonly deleteConfirmEmail = signal('');
   readonly isDeletingAccount = signal(false);
@@ -94,31 +154,41 @@ export class Settings implements OnInit {
       this.deleteConfirmEmail().trim().toLowerCase() === this.profileEmail().toLowerCase(),
   );
 
-  /* UI-only tab state for the side-nav. Drives which section is visible;
-     does not touch loading/save logic. */
-  readonly activeTab = signal<SettingsTab>('profile');
-  setTab(tab: SettingsTab) {
-    this.activeTab.set(tab);
-  }
-
-  ngOnInit() {
-    this.initProfileForm();
+  ngOnInit(): void {
     this.hydrateProfileFromAuthState();
-    this.refreshProfileFromServer();
+    this.loadProfile();
     this.loadSuppliers();
     this.loadCategories();
   }
 
-  initProfileForm() {
-    this.profileForm = this.fb.group({
-      username: ['', [Validators.required, Validators.minLength(1)]],
-      budget: [0, [Validators.min(0)]],
-    });
+  // ── Section links ────────────────────────────────────────────────────────
+
+  /**
+   * The app has a <base href>, so a bare "#id" link would leave the page. Scroll the page's own
+   * scroll container (the shell's main, under the shell's fixed top bar) so the section's top sits
+   * its scroll-margin-top below the top, then move focus to its heading, so the keyboard and the screen reader
+   * continue from there. Not scrollIntoView: near the end of the page it also scrolls the shell's
+   * overflow-hidden wrapper, pushing the top bar out of view.
+   */
+  jumpTo(event: Event, id: string): void {
+    const section = this.host.nativeElement.querySelector<HTMLElement>(`#${id}`);
+    if (!section) return;
+    event.preventDefault();
+    const scroller = scrollParent(section);
+    const margin = parseFloat(getComputedStyle(section).scrollMarginBlockStart) || 0;
+    const top =
+      scroller.scrollTop +
+      section.getBoundingClientRect().top -
+      scroller.getBoundingClientRect().top -
+      margin;
+    const reduce = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    scroller.scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
+    section.querySelector<HTMLElement>('h2')?.focus({ preventScroll: true });
   }
 
-  /** Synchronous prefill — the auth state is already in localStorage by
-   *  the time the route guard lets the user in, so the form has values
-   *  before any HTTP round-trip. */
+  // ── Profile ──────────────────────────────────────────────────────────────
+
+  /** The auth state is in localStorage once the guard lets the user in: show the name at once. */
   private hydrateProfileFromAuthState(): void {
     const user = this.authService.getCurrentUser();
     if (!user) return;
@@ -126,55 +196,240 @@ export class Settings implements OnInit {
     this.profileForm.patchValue({ username: user.username });
   }
 
-  /** Refreshes profile fields from the server (in case the user updated
-   *  the account from another device or the token's payload is stale). */
-  private refreshProfileFromServer(): void {
+  loadProfile(): void {
+    this.profileStatus.set('loading');
     this.authService.getProfile().subscribe({
       next: (profile) => {
+        this.profile.set(profile);
         this.profileEmail.set(profile.email);
-        this.profileForm.patchValue({ username: profile.username, budget: profile.budget ?? 0 });
+        // Keep what the user may have typed meanwhile.
+        if (!this.profileForm.dirty) this.profileForm.patchValue({ username: profile.username });
+        this.period.set(profile.reportingPeriod);
+        this.profileStatus.set('ready');
       },
+      // Saving needs the loaded budget, so without a profile the section offers a retry instead.
+      error: () => this.profileStatus.set('error'),
+    });
+  }
+
+  saveProfile(): void {
+    // Both saves PUT the whole profile: one at a time, or the later one writes back the older name.
+    if (this.isSavingProfile() || this.isSavingPeriod()) return;
+    const profile = this.profile();
+    if (!profile) return;
+    if (this.profileForm.invalid) {
+      // The error shows under the field; focus it so it is announced.
+      this.profileForm.markAllAsTouched();
+      this.host.nativeElement.querySelector<HTMLInputElement>('#set-username')?.focus();
+      return;
+    }
+
+    this.isSavingProfile.set(true);
+    this.authService
+      .updateProfile({
+        username: this.profileForm.getRawValue().username.trim(),
+        // Not on screen any more (G1-02): send the stored value so nothing changes (R8.2).
+        budget: profile.budget,
+      })
+      .subscribe({
+        next: (saved) => {
+          this.isSavingProfile.set(false);
+          this.profile.set(saved);
+          this.profileForm.reset({ username: saved.username });
+          this.toast.show({ text: copy.profile.saved });
+        },
+        error: (err) => {
+          this.isSavingProfile.set(false);
+          this.toast.show({ text: failure(err, copy.profile.saveFailed), tone: 'error' });
+        },
+      });
+  }
+
+  // ── Reporting period ─────────────────────────────────────────────────────
+
+  /** Saves on choice. The PUT sends the saved username, not one still being typed above. */
+  choosePeriod(value: ReportingPeriodLength): void {
+    const profile = this.profile();
+    const previous = this.period();
+    if (!profile || value === previous) return;
+    if (this.isSavingPeriod() || this.isSavingProfile()) {
+      // One profile save at a time (both PUT the username): put the radios back on the current choice.
+      this.syncPeriodRadios();
+      return;
+    }
+
+    this.period.set(value);
+    this.isSavingPeriod.set(true);
+    this.authService
+      .updateProfile({ username: profile.username, budget: profile.budget, reportingPeriod: value })
+      .subscribe({
+        next: (saved) => {
+          this.isSavingPeriod.set(false);
+          this.profile.set(saved);
+          this.period.set(saved.reportingPeriod);
+          this.toast.show({ text: copy.period.saved });
+        },
+        error: (err) => {
+          this.isSavingPeriod.set(false);
+          this.period.set(previous);
+          // If no render ran since the choice, the signal is back where the bindings last saw it
+          // and they won't redraw: set the radios directly.
+          this.syncPeriodRadios();
+          this.toast.show({ text: failure(err, copy.period.saveFailed), tone: 'error' });
+        },
+      });
+  }
+
+  /** Puts the radios on `period()` where the [checked] bindings won't redraw them. */
+  private syncPeriodRadios(): void {
+    for (const radio of this.host.nativeElement.querySelectorAll<HTMLInputElement>(
+      'input[name="st-period"]',
+    )) {
+      radio.checked = radio.value === this.period();
+    }
+  }
+
+  // ── Suppliers ────────────────────────────────────────────────────────────
+
+  loadSuppliers(): void {
+    this.suppliersStatus.set('loading');
+    this.supplierService.getAll().subscribe({
+      next: (data) => {
+        this.suppliers.set(data);
+        this.suppliersStatus.set('ready');
+      },
+      error: () => this.suppliersStatus.set('error'),
+    });
+  }
+
+  /** The default category's name, "ללא קטגוריה" when there is none (spec §5.3). */
+  categoryLabel(supplier: Supplier): string {
+    const id = supplier.defaultCategoryId;
+    if (id == null) return copy.suppliers.noCategory;
+    // Until the categories load (or if they fail) the name is unknown, not "none".
+    return (
+      this.categoryNames().get(id) ??
+      (this.categoriesStatus() === 'ready' ? copy.suppliers.noCategory : '—')
+    );
+  }
+
+  /** Null: add a new supplier. */
+  openSupplierModal(supplier: Supplier | null): void {
+    this.editingSupplier.set(supplier);
+    this.showSupplierModal.set(true);
+  }
+
+  closeSupplierModal(): void {
+    this.showSupplierModal.set(false);
+    this.editingSupplier.set(null);
+  }
+
+  onSupplierSaved(supplier: Supplier): void {
+    const edited = this.editingSupplier() !== null;
+    this.suppliers.update((list) =>
+      edited ? list.map((s) => (s.id === supplier.id ? supplier : s)) : [...list, supplier],
+    );
+    this.closeSupplierModal();
+    this.toast.show({
+      text: edited ? copy.suppliers.updated : copy.suppliers.added,
+      detail: supplier.name,
+    });
+  }
+
+  // ── Categories ───────────────────────────────────────────────────────────
+
+  loadCategories(): void {
+    this.categoriesStatus.set('loading');
+    this.categoryService.getAll().subscribe({
+      next: (data) => {
+        this.categories.set(data);
+        this.categoriesStatus.set('ready');
+      },
+      error: () => this.categoriesStatus.set('error'),
+    });
+  }
+
+  /** Null: add a new category. */
+  openCategoryModal(category: Category | null): void {
+    if (category?.isGlobal) return;
+    this.editingCategory.set(category);
+    this.showCategoryModal.set(true);
+  }
+
+  closeCategoryModal(): void {
+    this.showCategoryModal.set(false);
+    this.editingCategory.set(null);
+  }
+
+  onCategorySaved(category: Category): void {
+    const renamed = this.editingCategory() !== null;
+    this.categories.update((list) =>
+      renamed ? list.map((c) => (c.id === category.id ? category : c)) : [...list, category],
+    );
+    this.closeCategoryModal();
+    this.toast.show({
+      text: renamed ? copy.categories.renamed : copy.categories.added,
+      detail: category.name,
+    });
+  }
+
+  // ── Deleting a supplier or a category: asked first (G1 note, B1 I-43/I-44) ──
+
+  askDelete(pending: PendingDelete): void {
+    if (pending.kind === 'category' && pending.item.isGlobal) return;
+    this.pendingDelete.set(pending);
+  }
+
+  cancelDelete(): void {
+    if (this.isDeleting()) return;
+    this.pendingDelete.set(null);
+  }
+
+  confirmDelete(): void {
+    const pending = this.pendingDelete();
+    if (!pending || this.isDeleting()) return;
+    this.isDeleting.set(true);
+    const request$ =
+      pending.kind === 'supplier'
+        ? this.supplierService.delete(pending.item.id)
+        : this.categoryService.delete(pending.item.id);
+
+    request$.subscribe({
+      next: () => {
+        this.isDeleting.set(false);
+        this.pendingDelete.set(null);
+        // The row and its "⋯" button go, so the confirmation can't return focus there: the list's
+        // heading takes it, and the keyboard and the screen reader continue from that section.
+        this.focusHeadingAfterRender(
+          pending.kind === 'supplier' ? 'st-suppliers' : 'st-categories',
+        );
+        if (pending.kind === 'supplier') {
+          this.suppliers.update((list) => list.filter((s) => s.id !== pending.item.id));
+          this.toast.show({ text: copy.suppliers.deleted, detail: pending.item.name });
+        } else {
+          const id = pending.item.id;
+          this.categories.update((list) => list.filter((c) => c.id !== id));
+          // The database clears it as the default of its suppliers (FK SetNull): match that here.
+          this.suppliers.update((list) =>
+            list.map((s) => (s.defaultCategoryId === id ? { ...s, defaultCategoryId: null } : s)),
+          );
+          this.toast.show({ text: copy.categories.deleted, detail: pending.item.name });
+        }
+      },
+      // The confirmation closes and the toast says why nothing happened; the row stays.
       error: (err) => {
-        // Don't blow away the values we already hydrated from auth state.
-        console.error('Failed to refresh profile from server', err);
+        this.isDeleting.set(false);
+        this.pendingDelete.set(null);
+        this.toast.show({ text: deleteFailure(pending, err), tone: 'error' });
       },
     });
   }
 
-  saveProfile() {
-    if (this.profileForm.invalid) {
-      // The errors show next to their fields; focus the first one so it is announced.
-      this.profileForm.markAllAsTouched();
-      const firstInvalid = this.profileForm.get('username')?.invalid ? 'username' : 'budget';
-      this.host.nativeElement.querySelector<HTMLInputElement>(`#set-${firstInvalid}`)?.focus();
-      return;
-    }
-
-    const newUsername = (this.profileForm.value.username as string).trim();
-    const rawBudget = Number(this.profileForm.value.budget ?? 0);
-    const safeBudget = isNaN(rawBudget) ? 0 : rawBudget;
-    this.isSavingProfile.set(true);
-    this.authService.updateProfile(newUsername, safeBudget).subscribe({
-      next: (profile) => {
-        this.isSavingProfile.set(false);
-        this.profileForm.patchValue({ username: profile.username, budget: profile.budget ?? 0 });
-        this.messageService.add({
-          severity: 'success',
-          summary: 'נשמר',
-          detail: 'הפרופיל עודכן בהצלחה',
-        });
-      },
-      error: (err) => {
-        this.isSavingProfile.set(false);
-        console.error('Failed to update profile', err);
-        this.messageService.add({
-          severity: 'error',
-          summary: 'שגיאה',
-          detail: 'עדכון הפרופיל נכשל',
-          life: FAILURE_TOAST_LIFE_MS,
-        });
-      },
-    });
+  private focusHeadingAfterRender(sectionId: string): void {
+    afterNextRender(
+      () => this.host.nativeElement.querySelector<HTMLElement>(`#${sectionId} h2`)?.focus(),
+      { injector: this.injector },
+    );
   }
 
   // ── Delete account ───────────────────────────────────────────────────────
@@ -209,124 +464,42 @@ export class Settings implements OnInit {
         error: (err) => {
           this.isDeletingAccount.set(false);
           this.deleteAccountError.set(
-            err?.status === 400 ? 'האימייל שהוקלד לא תואם לחשבון.' : 'מחיקת החשבון נכשלה. נסה שוב.',
+            err?.status === 400
+              ? copy.deleteAccount.mismatch
+              : failure(err, copy.deleteAccount.failed),
           );
         },
       });
   }
+}
 
-  // ── Categories ───────────────────────────────────────────────────────────
-
-  loadCategories(): void {
-    this.categoriesStatus.set('loading');
-    this.categoryService.getAll().subscribe({
-      next: (data) => {
-        this.categories.set(data);
-        this.categoriesStatus.set('ready');
-      },
-      error: () => this.categoriesStatus.set('error'),
-    });
+/** The nearest ancestor that scrolls vertically; the document's scroller when there is none. */
+function scrollParent(element: HTMLElement): HTMLElement {
+  for (let el = element.parentElement; el; el = el.parentElement) {
+    const overflow = getComputedStyle(el).overflowY;
+    if (overflow === 'auto' || overflow === 'scroll') return el;
   }
+  return (element.ownerDocument.scrollingElement as HTMLElement) ?? element.ownerDocument.body;
+}
 
-  onCategoryCreated(category: Category): void {
-    this.categories.update((list) => [...list, category]);
-    this.showCategoryModal.set(false);
-    this.messageService.add({
-      severity: 'success',
-      summary: 'נוספה',
-      detail: `הקטגוריה "${category.name}" נוספה`,
-    });
+/** The server could not be reached (status 0): say so; otherwise the action's own message. */
+function failure(err: unknown, fallback: string): string {
+  return err instanceof HttpErrorResponse && err.status === 0 ? COPY.errors.network : fallback;
+}
+
+/**
+ * Why a delete failed. A supplier with invoices: the server sends a plain English string, so the
+ * Hebrew is ours. A category in use: the server's Hebrew `{ message }` (it covers lines and
+ * headers).
+ */
+function deleteFailure(pending: PendingDelete, err: unknown): string {
+  const status = err instanceof HttpErrorResponse ? err.status : undefined;
+  if (pending.kind === 'supplier') {
+    return status === 409 ? copy.suppliers.inUse : failure(err, copy.suppliers.deleteFailed);
   }
-
-  deleteCategory(category: Category): void {
-    if (category.isGlobal) return;
-    this.isDeletingCategoryId.set(category.id);
-    this.categoryService.delete(category.id).subscribe({
-      next: () => {
-        this.categories.update((list) => list.filter((c) => c.id !== category.id));
-        this.isDeletingCategoryId.set(null);
-        this.messageService.add({
-          severity: 'info',
-          summary: 'נמחקה',
-          detail: `הקטגוריה "${category.name}" נמחקה`,
-        });
-      },
-      error: (err) => {
-        this.isDeletingCategoryId.set(null);
-        if (err?.status === 409) {
-          this.messageService.add({
-            severity: 'warn',
-            summary: 'לא ניתן למחוק',
-            detail: 'הקטגוריה משויכת לפריטי חשבונית קיימים.',
-            // It explains why nothing happened, so it stays until the user closes it.
-            sticky: true,
-          });
-        } else {
-          this.messageService.add({
-            severity: 'error',
-            summary: 'שגיאה',
-            detail: 'מחיקת הקטגוריה נכשלה',
-            life: FAILURE_TOAST_LIFE_MS,
-          });
-        }
-      },
-    });
+  if (status === 409) {
+    const message = (err as HttpErrorResponse).error?.message;
+    return typeof message === 'string' && message ? message : copy.categories.inUse;
   }
-
-  // ── Suppliers ────────────────────────────────────────────────────────────
-
-  loadSuppliers(): void {
-    this.suppliersStatus.set('loading');
-    this.supplierService.getAll().subscribe({
-      next: (data) => {
-        this.suppliers.set(data);
-        this.suppliersStatus.set('ready');
-      },
-      error: () => this.suppliersStatus.set('error'),
-    });
-  }
-
-  /** Null: add a new supplier. */
-  openSupplierModal(supplier: Supplier | null): void {
-    this.editingSupplier.set(supplier);
-    this.showSupplierModal.set(true);
-  }
-
-  onSupplierSaved(supplier: Supplier): void {
-    const edited = this.editingSupplier() !== null;
-    this.suppliers.update((list) =>
-      edited ? list.map((s) => (s.id === supplier.id ? supplier : s)) : [...list, supplier],
-    );
-    this.showSupplierModal.set(false);
-    this.editingSupplier.set(null);
-    this.messageService.add({
-      severity: 'success',
-      summary: edited ? 'עודכן' : 'נוסף',
-      detail: edited ? `הספק "${supplier.name}" עודכן` : `הספק "${supplier.name}" נוסף בהצלחה`,
-    });
-  }
-
-  deleteSupplier(supplier: Supplier): void {
-    this.isDeletingId.set(supplier.id);
-    this.supplierService.delete(supplier.id).subscribe({
-      next: () => {
-        this.suppliers.update((list) => list.filter((s) => s.id !== supplier.id));
-        this.isDeletingId.set(null);
-        this.messageService.add({
-          severity: 'info',
-          summary: 'נמחק',
-          detail: `הספק "${supplier.name}" נמחק`,
-        });
-      },
-      error: () => {
-        this.isDeletingId.set(null);
-        this.messageService.add({
-          severity: 'error',
-          summary: 'שגיאה',
-          detail: 'מחיקת הספק נכשלה',
-          life: FAILURE_TOAST_LIFE_MS,
-        });
-      },
-    });
-  }
+  return failure(err, copy.categories.deleteFailed);
 }
