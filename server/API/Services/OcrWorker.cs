@@ -1,6 +1,7 @@
 using System.Text.Json;
 using API.Constants;
 using API.Data;
+using API.DTOs.Documents;
 using API.Hubs;
 using API.Services.Extraction;
 using Microsoft.AspNetCore.SignalR;
@@ -96,6 +97,7 @@ namespace API.Services
                 doc.OcrStatus = OcrStatuses.PendingValidation;
                 doc.ProcessedAt = DateTime.UtcNow;
                 doc.ProcessingError = null;
+                doc.FailureCode = null;
                 await context.SaveChangesAsync(ct);
 
                 await NotifyAsync(doc.UserId, new
@@ -114,12 +116,13 @@ namespace API.Services
             {
                 // Full details go to the log only; the client gets a safe, generic message.
                 _logger.LogError(ex, "Failed to process document {DocumentId}", documentId);
-                var userMessage = ex is InvoiceExtractionException iex
-                    ? iex.UserMessage
-                    : InvoiceExtractionException.DefaultUserMessage;
+                var (userMessage, failureCode) = ex is InvoiceExtractionException iex
+                    ? (iex.UserMessage, iex.FailureCode)
+                    : (InvoiceExtractionException.DefaultUserMessage, FailureCodes.Unreadable);
 
                 doc.OcrStatus = OcrStatuses.Failed;
                 doc.ProcessingError = userMessage;
+                doc.FailureCode = failureCode;
                 doc.ProcessedAt = DateTime.UtcNow;
                 await context.SaveChangesAsync(CancellationToken.None);
 

@@ -93,7 +93,7 @@ public class DocumentsController(
         var docs = await db.UploadedDocuments.AsNoTracking()
             .Where(d => d.UserId == userId && PendingDrafts.Statuses.Contains(d.OcrStatus))
             .OrderByDescending(d => d.UploadedAt).ThenByDescending(d => d.Id)
-            .Select(d => new { d.Id, d.UploadedAt, d.OcrStatus, d.FilePath, d.ExtractedJson, d.ProcessingError })
+            .Select(d => new { d.Id, d.UploadedAt, d.OcrStatus, d.FilePath, d.ExtractedJson, d.FailureCode })
             .ToListAsync();
 
         var today = DateOnly.FromDateTime(time.GetLocalNow().DateTime);
@@ -122,7 +122,8 @@ public class DocumentsController(
                 FileType = AllowedFileTypes.TryGetValue(Path.GetExtension(d.FilePath), out var t) ? t.FileType : "",
                 CheckCount = checks.Count,
                 Checks = checks,
-                FailureCode = d.OcrStatus == OcrStatuses.Failed ? FailureCodeOf(d.ProcessingError) : null,
+                // Stored by the worker (and backfilled for older rows); a failure with none is "unreadable".
+                FailureCode = d.OcrStatus == OcrStatuses.Failed ? d.FailureCode ?? FailureCodes.Unreadable : null,
             };
         }).ToList();
     }
@@ -202,7 +203,8 @@ public class DocumentsController(
             .Where(d => d.Id == id && d.UserId == userId && d.OcrStatus == OcrStatuses.Failed)
             .ExecuteUpdateAsync(s => s
                 .SetProperty(d => d.OcrStatus, OcrStatuses.Pending)
-                .SetProperty(d => d.ProcessingError, (string?)null));
+                .SetProperty(d => d.ProcessingError, (string?)null)
+                .SetProperty(d => d.FailureCode, (string?)null));
 
         if (updated == 0)
         {
@@ -258,17 +260,6 @@ public class DocumentsController(
         !string.IsNullOrWhiteSpace(processingError) && processingError.Any(c => c is >= '֐' and <= '׿')
             ? processingError
             : InvoiceExtractionException.DefaultUserMessage;
-
-    /// <summary>
-    /// The failure code for the message the worker stored. Only the user message is stored today, so the two
-    /// specific failures the extractor reports are recognised by their text; anything else is "unreadable".
-    /// </summary>
-    private static string FailureCodeOf(string? processingError) => processingError switch
-    {
-        not null when processingError.StartsWith("סוג הקובץ אינו נתמך", StringComparison.Ordinal) => FailureCodes.UnsupportedFile,
-        not null when processingError.StartsWith("שירות החילוץ האוטומטי אינו זמין", StringComparison.Ordinal) => FailureCodes.ServiceUnavailable,
-        _ => FailureCodes.Unreadable,
-    };
 
     private ObjectResult DocumentNotFound() =>
         Problem(statusCode: StatusCodes.Status404NotFound,

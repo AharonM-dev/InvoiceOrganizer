@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using API.DTOs.Documents;
 using API.DTOs.Ocr;
 
 namespace API.Services.Extraction.Gemini;
@@ -34,11 +35,11 @@ public static class GeminiResponseParser
         }
         catch (JsonException ex)
         {
-            throw new InvoiceExtractionException("Gemini returned output that does not match the invoice schema.", inner: ex);
+            throw new InvoiceExtractionException("Gemini returned output that does not match the invoice schema.", FailureCodes.Unreadable, inner: ex);
         }
 
         if (payload is null)
-            throw new InvoiceExtractionException("Gemini returned an empty invoice payload.");
+            throw new InvoiceExtractionException("Gemini returned an empty invoice payload.", FailureCodes.Unreadable);
 
         return Map(payload);
     }
@@ -53,7 +54,7 @@ public static class GeminiResponseParser
         }
         catch (JsonException ex)
         {
-            throw new InvoiceExtractionException("Gemini response is not valid JSON.", inner: ex);
+            throw new InvoiceExtractionException("Gemini response is not valid JSON.", FailureCodes.Unreadable, inner: ex);
         }
 
         using (doc)
@@ -70,13 +71,14 @@ public static class GeminiResponseParser
                 throw new InvoiceExtractionException(
                     blockReason is null
                         ? "Gemini returned no candidates."
-                        : $"Gemini blocked the request (blockReason={blockReason}).");
+                        : $"Gemini blocked the request (blockReason={blockReason}).",
+                    FailureCodes.Unreadable);
             }
 
             var candidate = candidates[0];
             var finishReason = candidate.TryGetProperty("finishReason", out var fr) ? fr.GetString() : null;
             if (finishReason is not null && finishReason != "STOP")
-                throw new InvoiceExtractionException($"Gemini did not finish normally (finishReason={finishReason}).");
+                throw new InvoiceExtractionException($"Gemini did not finish normally (finishReason={finishReason}).", FailureCodes.Unreadable);
 
             var text = new StringBuilder();
             if (candidate.TryGetProperty("content", out var content) &&
@@ -92,7 +94,7 @@ public static class GeminiResponseParser
 
             var json = StripCodeFence(text.ToString());
             if (string.IsNullOrWhiteSpace(json))
-                throw new InvoiceExtractionException("Gemini returned an empty response.");
+                throw new InvoiceExtractionException("Gemini returned an empty response.", FailureCodes.Unreadable);
 
             return json;
         }
