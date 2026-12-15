@@ -113,6 +113,13 @@ export class Review implements OnInit {
    */
   private categoryFollowsLines = false;
 
+  /**
+   * True while the invoice's category came from a supplier: the server's (the matched supplier's
+   * default) or one applied on a supplier change. False once the user sets or clears it. A
+   * supplier created from the modal replaces only such a category, never the user's own.
+   */
+  private categoryFromSupplier = false;
+
   // ---- Derived state ---------------------------------------------------------------------------
 
   readonly currencyCode = computed(() => this.draft()?.currency || 'ILS');
@@ -213,6 +220,7 @@ export class Review implements OnInit {
         this.draft.set({ ...meta, warnings: draft.warnings ?? [] });
         this.items.set((items ?? []).map((item) => ({ ...item, key: this.nextKey++ })));
         this.categoryFollowsLines = meta.categoryId == null;
+        this.categoryFromSupplier = meta.categoryId != null;
         this.prefillCategoryFromLines();
         this.suppliers.set(suppliers);
         this.categories.set(categories);
@@ -234,8 +242,12 @@ export class Review implements OnInit {
   // ---- Editing ---------------------------------------------------------------------------------
 
   patchDraft(patch: Partial<DraftMeta>): void {
-    // The user chose (or cleared) the invoice's category: stop prefilling it from the lines.
-    if ('categoryId' in patch) this.categoryFollowsLines = false;
+    // The user chose (or cleared) the invoice's category: stop prefilling it from the lines,
+    // and keep it when a supplier is created from the modal.
+    if ('categoryId' in patch) {
+      this.categoryFollowsLines = false;
+      this.categoryFromSupplier = false;
+    }
     this.draft.update((d) => (d ? { ...d, ...patch } : d));
   }
 
@@ -300,8 +312,16 @@ export class Review implements OnInit {
     if (supplierId == null || supplierId === previous) return;
 
     const supplier = this.suppliers().find((s) => s.id === supplierId);
-    const categoryId = supplier?.defaultCategoryId ?? null;
+    this.applySupplierCategory(supplier?.defaultCategoryId ?? null);
+  }
+
+  /**
+   * Sets the invoice's category to a supplier's default, or empties it when there is none; then
+   * the lines' shared category is prefilled again (D-5).
+   */
+  private applySupplierCategory(categoryId: number | null): void {
     this.draft.update((d) => (d ? { ...d, categoryId } : d));
+    this.categoryFromSupplier = categoryId != null;
     this.categoryFollowsLines = categoryId == null;
     this.prefillCategoryFromLines();
   }
@@ -324,6 +344,12 @@ export class Review implements OnInit {
       list.some((s) => s.id === newSupplier.id) ? list : [...list, newSupplier],
     );
     this.selectedSupplierId.set(newSupplier.id);
+    // A category from the previous supplier doesn't belong to this one (D-10); a category the
+    // user picked is kept, also when saving continues below (spec §5.3: the new supplier's
+    // first category is the user's choice).
+    if (this.categoryFromSupplier) {
+      this.applySupplierCategory(newSupplier.defaultCategoryId ?? null);
+    }
     this.showSupplierModal.set(false);
     this.errorMessage.set('');
     this.fieldErrors.update(({ Supplier, ...rest }) => rest);

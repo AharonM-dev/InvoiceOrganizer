@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { NEVER, of } from 'rxjs';
 import { Review, sharedLineCategory } from './review';
 import { OCRService } from '../data-access/ocr.service';
 import { SupplierService } from '../../../shared/data-access/suppliers/supplier.service';
@@ -34,12 +34,16 @@ describe('sharedLineCategory', () => {
 });
 
 describe('Review: invoice category prefilled from the lines (D-5)', () => {
+  let ocr: jasmine.SpyObj<OCRService>;
+
   /** Loads the review screen for a draft without rendering it (the logic is in the class). */
   function load(draft: Partial<ExtractedData>, supplierList: Supplier[] = []): Review {
-    const ocr = jasmine.createSpyObj<OCRService>('OCRService', ['getDraft']);
+    ocr = jasmine.createSpyObj<OCRService>('OCRService', ['getDraft', 'validate']);
     ocr.getDraft.and.returnValue(
       of({ uploadedDocumentId: 1, items: [], warnings: [], ...draft } as ExtractedData),
     );
+    // A save that never answers: the test reads what was sent, and nothing navigates.
+    ocr.validate.and.returnValue(NEVER);
     const suppliers = jasmine.createSpyObj<SupplierService>('SupplierService', ['getAll']);
     suppliers.getAll.and.returnValue(of(supplierList));
     const categories = jasmine.createSpyObj<CategoryService>('CategoryService', ['getAll']);
@@ -178,6 +182,77 @@ describe('Review: invoice category prefilled from the lines (D-5)', () => {
       review.selectSupplier(3);
 
       expect(category(review)).toBe(4);
+    });
+  });
+
+  describe('on a supplier created from the modal (D-10)', () => {
+    const supplier = (id: number, defaultCategoryId: number | null): Supplier =>
+      ({ id, name: `ספק ${id}`, taxId: null, defaultCategoryId }) as Supplier;
+    // The draft arrives with the matched supplier (1) and its default category (9).
+    const matched = {
+      supplierId: 1,
+      supplierName: 'ספק מהמסמך',
+      categoryId: 9,
+      items: [line(null), line(4)],
+    };
+    const list = [supplier(1, 9), supplier(2, 6)];
+
+    it("replaces a category from the previous supplier with the new one's default, or none", () => {
+      const withDefault = load(matched, list);
+      withDefault.onSupplierCreated(supplier(10, 5));
+      expect(withDefault.selectedSupplierId()).toBe(10);
+      expect(category(withDefault)).toBe(5);
+
+      TestBed.resetTestingModule();
+      const withoutDefault = load(matched, list);
+      withoutDefault.onSupplierCreated(supplier(11, null));
+      expect(category(withoutDefault)).toBeNull();
+    });
+
+    it('also replaces a default applied by an earlier supplier change', () => {
+      const review = load(matched, list);
+      review.selectSupplier(2);
+      expect(category(review)).toBe(6);
+
+      review.onSupplierCreated(supplier(10, null));
+
+      expect(category(review)).toBeNull();
+    });
+
+    it('keeps the category the user picked', () => {
+      const review = load(matched, list);
+      review.patchDraft({ categoryId: 7 });
+
+      review.onSupplierCreated(supplier(10, null));
+
+      expect(category(review)).toBe(7);
+    });
+
+    it('keeps the category the user picked when saving creates the supplier', () => {
+      // A new user: no supplier matched, so saving opens the modal and continues once it's created.
+      const review = load({ supplierName: 'ספק מהמסמך', items: [line(null), line(null)] });
+      review.patchDraft({ categoryId: 7 });
+
+      review.save();
+      expect(review.showSupplierModal()).toBeTrue();
+      review.onSupplierCreated(supplier(10, null));
+
+      expect(ocr.validate).toHaveBeenCalledOnceWith(
+        jasmine.objectContaining({ supplierId: 10, categoryId: 7 }),
+      );
+    });
+
+    it("saves the new supplier's category, not the previous supplier's, when saving creates it", () => {
+      const review = load({ ...matched, items: [line(4), line(4)] }, list);
+      review.selectSupplier(null); // the user clears the matched supplier; its default stays
+
+      review.save();
+      review.onSupplierCreated(supplier(10, null));
+
+      // No default: the lines' shared category is prefilled again (D-5).
+      expect(ocr.validate).toHaveBeenCalledOnceWith(
+        jasmine.objectContaining({ supplierId: 10, categoryId: 4 }),
+      );
     });
   });
 });
