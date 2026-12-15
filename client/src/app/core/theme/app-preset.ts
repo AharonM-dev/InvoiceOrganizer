@@ -46,8 +46,8 @@ const wfScheme = {
   formField: {
     background: 'var(--wf-bg)',
     disabledBackground: 'var(--wf-surface-2)',
-    borderColor: 'var(--wf-border)',
-    hoverBorderColor: 'var(--wf-border)',
+    borderColor: 'var(--wf-border-control)',
+    hoverBorderColor: 'var(--wf-border-control)',
     focusBorderColor: 'var(--wf-accent)',
     invalidBorderColor: 'var(--wf-danger)',
     color: 'var(--wf-text)',

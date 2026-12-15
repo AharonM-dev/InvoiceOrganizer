@@ -86,7 +86,7 @@ html:has(dialog.wf-dialog:modal) .p-toast:not(dialog .p-toast) {
    the input covers it. */
 .p-datepicker {
   background: var(--wf-surface);
-  border: 1px solid var(--wf-border);
+  border: 1px solid var(--wf-border-control);
   border-radius: var(--wf-radius-lg);
   color: var(--wf-text);
 }

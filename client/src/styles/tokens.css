@@ -28,6 +28,21 @@
   --wf-danger: #a44a4a;
   --wf-danger-dim: #ecc6c6;
 
+  /* Soft slots (R1.2, B4 Appendix A). Each holds what the product draws today for that role,
+     or its Soft value with "not used yet" where nothing draws it. R1.3 and R1.4 set the Soft
+     values. Literal values, not var(): each slot changes on its own. */
+  --wf-surface-3: #efeff2; /* document stage; the viewer reads --wf-surface-2 today, not used yet */
+  --wf-border-control: #e2e2e6; /* field and control borders (row and card lines stay --wf-border) */
+  --wf-field-bg: #f5f5f7; /* field fill; fields read --wf-bg today, not used yet */
+  --wf-neutral: #8a8a93; /* neutral tag text; not used yet */
+  --wf-neutral-dim: transparent; /* neutral tag fill (none today); not used yet */
+  --wf-warn-ring: #a87a35; /* border of a field with a warning; review reads --wf-warn, not used yet */
+  --wf-warn-field: #f5f5f7; /* fill of a field with a warning (plain fill today); not used yet */
+  --wf-chart-bar: #e4e3de; /* chart bars (no bar chart today); not used yet */
+  --wf-chart-other: #c9c9c4; /* the "other" share of a chart or meter; not used yet */
+  --wf-focus-ring: 2px solid var(--wf-accent); /* the focus outline; not used yet (R1.5) */
+  --wf-focus-ring-offset: 2px; /* not used yet (R1.5) */
+
   --wf-sans: 'Heebo', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --wf-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
 
@@ -46,6 +61,10 @@
   --wf-font-size-md: 13px; /* body and control text */
   --wf-font-size-lg: 14px;
   --wf-font-size-xl: 18px;
+  --wf-font-size-body: 13px; /* body text, as --wf-font-size-md today; not used yet */
+  --wf-font-size-2xl: 16px; /* screen title, as the top bar title today; not used yet */
+  --wf-font-size-total: 30px; /* amount in a list (no such figure today); not used yet */
+  --wf-font-size-lead: 24px; /* lead figure, as the dashboard KPI value today; not used yet */
 
   /* Font weight */
   --wf-weight-regular: 400;
@@ -59,6 +78,14 @@
   --wf-duration-slow: 0.3s;
   --wf-ease: ease;
   --wf-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --wf-ease-out: ease-out; /* entering content; not used yet */
+  --wf-duration-count: 400ms; /* counting up an amount; not used yet */
+
+  /* Elevation */
+  --wf-shadow-card: none; /* cards: none today, not used yet */
+  --wf-shadow-fab: 0 8px 20px rgb(22 24 29 / 25%); /* floating action button; not used yet */
+  --wf-shadow-sheet:
+    0 20px 25px -5px rgb(0 0 0 / 10%), 0 8px 10px -6px rgb(0 0 0 / 10%); /* side or bottom sheet, as wf-dialog's sheet today; not used yet */
 
   /* Layout spacing (D2) */
   --wf-space-page: 24px; /* page gutter */
@@ -69,4 +96,10 @@
   --wf-gap-grid: 12px; /* between the cards of a grid */
   --wf-space-input: 10px 12px; /* text inputs */
   --wf-space-button: 8px 14px;
+
+  /* Layout sizes */
+  --wf-content-max: none; /* content width cap (none today); not used yet */
+  --wf-topbar-h: auto; /* top bar height (sized by its content today); not used yet */
+  --wf-control-h: auto; /* field and button height (sized by --wf-space-input/-button today); not used yet */
+  --wf-chip-h: 38px; /* filter chip (no chips today); not used yet */
 }
