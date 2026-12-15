@@ -94,7 +94,8 @@ public class AccountController(
             Id = user.Id,
             Username = user.Username,
             Email = user.Email,
-            Budget = user.MonthlyBudget
+            Budget = user.MonthlyBudget,
+            ReportingPeriod = user.ReportingPeriod
         };
     }
 
@@ -113,6 +114,8 @@ public class AccountController(
 
         user.Username = newUsername;
         user.MonthlyBudget = req.Budget;
+        if (req.ReportingPeriod is { } reportingPeriod)
+            user.ReportingPeriod = reportingPeriod;
         await context.SaveChangesAsync();
 
         return new ProfileDto
@@ -120,7 +123,8 @@ public class AccountController(
             Id = user.Id,
             Username = user.Username,
             Email = user.Email,
-            Budget = user.MonthlyBudget
+            Budget = user.MonthlyBudget,
+            ReportingPeriod = user.ReportingPeriod
         };
     }
 

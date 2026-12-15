@@ -51,6 +51,9 @@ namespace API.Migrations
                     b.Property<int?>("CategoryId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Currency")
                         .IsRequired()
                         .HasMaxLength(3)
@@ -91,6 +94,9 @@ namespace API.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<decimal?>("Total")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("TEXT");
 
                     b.Property<int?>("UploadedDocumentId")
@@ -145,6 +151,64 @@ namespace API.Migrations
                     b.HasIndex("InvoiceId");
 
                     b.ToTable("InvoiceItems");
+                });
+
+            modelBuilder.Entity("API.Entities.ReportingPeriod", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly>("End")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ExportedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("PreviousSentAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly?>("SentAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateOnly>("Start")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Start", "End")
+                        .IsUnique();
+
+                    b.ToTable("ReportingPeriods");
+                });
+
+            modelBuilder.Entity("API.Entities.ReportingPeriodExportedInvoice", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("InvoiceId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("ReportingPeriodId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Total")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("Vat")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ReportingPeriodId");
+
+                    b.ToTable("ReportingPeriodExportedInvoices");
                 });
 
             modelBuilder.Entity("API.Entities.Supplier", b =>
@@ -245,6 +309,11 @@ namespace API.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("ReportingPeriod")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Username")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -319,6 +388,28 @@ namespace API.Migrations
                     b.Navigation("Invoice");
                 });
 
+            modelBuilder.Entity("API.Entities.ReportingPeriod", b =>
+                {
+                    b.HasOne("API.Entities.Users", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("API.Entities.ReportingPeriodExportedInvoice", b =>
+                {
+                    b.HasOne("API.Entities.ReportingPeriod", "ReportingPeriod")
+                        .WithMany("ExportedInvoices")
+                        .HasForeignKey("ReportingPeriodId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ReportingPeriod");
+                });
+
             modelBuilder.Entity("API.Entities.Supplier", b =>
                 {
                     b.HasOne("API.Entities.Category", "DefaultCategory")
@@ -349,6 +440,11 @@ namespace API.Migrations
             modelBuilder.Entity("API.Entities.Invoice", b =>
                 {
                     b.Navigation("Items");
+                });
+
+            modelBuilder.Entity("API.Entities.ReportingPeriod", b =>
+                {
+                    b.Navigation("ExportedInvoices");
                 });
 
             modelBuilder.Entity("API.Entities.Supplier", b =>
