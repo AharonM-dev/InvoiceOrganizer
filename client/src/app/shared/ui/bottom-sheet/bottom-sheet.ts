@@ -61,7 +61,7 @@ export class BottomSheet {
   readonly open = input(false);
   /** Accessible name of the sheet. */
   readonly label = input.required<string>();
-  readonly closeLabel = input<string>(COPY.common.close);
+  readonly closeLabel = input<string>(COPY.common.dismiss);
 
   readonly closeRequest = output<void>();
 

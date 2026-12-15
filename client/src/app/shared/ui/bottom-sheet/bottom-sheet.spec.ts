@@ -85,7 +85,8 @@ describe('BottomSheet (app-bottom-sheet)', () => {
   it('has a close button for screen readers, last in the focus order', async () => {
     await open();
     const close = el().querySelector('.wf-sheet-close') as HTMLButtonElement;
-    expect(close.getAttribute('aria-label')).toBe(COPY.common.close);
+    expect(close.getAttribute('aria-label')).toBe(COPY.common.dismiss);
+    expect(close.getAttribute('aria-label')).toBe('סגור');
     const stops = Array.from(dialog().querySelectorAll('button'));
     expect(stops.at(-1)).toBe(close);
     close.click();

@@ -52,4 +52,30 @@ describe('ToastService', () => {
     service.dismiss(a);
     expect(service.toasts().map((t) => t.text)).toEqual(['b']);
   });
+
+  it('clear() closes every toast and stops their timers; new toasts work as before', () => {
+    service.show({ text: 'a' });
+    service.show({ text: 'b', tone: 'error' });
+    // Counted by hand, not with spyOn: jasmine would restore a spy after the clock's uninstall,
+    // leaving the fake clearTimeout in place for the specs that follow.
+    const clockClearTimeout = globalThis.clearTimeout;
+    let cleared = 0;
+    globalThis.clearTimeout = ((id) => {
+      cleared++;
+      clockClearTimeout(id);
+    }) as typeof clearTimeout;
+    try {
+      service.clear();
+    } finally {
+      globalThis.clearTimeout = clockClearTimeout;
+    }
+    expect(service.toasts()).toEqual([]);
+    expect(cleared).toBe(2);
+
+    service.show({ text: 'c' });
+    jasmine.clock().tick(TOAST_DURATION_MS.info - 1);
+    expect(service.toasts().map((t) => t.text)).toEqual(['c']);
+    jasmine.clock().tick(1);
+    expect(service.toasts()).toEqual([]);
+  });
 });

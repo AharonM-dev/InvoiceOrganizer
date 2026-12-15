@@ -21,6 +21,9 @@ test('edit a supplier from settings', async ({ page, seedApi }) => {
   expect(stored.ok(), 'set a stored dealer type').toBeTruthy();
 
   await page.goto('/settings');
+  // Settings is one screen: click once its last section has rendered (as settingsReady in
+  // tests/visual/support/scenarios.ts does).
+  await expect(page.getByRole('heading', { name: 'מחיקת חשבון' })).toBeVisible();
   await page.getByRole('button', { name: `פעולות עבור ${supplier.name}` }).click();
   await page.getByRole('menuitem', { name: 'ערוך' }).click();
 

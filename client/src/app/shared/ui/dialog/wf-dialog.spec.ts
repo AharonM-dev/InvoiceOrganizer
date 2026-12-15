@@ -75,7 +75,7 @@ describe('WfDialog (wf-dialog)', () => {
     expect(dialog().matches(':modal')).toBeTrue();
     const title = el().querySelector(`#${dialog().getAttribute('aria-labelledby')}`);
     expect(title?.textContent?.trim()).toBe('Title');
-    expect(closeButton()?.getAttribute('aria-label')).toBe('סגירה');
+    expect(closeButton()?.getAttribute('aria-label')).toBe('סגור');
 
     host.open.set(false);
     await fixture.whenStable();
@@ -390,7 +390,7 @@ describe('WfDialog close label', () => {
     const [byDefault, own] = Array.from(
       (fixture.nativeElement as HTMLElement).querySelectorAll('.wf-dialog-close'),
     );
-    expect(byDefault.getAttribute('aria-label')).toBe(COPY.common.close);
+    expect(byDefault.getAttribute('aria-label')).toBe(COPY.common.dismiss);
     expect(own.getAttribute('aria-label')).toBe('סגור את החלון');
     fixture.destroy();
   });

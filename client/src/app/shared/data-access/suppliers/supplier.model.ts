@@ -3,7 +3,7 @@ import { COPY } from '../../../core/copy/he';
 /** Server enum, serialized by name: עוסק מורשה / עוסק פטור / חברה. */
 export type DealerType = 'Licensed' | 'Exempt' | 'Company';
 
-export const DEALER_TYPE_LABELS: Record<DealerType, string> = COPY.dealerTypes;
+export const DEALER_TYPE_LABELS = COPY.dealerTypes satisfies Record<DealerType, string>;
 
 export interface Supplier {
   id: number;

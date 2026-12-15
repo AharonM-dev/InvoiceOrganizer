@@ -25,8 +25,11 @@ public class PendingDraftsTests
     public void The_queue_statuses_are_read_only()
     {
         Assert.Equal([OcrStatuses.Pending, OcrStatuses.PendingValidation, OcrStatuses.Failed], PendingDrafts.Statuses);
-        // A caller can't change the shared list (T-8 e).
-        Assert.Throws<NotSupportedException>(() => ((IList<string>)PendingDrafts.Statuses)[0] = OcrStatuses.Saved);
+        // A caller can't change the shared list (T-8 e). Checked without writing to it: were the list
+        // ever an array again, a write would succeed and change it for every other test. The
+        // non-generic IList is asked on purpose: an array answers true to ICollection<T>.IsReadOnly
+        // (its length is fixed) but false here, since its items can be replaced.
+        Assert.True(((System.Collections.IList)PendingDrafts.Statuses).IsReadOnly);
     }
 
     [Fact]

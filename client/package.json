@@ -10,7 +10,7 @@
     "e2e": "playwright test --project=e2e",
     "e2e:headed": "playwright test --project=e2e --headed",
     "e2e:ui": "playwright test --project=e2e --ui",
-    "lint": "ng lint",
+    "lint": "node --test \"eslint-rules/*.test.js\" && ng lint",
     "lint:styles": "stylelint \"src/**/*.css\"",
     "format:check": "node scripts/format-check-changed.mjs",
     "test:visual": "playwright test --project=visual",

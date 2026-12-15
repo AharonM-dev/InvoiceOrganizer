@@ -12,7 +12,8 @@ describe('demoErrorMessage', () => {
   });
 
   it('a network failure (status 0) is the usual network message', () => {
-    expect(demoErrorMessage(httpError(0))).toBe(COPY.auth.errors.network);
+    expect(demoErrorMessage(httpError(0))).toBe(COPY.errors.network);
+    expect(COPY.errors.network).toMatch(/ונסה שוב\.$/);
   });
 
   it('any other failure, even with a known server text, is the demo failure', () => {

@@ -30,7 +30,7 @@ export function authErrorMessage(error: unknown, action: AuthAction): string {
   }
 
   if (error.status === 0) {
-    return ERRORS.network;
+    return COPY.errors.network;
   }
 
   const body = error.error;

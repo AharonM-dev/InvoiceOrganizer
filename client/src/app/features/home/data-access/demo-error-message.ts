@@ -9,7 +9,7 @@ import { COPY } from '../../../core/copy/he';
  */
 export function demoErrorMessage(error: unknown): string {
   if (error instanceof HttpErrorResponse) {
-    if (error.status === 0) return COPY.auth.errors.network;
+    if (error.status === 0) return COPY.errors.network;
     if (error.status === 429) return COPY.auth.demo.tooMany;
   }
   return COPY.auth.demo.failed;

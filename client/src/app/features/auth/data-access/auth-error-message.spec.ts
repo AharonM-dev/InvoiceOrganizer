@@ -18,9 +18,9 @@ describe('authErrorMessage', () => {
   });
 
   it('reports a network failure for status 0', () => {
-    expect(authErrorMessage(httpError(0, null), 'login')).toBe(
-      'לא ניתן להתחבר לשרת. בדוק את החיבור ונסה שנית.',
-    );
+    const network = 'לא ניתן להתחבר לשרת. בדוק את החיבור ונסה שוב.';
+    expect(authErrorMessage(httpError(0, null), 'login')).toBe(network);
+    expect(authErrorMessage(httpError(0, null), 'register')).toBe(network);
   });
 
   describe('validation errors', () => {

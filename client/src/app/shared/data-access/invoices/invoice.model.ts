@@ -17,7 +17,7 @@ export interface Invoice {
 export type InvoiceStatus = 'PendingReview' | 'Approved';
 export type DocumentType = 'TaxInvoice' | 'Receipt' | 'TaxInvoiceReceipt';
 
-export const DOCUMENT_TYPE_LABELS: Record<DocumentType, string> = COPY.documentTypes;
+export const DOCUMENT_TYPE_LABELS = COPY.documentTypes satisfies Record<DocumentType, string>;
 
 /** A saved line (server: InvoiceItemDetailDto). */
 export interface InvoiceItemDetailDto {

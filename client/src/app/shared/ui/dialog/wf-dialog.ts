@@ -67,7 +67,7 @@ export class WfDialog {
   readonly busy = input(false);
   /** CSS width; capped by the viewport. */
   readonly width = input('480px');
-  readonly closeLabel = input<string>(COPY.common.close);
+  readonly closeLabel = input<string>(COPY.common.dismiss);
   /** Key of the page toast to mirror while open; `undefined` = messages without a key. */
   readonly toastKey = input<string | undefined>(undefined);
   readonly toastPosition = input<Toast['position']>('bottom-center');
