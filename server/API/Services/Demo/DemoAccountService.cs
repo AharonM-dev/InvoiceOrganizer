@@ -1,0 +1,179 @@
+using System.Security.Cryptography;
+using System.Text.Json;
+using API.Constants;
+using API.Data;
+using API.Entities;
+using API.Services.Extraction;
+using API.Services.Invoices;
+using API.Services.Periods;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Options;
+
+namespace API.Services.Demo;
+
+/// <summary>
+/// Creates a demo account with ready data (spec §4.6, G2-03): the default categories and the dev seed's
+/// fictitious suppliers, three months of approved invoices, three documents waiting for review (one with
+/// warnings), and the previous period exported and not yet sent. Everything is created in one transaction,
+/// so a demo account never exists half-made. The account is deleted after <see cref="DemoOptions.Lifetime"/>
+/// by <see cref="DemoCleanupService"/>.
+/// </summary>
+public class DemoAccountService(
+    AppDbContext db,
+    TimeProvider time,
+    IWebHostEnvironment env,
+    IOptions<DemoOptions> options,
+    AccountDeletion deletion,
+    ILogger<DemoAccountService> logger)
+{
+    public const string Username = "משתמש הדגמה";
+
+    /// <summary>Approved history: this many invoices over this many months, the current month included.</summary>
+    public const int InvoiceCount = 12;
+    public const int HistoryMonths = 3;
+
+    /// <summary>
+    /// The waiting documents: a file in the assets folder and how long ago it was "uploaded". The draft of each
+    /// is the one <see cref="FakeInvoiceExtractor"/> gives that file, so a re-read gives the same result.
+    /// </summary>
+    public static readonly IReadOnlyList<(string File, TimeSpan UploadedAgo)> WaitingDocuments =
+    [
+        ("demo-invoice-1.png", TimeSpan.FromHours(2)),
+        ("demo-invoice-2.png", TimeSpan.FromHours(5)),
+        ("demo-invoice-3.png", TimeSpan.FromHours(26)),
+    ];
+
+    // Stateless and thread-safe.
+    private static readonly PasswordHasher<Users> PasswordHasher = new();
+
+    private static readonly Func<Invoice, decimal> TotalOf = InvoiceAmounts.Total.Compile();
+    private static readonly Func<Invoice, decimal> VatOf = InvoiceAmounts.Vat.Compile();
+
+    public async Task<Users> CreateAsync(CancellationToken ct = default)
+    {
+        var now = time.GetUtcNow().UtcDateTime;
+        var today = DateOnly.FromDateTime(time.GetLocalNow().DateTime);
+
+        // Same shape as AccountController.Register: a normalized unique email, a hashed password, the default
+        // categories. The email is clearly not real (.invalid is reserved) and the random password is never
+        // returned: the account is reachable only through the token of this response.
+        var user = new Users
+        {
+            Username = Username,
+            Email = $"demo-{Guid.NewGuid():N}@demo.invalid",
+            IsDemo = true,
+            CreatedAt = now,
+        };
+        user.PasswordHash = PasswordHasher.HashPassword(user, Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)));
+
+        var categories = DefaultCategories.For(user).ToList();
+        var suppliers = DevSeeder.DemoSuppliers(user);
+        var invoices = DevSeeder.DemoInvoices(user, suppliers, categories, today, InvoiceCount, HistoryMonths).ToList();
+
+        var copiedFiles = new List<string>();
+        try
+        {
+            await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+            db.Users.Add(user);
+            db.Categories.AddRange(categories);
+            db.Suppliers.AddRange(suppliers);
+            db.Invoices.AddRange(invoices);
+            await db.SaveChangesAsync(ct);
+
+            await AddWaitingDocumentsAsync(user, now, today, copiedFiles, ct);
+            ExportPreviousPeriod(user, invoices, today);
+            await db.SaveChangesAsync(ct);
+
+            await tx.CommitAsync(ct);
+        }
+        catch
+        {
+            // The transaction rolled back; the copies would be orphans.
+            deletion.DeleteUploadedFiles(copiedFiles);
+            throw;
+        }
+
+        logger.LogInformation("Created demo account {UserId}.", user.Id);
+        return user;
+    }
+
+    /// <summary>
+    /// Copies each demo file into the uploads folder and adds it as a document waiting for review, with the draft
+    /// already in place (as <see cref="OcrWorker"/> stores it), so the worker never picks it up.
+    /// </summary>
+    private async Task AddWaitingDocumentsAsync(Users user, DateTime now, DateOnly today, List<string> copiedFiles, CancellationToken ct)
+    {
+        var assets = options.Value.ResolveAssetsPath();
+        var webRoot = env.WebRootPath ?? Path.Combine(env.ContentRootPath, "wwwroot");
+        var documents = new List<(UploadedDocument Document, byte[] File)>();
+
+        foreach (var (fileName, uploadedAgo) in WaitingDocuments)
+        {
+            var bytes = await File.ReadAllBytesAsync(Path.Combine(assets, fileName), ct);
+
+            // Same folder and naming as UploadController.
+            var relativePath = $"uploads/invoices/{Guid.NewGuid()}{Path.GetExtension(fileName)}";
+            if (!UploadPaths.TryResolve(webRoot, relativePath, out var fullPath))
+                throw new InvalidOperationException("The uploads folder could not be resolved.");
+            Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
+            copiedFiles.Add(relativePath);
+            await File.WriteAllBytesAsync(fullPath, bytes, ct);
+
+            var uploadedAt = now - uploadedAgo;
+            var document = new UploadedDocument
+            {
+                FilePath = relativePath,
+                UploadedAt = uploadedAt,
+                ProcessedAt = uploadedAt,
+                UserId = user.Id,
+                User = user,
+                OcrStatus = OcrStatuses.PendingValidation,
+            };
+            db.UploadedDocuments.Add(document);
+            documents.Add((document, bytes));
+        }
+
+        // The draft carries its document's id, so save the documents first.
+        await db.SaveChangesAsync(ct);
+
+        foreach (var (document, bytes) in documents)
+        {
+            var draft = FakeInvoiceExtractor.DraftFor(FakeInvoiceExtractor.ScenarioFor(bytes), today);
+
+            // As OcrWorker prepares a draft for review.
+            draft.UploadedDocumentId = document.Id;
+            draft.SupplierId = null;
+            draft.Items.ForEach(i => i.CategoryId = null);
+            draft.Warnings.AddRange(ExtractedDataValidator.Validate(draft, today));
+            document.ExtractedJson = JsonSerializer.Serialize(draft);
+        }
+    }
+
+    /// <summary>
+    /// Records the previous period as exported and not sent, with the same record and snapshot as
+    /// <c>PeriodsController.Export</c>: <see cref="ReportingPeriod.ExportedAt"/> and each approved invoice's
+    /// amounts by <see cref="InvoiceAmounts"/>. Called after the invoices are saved, so none of them is newer
+    /// than the export and the period is not "changed since the export".
+    /// </summary>
+    private void ExportPreviousPeriod(Users user, List<Invoice> invoices, DateOnly today)
+    {
+        var span = PeriodCalendar.Previous(PeriodCalendar.For(today, user.ReportingPeriod), user.ReportingPeriod);
+        var record = new ReportingPeriod
+        {
+            UserId = user.Id,
+            User = user,
+            Start = span.Start,
+            End = span.End,
+            ExportedAt = time.GetUtcNow().UtcDateTime,
+        };
+        foreach (var invoice in invoices.Where(i => i.Status == InvoiceStatus.Approved && span.Contains(i.InvoiceDate)))
+            record.ExportedInvoices.Add(new ReportingPeriodExportedInvoice
+            {
+                InvoiceId = invoice.Id,
+                Total = TotalOf(invoice),
+                Vat = VatOf(invoice),
+            });
+        db.ReportingPeriods.Add(record);
+    }
+}

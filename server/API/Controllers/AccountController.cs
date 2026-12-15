@@ -2,11 +2,13 @@ using API.Data;
 using API.DTOs;
 using API.Entities;
 using API.Services;
+using API.Services.Demo;
 using API.Extensions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 
 namespace API.Controllers;
@@ -19,8 +21,8 @@ public record DeleteAccountRequest(string Email);
 public class AccountController(
     AppDbContext context,
     ITokenService tokenService,
-    IWebHostEnvironment env,
-    ILogger<AccountController> logger) : ControllerBase
+    AccountDeletion accountDeletion,
+    DemoAccountService demoAccounts) : ControllerBase
 {
     // Stateless and thread-safe; kept here so Program.cs needs no extra registration.
     private static readonly PasswordHasher<Users> PasswordHasher = new();
@@ -36,7 +38,8 @@ public class AccountController(
         {
             Username = registerDTO.Username.Trim(),
             Email = email,
-            IsAdmin = false
+            IsAdmin = false,
+            CreatedAt = DateTime.UtcNow
         };
         user.PasswordHash = PasswordHasher.HashPassword(user, registerDTO.Password);
 
@@ -72,6 +75,21 @@ public class AccountController(
             await context.SaveChangesAsync();
         }
 
+        return user.ToDto(tokenService);
+    }
+
+    /// <summary>
+    /// Creates a demo account with ready data and signs it in: the same response as login. A new account per
+    /// call, deleted with all its data after 24 hours (G4-04). Rate limited per client IP (<see cref="DemoOptions"/>).
+    /// </summary>
+    [AllowAnonymous]
+    [EnableRateLimiting(DemoOptions.RateLimitPolicy)]
+    [HttpPost("demo")]
+    [ProducesResponseType<UserDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
+    public async Task<ActionResult<UserDto>> CreateDemo(CancellationToken ct)
+    {
+        var user = await demoAccounts.CreateAsync(ct);
         return user.ToDto(tokenService);
     }
 
@@ -144,58 +162,7 @@ public class AccountController(
         if (NormalizeEmail(req.Email ?? string.Empty) != user.Email)
             return BadRequest("Email confirmation does not match");
 
-        // Read the file paths before the rows that point to them are gone.
-        var filePaths = await context.UploadedDocuments
-            .Where(d => d.UserId == userId)
-            .Select(d => d.FilePath)
-            .ToListAsync();
-        filePaths.AddRange(await context.Invoices
-            .Where(i => i.UserId == userId && i.FilePath != null)
-            .Select(i => i.FilePath!)
-            .ToListAsync());
-
-        // Explicit deletes in FK order instead of relying on cascade configuration.
-        await using (var tx = await context.Database.BeginTransactionAsync())
-        {
-            await context.InvoiceItems.Where(i => i.Invoice.UserId == userId).ExecuteDeleteAsync();
-            await context.Invoices.Where(i => i.UserId == userId).ExecuteDeleteAsync();
-            await context.Suppliers.Where(s => s.UserId == userId).ExecuteDeleteAsync();
-            await context.Categories.Where(c => c.UserId == userId).ExecuteDeleteAsync();
-            await context.UploadedDocuments.Where(d => d.UserId == userId).ExecuteDeleteAsync();
-            await context.Users.Where(u => u.Id == userId).ExecuteDeleteAsync();
-            await tx.CommitAsync();
-        }
-
-        // Files go only after the DB commit: a failed transaction must not leave rows without files.
-        DeleteUploadedFiles(filePaths);
-
+        await accountDeletion.DeleteAsync(userId);
         return NoContent();
     }
-
-    private void DeleteUploadedFiles(IEnumerable<string> relativePaths)
-    {
-        var webRoot = env.WebRootPath ?? Path.Combine(env.ContentRootPath, "wwwroot");
-
-        foreach (var relativePath in relativePaths.Where(p => !string.IsNullOrWhiteSpace(p)).Distinct())
-        {
-            // Resolve and confine to the uploads folder, so a bad DB value can never delete anything else.
-            if (!UploadPaths.TryResolve(webRoot, relativePath, out var fullPath))
-            {
-                logger.LogWarning("Skipped deleting a file outside the uploads folder: {Path}", relativePath);
-                continue;
-            }
-
-            try
-            {
-                if (System.IO.File.Exists(fullPath))
-                    System.IO.File.Delete(fullPath);
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                // The account is already gone; an orphaned file is logged rather than failing the request.
-                logger.LogWarning(ex, "Could not delete uploaded file {Path}", relativePath);
-            }
-        }
-    }
 }
-

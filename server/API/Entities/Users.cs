@@ -15,4 +15,13 @@ public class Users
 
     /// <summary>Length of the reporting period: drives the period picker, totals, comparison and export.</summary>
     public ReportingPeriodLength ReportingPeriod { get; set; } = ReportingPeriodLength.Month;
+
+    /// <summary>When the account was created (UTC); null for accounts created before this was recorded.</summary>
+    public DateTime? CreatedAt { get; set; }
+
+    /// <summary>
+    /// A demo account from <c>POST api/account/demo</c>: deleted with all its data once it is older than
+    /// <c>Demo:Lifetime</c> (G4-04), and its documents always go to the Fake extractor (D-19).
+    /// </summary>
+    public bool IsDemo { get; set; }
 }

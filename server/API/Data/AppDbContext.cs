@@ -23,6 +23,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         {
             user.HasIndex(u => u.Email).IsUnique();
             user.Property(u => u.ReportingPeriod).HasConversion<string>().HasMaxLength(20);
+
+            // The demo cleanup job looks for old demo accounts.
+            user.HasIndex(u => new { u.IsDemo, u.CreatedAt });
         });
 
         modelBuilder.Entity<ReportingPeriod>(period =>

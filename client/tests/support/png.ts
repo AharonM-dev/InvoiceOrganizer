@@ -1,21 +1,26 @@
 import { createHash } from 'node:crypto';
 import { crc32, deflateSync } from 'node:zlib';
 
-/** The two scenarios of the API's Fake extractor, picked from SHA-256(file)[0]: even / odd. */
-export type FakeScenario = 'clean' | 'needs-attention';
+/**
+ * The three scenarios of the API's Fake extractor, picked from SHA-256(file)[0] % 3, in this order
+ * (FakeInvoiceExtractor.ScenarioFor): CleanInvoice, NeedsAttentionInvoice, SecondCleanInvoice.
+ */
+export type FakeScenario = 'clean' | 'needs-attention' | 'second-clean';
+
+const SCENARIOS: readonly FakeScenario[] = ['clean', 'needs-attention', 'second-clean'];
 
 /**
  * A valid PNG that the Fake extractor maps to the given scenario.
- * The pixel colour is varied until the hash parity matches.
+ * The header colour is varied until the hash picks that scenario.
  */
 export function scenarioPng(
   scenario: FakeScenario,
   { width = 64, height = 40 }: { width?: number; height?: number } = {},
 ): Buffer {
-  const wanted = scenario === 'clean' ? 0 : 1;
+  const wanted = SCENARIOS.indexOf(scenario);
   for (let seed = 0; ; seed++) {
     const png = documentPng(width, height, [seed % 256, 120, 200]);
-    if (createHash('sha256').update(png).digest()[0] % 2 === wanted) return png;
+    if (createHash('sha256').update(png).digest()[0] % 3 === wanted) return png;
   }
 }
 
