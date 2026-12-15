@@ -1,82 +1,103 @@
 <div class="home">
-  <!-- Nav -->
-  <nav class="home-nav">
-    <app-brand size="lg" />
-    <div class="home-nav-links">
-      <a class="home-nav-link" href="#features-heading">תכונות</a>
-      <a routerLink="/login" class="wf-btn wf-btn-ghost">כניסה</a>
-      <a routerLink="/register" class="wf-btn wf-btn-primary">פתח חשבון</a>
-    </div>
-  </nav>
+  <header class="home-bar">
+    <nav class="home-bar-inner" [attr.aria-label]="copy.nav">
+      <app-brand size="lg" />
+      <a routerLink="/login" class="home-login">{{ copy.login }}</a>
+    </nav>
+  </header>
 
-  <!-- Hero -->
-  <main class="home-hero">
-    <div class="home-hero-copy">
-      <span class="wf-mono">חדש · עיבוד חשבוניות באמצעות בינה מלאכותית</span>
-      <h1 class="home-hero-title">
-        חשבוניות שמסתדרות
-        <br />
-        <span class="home-hero-title-accent">בעצמן.</span>
-      </h1>
-      <p class="home-hero-sub">
-        העלאה, סיווג, אימות ודיווח — בלי גיליונות, בלי תיקיות, בלי לחפש איפה שמת את החשבונית של
-        ספטמבר.
-      </p>
-      <div class="home-hero-ctas">
-        <a routerLink="/register" class="wf-btn wf-btn-primary">הרשמה</a>
-        <a routerLink="/login" class="wf-btn wf-btn-ghost">כבר יש לי חשבון</a>
+  <main class="home-main">
+    <div class="home-copy">
+      <div class="home-text">
+        <h1 class="home-title">{{ copy.title }}</h1>
+        <p class="home-lead">{{ copy.lead }}</p>
       </div>
+
+      <div class="home-actions">
+        <a routerLink="/register" class="wf-btn wf-btn-primary home-action">{{ copy.register }}</a>
+        <!-- aria-disabled, not disabled: the button keeps focus, so its busy state is heard. -->
+        <button
+          type="button"
+          class="wf-btn wf-btn-ghost home-action home-demo"
+          data-testid="landing-demo"
+          [attr.aria-busy]="demoLoading()"
+          [attr.aria-disabled]="demoLoading()"
+          (click)="enterDemo()"
+        >
+          @if (demoLoading()) {
+            <span class="home-spinner" aria-hidden="true"></span>
+            {{ demoCopy.loading }}
+          } @else {
+            {{ demoCopy.enter }}
+          }
+        </button>
+      </div>
+
+      <!-- Announces the loading state; aria-busy alone may hold back what a screen reader says. -->
+      <span class="home-sr-only" role="status">
+        @if (demoLoading()) {
+          {{ demoCopy.loading }}
+        }
+      </span>
+
+      @if (demoError(); as message) {
+        <app-alert class="home-error">{{ message }}</app-alert>
+      }
     </div>
+
+    <!-- A sample document with the extraction's tags on it. One image for a screen reader. -->
+    <figure class="home-stage" role="img" [attr.aria-label]="doc.label">
+      <div class="doc">
+        <div class="doc-head">
+          <div class="doc-row">
+            <span class="doc-hit doc-supplier" style="--i: 0">{{ doc.supplier }}</span>
+            <span class="doc-tag" style="--i: 0">{{ doc.tags.supplier }}</span>
+          </div>
+          <div class="doc-row doc-muted">
+            <span class="doc-hit" style="--i: 1"
+              >{{ doc.taxIdLabel }} <span class="doc-num">{{ doc.taxId }}</span></span
+            >
+            <span class="doc-tag" style="--i: 1">{{ doc.tags.taxId }}</span>
+          </div>
+          <div class="doc-muted">{{ doc.address }}</div>
+        </div>
+
+        <div class="doc-meta">
+          <div class="doc-title">
+            {{ doc.title }} <span class="doc-num">{{ doc.number }}</span>
+          </div>
+          <div class="doc-row doc-muted">
+            <span class="doc-hit" style="--i: 2"
+              >{{ doc.dateLabel }} <span class="doc-num">{{ doc.date }}</span></span
+            >
+            <span class="doc-tag" style="--i: 2">{{ doc.tags.date }}</span>
+          </div>
+        </div>
+
+        <div class="doc-lines">
+          @for (line of doc.lines; track line.description) {
+            <div class="doc-line">
+              <span>{{ line.description }}</span>
+              <span class="doc-num">{{ line.amount }}</span>
+            </div>
+          }
+        </div>
+
+        <div class="doc-sum">
+          <div class="doc-line doc-muted">
+            <span>{{ doc.vatLabel }}</span>
+            <span class="doc-num">{{ doc.vat }}</span>
+          </div>
+          <div class="doc-row doc-total-row">
+            <span class="doc-hit doc-total" style="--i: 3"
+              ><span>{{ doc.totalLabel }}</span> <span class="doc-num">₪{{ doc.total }}</span></span
+            >
+            <span class="doc-tag" style="--i: 3">{{ doc.tags.total }}</span>
+          </div>
+        </div>
+
+        <span class="doc-scan" aria-hidden="true"></span>
+      </div>
+    </figure>
   </main>
-
-  <!-- Features -->
-  <section class="home-features" aria-labelledby="features-heading">
-    <div class="home-features-inner">
-      <span class="wf-mono home-features-eyebrow">פיצ'רים</span>
-      <h2 id="features-heading" class="home-features-title">כל מה שצריך כדי לנהל את ההוצאות שלך</h2>
-      <p class="home-features-sub">פיצ'רים חכמים שחוסכים לך זמן ומספקים שליטה מלאה.</p>
-
-      <div class="home-features-grid">
-        <article class="wf-surface home-feature-card">
-          <div class="home-feature-icon"><i class="pi pi-bolt"></i></div>
-          <h3 class="home-feature-h">סריקה אוטומטית עם AI</h3>
-          <p class="home-feature-p">
-            העלה תמונה של חשבונית — המערכת מחלצת ספק, סכום, תאריך וקטגוריה בשניות.
-          </p>
-        </article>
-
-        <article class="wf-surface home-feature-card">
-          <div class="home-feature-icon"><i class="pi pi-chart-bar"></i></div>
-          <h3 class="home-feature-h">דוחות ותובנות בזמן אמת</h3>
-          <p class="home-feature-p">
-            גרפים אינטראקטיביים, פילוח לפי קטגוריה ומעקב אחרי התקציב החודשי שלך.
-          </p>
-        </article>
-
-        <article class="wf-surface home-feature-card">
-          <div class="home-feature-icon"><i class="pi pi-folder"></i></div>
-          <h3 class="home-feature-h">ניהול ספקים וקטגוריות</h3>
-          <p class="home-feature-p">
-            ארגן את ההוצאות שלך לפי ספקים וקטגוריות מותאמים אישית — הכל במקום אחד.
-          </p>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <!-- Footer -->
-  <footer class="home-footer">
-    <div class="home-footer-inner">
-      <div class="home-footer-brand">
-        <app-brand size="lg" />
-        <p class="home-footer-tag">ניהול הוצאות חכם, פשוט וזמין מכל מקום.</p>
-      </div>
-      <nav class="home-footer-links">
-        <a routerLink="/login">כניסה</a>
-        <a routerLink="/register">הרשמה</a>
-        <a href="#features-heading">פיצ'רים</a>
-      </nav>
-    </div>
-    <div class="home-footer-bottom">© {{ currentYear }} Invoice Organizer. כל הזכויות שמורות.</div>
-  </footer>
 </div>

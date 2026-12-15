@@ -1,0 +1,71 @@
+/* Form content of the login and register pages, inside AuthLayout's card. One file for both,
+   so the two forms can't drift apart. */
+
+:host {
+  display: block;
+}
+
+.auth-heading h1 {
+  margin: 0 0 6px;
+  font-size: var(--wf-font-size-2xl); /* screen title */
+  font-weight: var(--wf-weight-semibold);
+  line-height: 1.25;
+  color: var(--wf-text);
+}
+
+.auth-heading p {
+  margin: 0;
+  font-size: var(--wf-font-size-body);
+  line-height: 1.5;
+  color: var(--wf-text-muted);
+}
+
+.auth-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.auth-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.auth-field label {
+  font-size: var(--wf-font-size-md);
+  font-weight: var(--wf-weight-medium);
+  color: var(--wf-text-secondary);
+}
+
+.auth-field-hint {
+  font-size: var(--wf-font-size-md);
+  color: var(--wf-danger);
+}
+
+.auth-field-hint-muted {
+  color: var(--wf-text-muted);
+}
+
+/* In the flow, never fixed to the bottom (spec §4.6); the field height on every width. */
+.auth-submit {
+  width: 100%;
+  min-height: var(--wf-control-h);
+  justify-content: center;
+  margin-block-start: 4px;
+}
+
+.auth-foot {
+  margin: 0;
+  font-size: var(--wf-font-size-md);
+  color: var(--wf-text-muted);
+}
+
+/* Underlined: a link inside a line of text must not rely on colour alone (axe link-in-text-block). */
+.auth-foot-link {
+  color: var(--wf-text);
+  font-weight: var(--wf-weight-medium);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  margin-inline-start: 4px;
+}

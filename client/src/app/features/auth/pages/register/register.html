@@ -1,7 +1,6 @@
 <app-auth-layout compact>
   <div class="auth-heading">
-    <span class="wf-mono">{{ copy.eyebrow }}</span>
-    <h2>{{ copy.title }}</h2>
+    <h1>{{ copy.title }}</h1>
     <p>{{ copy.lead }}</p>
   </div>
 
@@ -13,25 +12,24 @@
 
   <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" class="auth-fields" novalidate>
     <div class="auth-field">
-      <label for="reg-username" class="wf-mono">{{ copy.username }}</label>
+      <label for="reg-username">{{ copy.username }}</label>
       <input
         id="reg-username"
         class="wf-input"
         type="text"
         formControlName="username"
+        autocomplete="username"
         [placeholder]="copy.usernamePlaceholder"
-        [class.is-invalid]="
-          registerForm.get('username')?.invalid && registerForm.get('username')?.touched
-        "
+        [attr.aria-invalid]="showError('username') || null"
+        [attr.aria-describedby]="showError('username') ? 'reg-username-error' : null"
       />
-
-      @if (registerForm.get('username')?.invalid && registerForm.get('username')?.touched) {
-        <span class="auth-field-hint"> {{ copy.usernameRequired }} </span>
+      @if (showError('username')) {
+        <span id="reg-username-error" class="auth-field-hint">{{ copy.usernameRequired }}</span>
       }
     </div>
 
     <div class="auth-field">
-      <label for="reg-email" class="wf-mono">{{ common.email }}</label>
+      <label for="reg-email">{{ common.email }}</label>
       <input
         id="reg-email"
         class="wf-input"
@@ -40,17 +38,16 @@
         placeholder="name@example.com"
         dir="ltr"
         autocomplete="email"
-        [class.is-invalid]="
-          registerForm.get('email')?.invalid && registerForm.get('email')?.touched
-        "
+        [attr.aria-invalid]="showError('email') || null"
+        [attr.aria-describedby]="showError('email') ? 'reg-email-error' : null"
       />
-      @if (registerForm.get('email')?.invalid && registerForm.get('email')?.touched) {
-        <span class="auth-field-hint"> {{ copy.emailInvalid }} </span>
+      @if (showError('email')) {
+        <span id="reg-email-error" class="auth-field-hint">{{ copy.emailInvalid }}</span>
       }
     </div>
 
     <div class="auth-field">
-      <label for="reg-password" class="wf-mono">{{ common.password }}</label>
+      <label for="reg-password">{{ common.password }}</label>
       <input
         id="reg-password"
         class="wf-input"
@@ -59,23 +56,23 @@
         placeholder="••••••••"
         dir="ltr"
         autocomplete="new-password"
-        [class.is-invalid]="
-          registerForm.get('password')?.invalid && registerForm.get('password')?.touched
-        "
+        aria-describedby="reg-password-hint"
+        [attr.aria-invalid]="showError('password') || null"
       />
-      @if (!(registerForm.get('password')?.invalid && registerForm.get('password')?.touched)) {
-        <span class="auth-field-hint auth-field-hint-muted"> {{ copy.passwordHint }} </span>
-      }
-      @if (registerForm.get('password')?.invalid && registerForm.get('password')?.touched) {
-        <span class="auth-field-hint"> {{ copy.passwordInvalid }} </span>
+      @if (showError('password')) {
+        <span id="reg-password-hint" class="auth-field-hint">{{ copy.passwordInvalid }}</span>
+      } @else {
+        <span id="reg-password-hint" class="auth-field-hint auth-field-hint-muted">
+          {{ copy.passwordHint }}
+        </span>
       }
     </div>
 
     <button type="submit" class="wf-btn wf-btn-primary auth-submit">{{ copy.submit }}</button>
   </form>
 
-  <div class="auth-foot">
+  <p class="auth-foot">
     {{ copy.haveAccount }}
     <a routerLink="/login" class="auth-foot-link">{{ copy.loginLink }}</a>
-  </div>
+  </p>
 </app-auth-layout>

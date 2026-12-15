@@ -1,13 +1,12 @@
 <app-auth-layout>
   <div class="auth-heading">
-    <span class="wf-mono">{{ copy.eyebrow }}</span>
-    <h2>{{ copy.title }}</h2>
+    <h1>{{ copy.title }}</h1>
     <p>{{ copy.lead }}</p>
   </div>
 
   <form [formGroup]="loggingForm" (ngSubmit)="onSubmit()" class="auth-fields" novalidate>
     <div class="auth-field">
-      <label for="login-email" class="wf-mono">{{ common.email }}</label>
+      <label for="login-email">{{ common.email }}</label>
       <input
         data-testid="login-email"
         id="login-email"
@@ -21,7 +20,7 @@
     </div>
 
     <div class="auth-field">
-      <label for="login-password" class="wf-mono">{{ common.password }}</label>
+      <label for="login-password">{{ common.password }}</label>
       <input
         data-testid="login-password"
         id="login-password"
@@ -43,8 +42,8 @@
     </button>
   </form>
 
-  <div class="auth-foot">
+  <p class="auth-foot">
     {{ copy.noAccount }}
     <a routerLink="/register" class="auth-foot-link">{{ copy.registerLink }}</a>
-  </div>
+  </p>
 </app-auth-layout>

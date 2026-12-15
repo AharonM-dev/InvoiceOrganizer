@@ -1,280 +1,364 @@
+/* Landing page (REDESIGN_SPEC §4.6). Phone first: one column, the buttons full width and stacked,
+   then the document. Tablet (768): the text and the buttons in a row, the document (≤600) below.
+   Desktop (1024): two columns. */
+
 :host {
   display: block;
 }
 
 .home {
   min-height: 100vh;
+  min-height: 100dvh;
   background: var(--wf-bg);
   color: var(--wf-text);
-  display: flex;
-  flex-direction: column;
 }
 
-/* Nav */
-.home-nav {
+/* ── Top bar ─────────────────────────────────────────────────────────── */
+
+.home-bar-inner {
+  max-width: var(--wf-content-max);
+  min-height: 60px; /* the phone top bar (spec §6) */
+  margin: 0 auto;
+  padding: 0 var(--wf-space-page-compact);
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  align-items: center;
-  padding: 20px 48px;
-  border-block-end: 1px solid var(--wf-border);
-  gap: 24px;
-  flex-wrap: wrap;
-}
-
-.home-nav-links {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  flex-wrap: wrap;
-}
-
-.home-nav-link {
-  font-size: var(--wf-font-size-body);
-  color: var(--wf-text-muted);
-  text-decoration: none;
-  transition: color var(--wf-duration-fast) var(--wf-ease);
-}
-
-.home-nav-link:hover {
-  color: var(--wf-text);
-}
-
-/* Hero */
-.home-hero {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 48px;
-  padding: 72px 64px;
-  align-items: center;
-  max-width: 1280px;
-  margin: 0 auto;
-  width: 100%;
-}
-
-.home-hero-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-}
-
-.home-hero-title {
-  /* The landing hero's own scale (48 / 36 / 30), one-offs until R7.2 rebuilds the page. */
-  font-size: 48px;
-  line-height: 1.05;
-  font-weight: var(--wf-weight-bold);
-  margin: 0;
-  letter-spacing: -0.02em;
-  color: var(--wf-text);
-}
-
-.home-hero-title-accent {
-  color: var(--wf-accent);
-}
-
-.home-hero-sub {
-  max-width: 440px;
-  line-height: 1.6;
-  font-size: var(--wf-font-size-body);
-  color: var(--wf-text-muted);
-  margin: 0;
-}
-
-.home-hero-ctas {
-  display: flex;
-  gap: 10px;
-  margin-block-start: 8px;
-  flex-wrap: wrap;
-}
-
-/* Features */
-.home-features {
-  padding: 80px 48px;
-  border-block-start: 1px solid var(--wf-border);
-}
-
-.home-features-inner {
-  max-width: 1080px;
-  margin: 0 auto;
-  text-align: center;
-}
-
-.home-features-eyebrow {
-  display: block;
-  margin-block-end: 12px;
-}
-
-.home-features-title {
-  /* Landing section title (32 / 24), a one-off like the hero's. */
-  font-size: 32px;
-  font-weight: var(--wf-weight-bold);
-  letter-spacing: -0.01em;
-  color: var(--wf-text);
-  margin: 0 0 12px;
-}
-
-.home-features-sub {
-  color: var(--wf-text-muted);
-  max-width: 560px;
-  margin: 0 auto 40px;
-  line-height: 1.6;
-}
-
-.home-features-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
   gap: 16px;
-  text-align: start;
 }
 
-.home-feature-card {
-  padding: 24px;
-}
-
-.home-feature-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--wf-radius-lg);
-  background: var(--wf-surface-2);
-  border: 1px solid var(--wf-border);
+/* "כניסה" stays a plain link, not a button; 44px tall to be easy to hit. */
+.home-login {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  font-size: var(--wf-font-size-xl);
-  color: var(--wf-accent);
-  margin-block-end: 14px;
+  min-height: var(--wf-button-h);
+  padding: 0 4px;
+  font-size: var(--wf-font-size-body);
+  font-weight: var(--wf-weight-medium);
+  color: var(--wf-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  border-radius: var(--wf-radius-xs);
 }
 
-.home-feature-h {
+/* ── Hero ────────────────────────────────────────────────────────────── */
+
+.home-main {
+  max-width: var(--wf-content-max);
+  margin: 0 auto;
+  padding: 24px var(--wf-space-page-compact) 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.home-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.home-text {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* The landing headline is the one display size in the app; it has no token of its own. */
+.home-title {
+  margin: 0;
+  font-size: 30px;
+  font-weight: var(--wf-weight-semibold);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.home-lead {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.55;
+  color: var(--wf-text-muted);
+  text-wrap: pretty;
+}
+
+.home-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.home-action {
+  justify-content: center;
+  min-height: var(--wf-control-h);
+  padding-inline: 24px;
+}
+
+.home-demo[aria-disabled='true'] {
+  cursor: progress;
+}
+
+/* Read by a screen reader, not shown. */
+.home-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.home-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid currentcolor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: home-spin 0.8s linear infinite;
+}
+
+@keyframes home-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ── The document ────────────────────────────────────────────────────── */
+
+.home-stage {
+  margin: 0;
+  padding: 16px;
+  background: var(--wf-surface-3);
+  border-radius: var(--wf-radius-xl);
+}
+
+.doc {
+  position: relative;
+  overflow: hidden;
+  padding: 20px 18px;
+  background: var(--wf-surface);
+  border-radius: var(--wf-radius-md);
+  box-shadow: var(--wf-shadow-card);
+  font-size: var(--wf-font-size-md);
+  line-height: 1.5;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.doc-head,
+.doc-meta,
+.doc-sum {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.doc-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.doc-muted {
+  color: var(--wf-text-muted);
+}
+
+.doc-supplier {
   font-size: var(--wf-font-size-xl);
   font-weight: var(--wf-weight-semibold);
   color: var(--wf-text);
-  margin: 0 0 6px;
 }
 
-.home-feature-p {
-  font-size: var(--wf-font-size-body);
-  color: var(--wf-text-muted);
-  line-height: 1.6;
-  margin: 0;
+.doc-title {
+  font-weight: var(--wf-weight-semibold);
 }
 
-/* Footer */
-.home-footer {
-  margin-block-start: auto;
-  padding: 40px 48px 24px;
-  border-block-start: 1px solid var(--wf-border);
+/* Figures and codes read left to right inside the Hebrew line. */
+.doc-num {
+  direction: ltr;
+  unicode-bidi: isolate;
 }
 
-.home-footer-inner {
-  max-width: 1080px;
-  margin: 0 auto;
+.doc-lines {
+  border-block: 1px solid var(--wf-border);
+  padding-block: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.doc-line {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
-  gap: 32px;
-  flex-wrap: wrap;
+  gap: 12px;
 }
 
-.home-footer-brand {
-  max-width: 360px;
+/* The amounts line up on the decimal point (tabular figures, one width). */
+.doc-line .doc-num {
+  min-width: 7ch;
+  text-align: end;
 }
 
-.home-footer-tag {
-  color: var(--wf-text-muted);
+.doc-total-row {
+  margin-block-start: 4px;
+}
+
+.doc-total {
+  display: inline-flex;
+  gap: 12px;
   font-size: var(--wf-font-size-body);
-  line-height: 1.6;
-  margin: 12px 0 0;
-}
-
-.home-footer-links {
-  display: flex;
-  gap: 24px;
-  flex-wrap: wrap;
-}
-
-.home-footer-links a {
-  color: var(--wf-text-secondary);
-  font-size: var(--wf-font-size-body);
-  text-decoration: none;
-  transition: color var(--wf-duration-fast) var(--wf-ease);
-}
-
-.home-footer-links a:hover {
+  font-weight: var(--wf-weight-semibold);
   color: var(--wf-text);
 }
 
-.home-footer-bottom {
-  max-width: 1080px;
-  margin: 24px auto 0;
-  padding-block-start: 20px;
-  border-block-start: 1px solid var(--wf-border);
-  text-align: center;
-  font-size: var(--wf-font-size-md);
-  color: var(--wf-text-muted);
+/* A value the extraction found: a ring around it, and its tag beside it. */
+.doc-hit {
+  padding: 1px 6px;
+  border-radius: var(--wf-radius-xs);
+  box-shadow: inset 0 0 0 1.5px var(--wf-accent);
+  animation: doc-hit var(--wf-duration-medium) var(--wf-ease-out) backwards;
+  animation-delay: calc(1.4s + var(--i) * 0.45s);
 }
 
-/* Responsive */
-@media (max-width: 960px) {
-  .home-nav {
-    padding: 16px 24px;
+/* The tags stay 14px at every width (spec §4.6), larger than the micro size. */
+.doc-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: var(--wf-radius-pill);
+  background: var(--wf-accent);
+  color: var(--wf-accent-on);
+  font-size: 14px;
+  font-weight: var(--wf-weight-medium);
+  line-height: 1.5;
+  white-space: nowrap;
+  animation: doc-tag var(--wf-duration-medium) var(--wf-ease-out) backwards;
+  animation-delay: calc(1.5s + var(--i) * 0.45s);
+}
+
+/* The reading pass: a line runs down the page once, then the values light up one by one. */
+.doc-scan {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 0;
+  height: 3px;
+  background: var(--wf-accent);
+  opacity: 0;
+  pointer-events: none;
+  animation: doc-scan 1.4s var(--wf-ease-standard) 0.2s;
+}
+
+@keyframes doc-scan {
+  0% {
+    inset-block-start: 0;
+    opacity: 0.5;
   }
-  .home-hero {
-    grid-template-columns: 1fr;
-    gap: 32px;
-    padding: 32px 24px;
-  }
-  .home-hero-title {
-    font-size: 36px;
-  }
-  .home-features {
-    padding: 48px 24px;
-  }
-  .home-features-grid {
-    grid-template-columns: 1fr;
-  }
-  .home-footer {
-    padding: 32px 24px 20px;
+
+  100% {
+    inset-block-start: 100%;
+    opacity: 0.5;
   }
 }
 
-@media (max-width: 540px) {
-  .home-nav {
-    padding: 14px 18px;
-    gap: 14px;
+@keyframes doc-hit {
+  from {
+    box-shadow: inset 0 0 0 1.5px transparent;
+  }
+}
+
+@keyframes doc-tag {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* Reduced motion: one still picture with every tag in place. */
+@media (prefers-reduced-motion: reduce) {
+  .doc-hit,
+  .doc-tag,
+  .home-spinner {
+    animation: none;
   }
 
-  .home-nav-links {
-    gap: 10px;
-    width: 100%;
-    justify-content: flex-start;
-  }
-  .home-nav-link:not(.wf-btn) {
+  .doc-scan {
     display: none;
   }
-  .home-hero {
-    padding: 28px 18px;
-    gap: 26px;
+}
+
+/* ── Tablet: the text and the buttons in a row, the document below ──── */
+
+@media (min-width: 768px) {
+  .home-bar-inner {
+    min-height: var(--wf-topbar-h);
+    padding-inline: var(--wf-space-page);
   }
-  .home-hero-title {
-    font-size: 30px;
+
+  .home-main {
+    padding: 32px var(--wf-space-page) 56px;
+    gap: 40px;
   }
-  .home-hero-sub {
+
+  .home-copy {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 16px 32px;
+  }
+
+  .home-error {
+    grid-column: 1 / -1;
+  }
+
+  .home-title {
+    font-size: 36px;
+  }
+
+  .home-actions {
+    flex-direction: row;
+  }
+
+  .home-stage {
+    width: 100%;
+    max-width: 600px;
+    margin-inline: auto;
+    padding: 24px;
+  }
+
+  .doc {
+    padding: 28px;
     font-size: var(--wf-font-size-body);
+    gap: 20px;
   }
-  .home-hero-ctas .wf-btn {
-    flex: 1 1 150px;
-    justify-content: center;
+}
+
+/* ── Desktop: two columns ─────────────────────────────────────────────── */
+
+@media (min-width: 1024px) {
+  .home-main {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 64px;
+    padding-block: 56px 80px;
   }
-  .home-features {
-    padding: 44px 18px;
+
+  .home-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
   }
-  .home-features-title {
-    font-size: 24px;
+
+  .home-title {
+    font-size: 44px;
   }
-  .home-feature-card {
-    padding: 18px;
+
+  .home-lead {
+    max-width: 34em;
   }
-  .home-footer {
-    padding: 28px 18px 18px;
+
+  .home-stage {
+    margin-inline: 0;
   }
 }

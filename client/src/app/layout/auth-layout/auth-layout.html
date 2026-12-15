@@ -1,41 +1,9 @@
-<div class="auth">
-  <div class="auth-grid">
-    <!-- Form pane: the page's content is projected after the brand. -->
-    <section class="auth-form">
-      <app-brand />
-      <ng-content />
-    </section>
+<main class="auth">
+  <!-- The brand goes back to the landing page. -->
+  <a routerLink="/" class="auth-brand" [attr.aria-label]="copy.homeLink"><app-brand /></a>
 
-    <!-- Visual pane: what the app does (no sample numbers or testimonials). -->
-    <aside class="auth-visual">
-      <div class="auth-visual-head">
-        <span class="wf-mono">{{ copy.eyebrow }}</span>
-        <h2 class="auth-visual-title">{{ copy.title }}</h2>
-      </div>
-
-      <ul class="wf-surface auth-visual-card auth-points">
-        <li class="auth-point">
-          <span class="auth-point-icon"><i class="pi pi-cloud-upload" aria-hidden="true"></i></span>
-          <div>
-            <h3 class="auth-point-h">{{ copy.upload.title }}</h3>
-            <p class="auth-point-p">{{ copy.upload.text }}</p>
-          </div>
-        </li>
-        <li class="auth-point">
-          <span class="auth-point-icon"><i class="pi pi-check-square" aria-hidden="true"></i></span>
-          <div>
-            <h3 class="auth-point-h">{{ copy.verify.title }}</h3>
-            <p class="auth-point-p">{{ copy.verify.text }}</p>
-          </div>
-        </li>
-        <li class="auth-point">
-          <span class="auth-point-icon"><i class="pi pi-chart-bar" aria-hidden="true"></i></span>
-          <div>
-            <h3 class="auth-point-h">{{ copy.organized.title }}</h3>
-            <p class="auth-point-p">{{ copy.organized.text }}</p>
-          </div>
-        </li>
-      </ul>
-    </aside>
-  </div>
-</div>
+  <!-- The page's content (heading, form, footer link) is projected into the card. -->
+  <section class="wf-surface auth-card">
+    <ng-content />
+  </section>
+</main>
