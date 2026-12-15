@@ -8,7 +8,7 @@ mocked API. Report only; nothing fails on these yet.
 | home         | none                                                                                 |
 | login        | none                                                                                 |
 | register     | none                                                                                 |
-| dashboard    | none                                                                                 |
+| period       | none                                                                                 |
 | upload       | none                                                                                 |
 | review       | `label-content-name-mismatch` serious (1), `scrollable-region-focusable` serious (1) |
 | invoices     | none                                                                                 |

@@ -1,6 +1,13 @@
 import { Injectable, computed } from '@angular/core';
 // Types only: the runtime import of chart.js lives in shared/ui/chart (app-chart) alone.
-import type { ChartData, ChartDataset, ChartOptions, ScriptableContext } from 'chart.js';
+import type {
+  Chart,
+  ChartData,
+  ChartDataset,
+  ChartOptions,
+  Plugin,
+  ScriptableContext,
+} from 'chart.js';
 import { cssVar, withAlpha } from './theme-tokens';
 
 /*
@@ -222,6 +229,147 @@ export function detailedTrendOptions(c: ChartColors): ChartOptions<'line'> {
       },
     },
     interaction: { mode: 'nearest', axis: 'x', intersect: false },
+  };
+}
+
+/* ---- Comparison with earlier periods (bar) ---- */
+
+/** One bar of the home's comparison chart (spec §4.1 area 3). */
+export interface ComparisonBar {
+  /** The axis label, e.g. "נוב". */
+  label: string;
+  value: number;
+  /** The period on screen: ink; the earlier ones are light. */
+  current: boolean;
+  /** Hatched: the current period is still open, so its bar covers part of it. */
+  partial: boolean;
+}
+
+/** Bar corners: 10 at the top, 4 at the base (spec §6, G3-02). */
+const BAR_RADIUS = { topLeft: 10, topRight: 10, bottomLeft: 4, bottomRight: 4 };
+
+/**
+ * Diagonal ink stripes on the light bar colour, for the current bar while its period is open.
+ * null where there is no canvas to draw it on; the bar is then plain ink.
+ */
+export function hatchPattern(c: ChartColors): CanvasPattern | null {
+  const size = 8;
+  const tile = globalThis.document?.createElement('canvas');
+  const ctx = tile?.getContext('2d');
+  if (!tile || !ctx) return null;
+  tile.width = size;
+  tile.height = size;
+  ctx.fillStyle = c.chartBar;
+  ctx.fillRect(0, 0, size, size);
+  ctx.strokeStyle = c.accent;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  // Two segments, so the stripes join across tiles.
+  ctx.moveTo(0, size);
+  ctx.lineTo(size, 0);
+  ctx.moveTo(-size / 2, size / 2);
+  ctx.lineTo(size / 2, -size / 2);
+  ctx.moveTo(size / 2, size + size / 2);
+  ctx.lineTo(size + size / 2, size / 2);
+  ctx.stroke();
+  return ctx.createPattern(tile, 'repeat');
+}
+
+/** Bar data: earlier periods light, the current one ink, hatched while partial. */
+export function comparisonBarData(
+  c: ChartColors,
+  bars: readonly ComparisonBar[],
+): ChartData<'bar'> {
+  const hatch = bars.some((b) => b.current && b.partial) ? hatchPattern(c) : null;
+  return {
+    labels: bars.map((b) => b.label),
+    datasets: [
+      {
+        data: bars.map((b) => b.value),
+        backgroundColor: bars.map((b) => {
+          if (!b.current) return c.chartBar;
+          return b.partial && hatch ? hatch : c.accent;
+        }),
+        hoverBackgroundColor: bars.map((b) => (b.current ? c.accent : c.chartOther)),
+        borderColor: bars.map((b) => (b.current && b.partial ? c.accent : 'transparent')),
+        borderWidth: bars.map((b) => (b.current && b.partial ? 1.5 : 0)),
+        borderRadius: BAR_RADIUS,
+        borderSkipped: false,
+        maxBarThickness: 56,
+        categoryPercentage: 0.7,
+        barPercentage: 0.9,
+      },
+    ],
+  };
+}
+
+/**
+ * The comparison chart's options: no legend, no y axis (the values are in the labels, the tooltip
+ * and the text alternative), muted period labels under the bars. `valueLabels` leaves room above
+ * the bars for barValueLabels. A tap or hover shows the value (spec §9 item 12).
+ */
+export function comparisonBarOptions(
+  c: ChartColors,
+  opts: {
+    valueLabels: boolean;
+    tooltipTitle: (index: number) => string;
+    value: (v: number) => string;
+  },
+): ChartOptions<'bar'> {
+  return {
+    ...motion(),
+    maintainAspectRatio: false,
+    layout: { padding: { top: opts.valueLabels ? 22 : 4 } },
+    plugins: {
+      legend: { display: false },
+      tooltip: {
+        backgroundColor: c.surface,
+        titleColor: c.text,
+        bodyColor: c.textSecondary,
+        borderColor: c.border,
+        borderWidth: 1,
+        padding: 10,
+        titleFont: chartFont(),
+        bodyFont: chartFont(),
+        displayColors: false,
+        rtl: true,
+        callbacks: {
+          title: (items) => (items[0] ? opts.tooltipTitle(items[0].dataIndex) : ''),
+          label: (item) => opts.value(Number(item.raw)),
+        },
+      },
+    },
+    scales: {
+      x: { grid: { display: false }, border: { display: false }, ticks: axisTicks(c) },
+      y: { display: false, beginAtZero: true },
+    },
+  };
+}
+
+/**
+ * Draws each bar's value above it (tablet and desktop; the phone has none, spec §9 item 12).
+ * An inline plugin of the one chart that uses it, not a registered one.
+ */
+export function barValueLabels(c: ChartColors, format: (v: number) => string): Plugin<'bar'> {
+  return {
+    id: 'wfBarValueLabels',
+    afterDatasetsDraw(chart: Chart<'bar'>) {
+      const { ctx } = chart;
+      const meta = chart.getDatasetMeta(0);
+      const values = chart.data.datasets[0]?.data ?? [];
+      const font = chartFont();
+      ctx.save();
+      ctx.fillStyle = c.textSecondary;
+      ctx.font = `${font.size}px ${font.family}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      meta.data.forEach((bar, i) => {
+        const value = Number(values[i]);
+        if (!Number.isFinite(value)) return;
+        ctx.fillText(format(value), bar.x, bar.y - 6);
+      });
+      ctx.restore();
+    },
   };
 }
 

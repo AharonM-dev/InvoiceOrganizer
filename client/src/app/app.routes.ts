@@ -28,10 +28,10 @@ export const routes: Routes = [
     canActivate: [authGuard],
     children: [
       {
-        // The signed-in home (D-23). Today's dashboard until R4.1 builds the new home.
+        // The signed-in home, "the period" (D-23, R4.1). `?period=` names the period shown.
         path: 'home',
         loadComponent: () =>
-          import('./features/dashboard/pages/dashboard').then((m) => m.DashboardComponent),
+          import('./features/period/pages/period-page').then((m) => m.PeriodPage),
       },
       // Old addresses of what is now home (D-23). Login and register still go to /dashboard.
       { path: 'dashboard', redirectTo: 'home', pathMatch: 'full' },

@@ -18,7 +18,7 @@ const PAGES = [
   'home',
   'login',
   'register',
-  'dashboard',
+  'period',
   'upload',
   'review',
   'invoices',

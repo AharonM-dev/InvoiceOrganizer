@@ -63,6 +63,25 @@ describe('ShellState', () => {
     expect(state.waiting()).toBe(12);
   });
 
+  it('shares the items behind the count, and their load state, with home', () => {
+    expect(state.waitingLoad()).toBe('loading');
+    answer(items(2));
+    expect(state.waitingLoad()).toBe('ready');
+    expect(state.waitingItems().map((i) => i.id)).toEqual([1, 2]);
+
+    state.refresh();
+    http.expectOne(WAITING).flush('boom', { status: 500, statusText: 'Server Error' });
+    expect(state.waitingLoad()).toBe('error');
+    expect(state.waitingItems()).toEqual([]);
+
+    // Home's "נסה שוב": loading again until the answer.
+    state.refresh();
+    expect(state.waitingLoad()).toBe('loading');
+    answer(items(1));
+    expect(state.waitingLoad()).toBe('ready');
+    expect(state.waiting()).toBe(1);
+  });
+
   it('an API error hides the count (null), without a message', () => {
     answer(items(3));
     state.refresh();

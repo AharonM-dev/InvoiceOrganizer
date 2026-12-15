@@ -12,6 +12,8 @@ import {
 } from '@angular/core';
 import {
   ArcElement,
+  BarController,
+  BarElement,
   CategoryScale,
   Chart,
   ChartData,
@@ -23,6 +25,7 @@ import {
   LineController,
   LineElement,
   LinearScale,
+  Plugin,
   PointElement,
   Tooltip,
 } from 'chart.js';
@@ -30,10 +33,12 @@ import { chartFont } from '../../../core/theme/chart-theme';
 
 /*
  * The only place that imports chart.js at runtime (FRONTEND_DESIGN_PLAN.md section 4.3).
- * Register just what the app draws: line and doughnut charts, the area fill, the legend and
+ * Register just what the app draws: line, doughnut and bar charts, the area fill, the legend and
  * the tooltip. A new chart type registers its controller and elements here.
  */
 Chart.register(
+  BarController,
+  BarElement,
   LineController,
   LineElement,
   PointElement,
@@ -79,8 +84,9 @@ export function chartFontReady(): Promise<void> {
 
 /**
  * A Chart.js chart on a responsive canvas. The chart is created after the first render once the
- * chart font is loaded (`chartFontReady`), and updated in place (`chart.update()`) when `data` or `options` change; only a new `type`
- * re-creates it. Styling comes from the caller (see core/theme/chart-theme.ts).
+ * chart font is loaded (`chartFontReady`), and updated in place (`chart.update()`) when `data` or
+ * `options` change; only a new `type` or `plugins` list re-creates it. Styling comes from the
+ * caller (see core/theme/chart-theme.ts).
  *
  * The host is a positioned block, sized by `height` (or by CSS), that Chart.js fills.
  * The canvas is an image to assistive technology, named by the required `label`.
@@ -105,18 +111,20 @@ export class ChartComponent<TType extends ChartType = ChartType> {
   readonly label = input.required<string>();
   /** Any CSS length, e.g. '240px'. */
   readonly height = input<string>();
+  /** Inline plugins of this chart only (e.g. value labels), given when it is created. */
+  readonly plugins = input<Plugin<TType>[]>([]);
 
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private chart?: Chart<TType>;
   /** The type and options object the chart currently holds. */
-  private drawn?: { type: TType; options: ChartOptions<TType> };
+  private drawn?: { type: TType; options: ChartOptions<TType>; plugins: Plugin<TType>[] };
 
   /** True once the chart font has loaded (or the wait timed out). */
   private readonly fontReady = signal(false);
 
   constructor() {
     afterRenderEffect(() => {
-      if (this.fontReady()) this.render(this.type(), this.data(), this.options());
+      if (this.fontReady()) this.render(this.type(), this.data(), this.options(), this.plugins());
     });
 
     // The app is not stable while a chart waits for its font (tests and whenStable() see it).
@@ -133,17 +141,22 @@ export class ChartComponent<TType extends ChartType = ChartType> {
     });
   }
 
-  private render(type: TType, data: ChartData<TType>, options: ChartOptions<TType>): void {
+  private render(
+    type: TType,
+    data: ChartData<TType>,
+    options: ChartOptions<TType>,
+    plugins: Plugin<TType>[],
+  ): void {
     const chart = this.chart;
-    if (chart && this.drawn?.type === type) {
+    if (chart && this.drawn?.type === type && this.drawn.plugins === plugins) {
       chart.data = data;
       // Chart.js normalizes the options object it is given, so only hand over a new one.
       if (this.drawn.options !== options) chart.options = options;
       chart.update();
     } else {
       chart?.destroy();
-      this.chart = new Chart(this.canvas().nativeElement, { type, data, options });
+      this.chart = new Chart(this.canvas().nativeElement, { type, data, options, plugins });
     }
-    this.drawn = { type, options };
+    this.drawn = { type, options, plugins };
   }
 }

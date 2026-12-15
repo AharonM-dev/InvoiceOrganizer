@@ -1,0 +1,64 @@
+<app-collapsible-area
+  [title]="copy.title"
+  [summary]="summaryLine()"
+  [collapsible]="device.phone()"
+  key="home-money"
+>
+  @switch (store.summaryLoad()) {
+    @case ('loading') {
+      <app-page-state state="loading" layout="row" />
+    }
+    @case ('error') {
+      <app-page-state state="error" layout="row" [message]="loadFailed">
+        <button type="button" class="wf-btn wf-btn-ghost" (click)="store.retrySummary()">
+          {{ retry }}
+        </button>
+      </app-page-state>
+    }
+    @default {
+      @if (categories().length === 0 && suppliers().length === 0) {
+        <p class="money-none">{{ copy.none }}</p>
+      } @else {
+        <div class="money-lists">
+          <section class="money-list">
+            <h3 class="money-heading">{{ copy.categories }}</h3>
+            <ul>
+              @for (row of categories(); track row.key) {
+                <li class="money-row">
+                  <ng-container *ngTemplateOutlet="rowBody; context: { $implicit: row }" />
+                </li>
+              }
+            </ul>
+          </section>
+          <section class="money-list">
+            <h3 class="money-heading">{{ copy.suppliers }}</h3>
+            <ul>
+              @for (row of suppliers(); track row.key) {
+                <li>
+                  <a class="money-row is-link" routerLink="/invoices" [queryParams]="row.query">
+                    <ng-container *ngTemplateOutlet="rowBody; context: { $implicit: row }" />
+                  </a>
+                </li>
+              }
+            </ul>
+          </section>
+        </div>
+      }
+      @if (invoiceCount() > 0) {
+        <a class="money-all" routerLink="/invoices" [queryParams]="allQuery()">
+          {{ copy.allInvoices(invoiceCount()) }}
+        </a>
+      }
+    }
+  }
+</app-collapsible-area>
+
+<ng-template #rowBody let-row>
+  <span class="money-line">
+    <span class="money-name">{{ row.name }}</span>
+    <span class="money-amount wf-num" dir="ltr">{{ row.amount }}</span>
+  </span>
+  <span class="money-bar" aria-hidden="true"
+    ><span class="money-bar-fill" [style.inline-size.%]="row.share"></span
+  ></span>
+</ng-template>

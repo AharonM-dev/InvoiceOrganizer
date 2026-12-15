@@ -487,6 +487,64 @@
     </div>
   </section>
 
+  <section id="status-pill" class="wf-surface gal-section">
+    <div class="wf-card-head">
+      <div>
+        <h2 class="wf-card-title">app-status-pill</h2>
+        <p class="wf-card-sub">
+          אייקון ומילה, לעולם לא צבע לבד (§5.4): ניטרלי, ענבר רק "יש מה לבדוק", ירוק תקין, אדום רק
+          קריאה שנכשלה
+        </p>
+      </div>
+    </div>
+    <div class="gal-row">
+      <app-status-pill icon="pi-clock">בקריאה</app-status-pill>
+      <app-status-pill>פתוחה</app-status-pill>
+      <app-status-pill tone="warn">2 דברים לבדוק</app-status-pill>
+      <app-status-pill tone="warn">השתנתה מאז הייצוא</app-status-pill>
+      <app-status-pill tone="success">הכול תואם</app-status-pill>
+      <app-status-pill tone="success">נשלחה לרו״ח</app-status-pill>
+      <app-status-pill tone="danger">לא הצלחנו לקרוא</app-status-pill>
+    </div>
+  </section>
+
+  <section id="collapsible-area" class="wf-surface gal-section">
+    <div class="wf-card-head">
+      <div>
+        <h2 class="wf-card-title">app-collapsible-area</h2>
+        <p class="wf-card-sub">
+          בטלפון: שורה של 56px עם סיכום, נפתחת במקום (aria-expanded) ונזכרת לאורך הביקור. מעל 768:
+          כותרת רגילה והתוכן תמיד גלוי
+        </p>
+      </div>
+    </div>
+    <div class="gal-stack">
+      <app-collapsible-area
+        title="אזור מתקפל"
+        summary="שורת סיכום לדוגמה"
+        [collapsible]="true"
+        key="gallery-collapsible"
+      >
+        <p class="wf-card-sub">תוכן האזור, לדוגמה.</p>
+      </app-collapsible-area>
+      <app-collapsible-area title="אזור שאינו מתקפל">
+        <p class="wf-card-sub">תוכן האזור, לדוגמה.</p>
+      </app-collapsible-area>
+    </div>
+  </section>
+
+  <section id="empty-illustration" class="wf-surface gal-section">
+    <div class="wf-card-head">
+      <div>
+        <h2 class="wf-card-title">app-empty-illustration</h2>
+        <p class="wf-card-sub">קו של 2px בדיו, קצוות מעוגלים ומילוי שקוע אחד (§6). דקורטיבי</p>
+      </div>
+    </div>
+    <div class="gal-row">
+      <app-empty-illustration name="tray" />
+    </div>
+  </section>
+
   <section id="sr-only" class="wf-surface gal-section">
     <div class="wf-card-head">
       <div>

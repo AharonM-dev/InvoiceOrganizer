@@ -1,0 +1,93 @@
+.money-lists {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 20px 32px;
+}
+
+.money-list ul {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.money-heading {
+  margin: 0 0 4px;
+  font-size: var(--wf-font-size-md);
+  font-weight: var(--wf-weight-medium);
+  color: var(--wf-text-muted);
+}
+
+.money-row {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  min-height: 48px;
+  padding-block: 6px;
+  color: var(--wf-text);
+  text-decoration: none;
+}
+
+.money-row.is-link {
+  padding-inline: 8px;
+  margin-inline: -8px;
+  border-radius: var(--wf-radius-sm);
+}
+
+.money-row.is-link:hover {
+  background: var(--wf-surface-2);
+}
+
+.money-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+/* Names may be cut, amounts never (Q-04, T-10). */
+.money-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.money-amount {
+  flex-shrink: 0;
+  font-weight: var(--wf-weight-semibold);
+  white-space: nowrap;
+}
+
+/* One neutral colour for every row (T-12: no colour per category). */
+.money-bar {
+  display: block;
+  block-size: 4px;
+  border-radius: var(--wf-radius-pill);
+  background: var(--wf-surface-2);
+}
+
+.money-bar-fill {
+  display: block;
+  block-size: 100%;
+  border-radius: var(--wf-radius-pill);
+  background: var(--wf-chart-other);
+}
+
+.money-none {
+  margin: 0;
+  color: var(--wf-text-muted);
+}
+
+.money-all {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--wf-button-h);
+  margin-block-start: 12px;
+  color: var(--wf-text);
+  font-weight: var(--wf-weight-medium);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

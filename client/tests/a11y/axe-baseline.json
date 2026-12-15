@@ -2,7 +2,7 @@
   { "page": "home", "violations": [] },
   { "page": "login", "violations": [] },
   { "page": "register", "violations": [] },
-  { "page": "dashboard", "violations": [] },
+  { "page": "period", "violations": [] },
   { "page": "upload", "violations": [] },
   {
     "page": "review",

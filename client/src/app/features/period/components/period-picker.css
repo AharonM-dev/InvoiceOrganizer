@@ -1,0 +1,79 @@
+.picker-anchor {
+  position: relative;
+  display: inline-block;
+  max-width: calc(100% + 14px);
+  margin-inline-start: -14px; /* the label lines up with the cards; the pill pads outward */
+}
+
+/* The screen title (spec §6: 24/600). */
+.picker-heading {
+  margin: 0;
+  font-size: var(--wf-font-size-2xl);
+  font-weight: var(--wf-weight-semibold);
+}
+
+/* The screen title (spec §6: 24/600) as a pill-shaped button (radius full, spec §6). */
+.picker-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  min-height: var(--wf-button-h);
+  padding: 4px 14px;
+  border: 0;
+  border-radius: var(--wf-radius-pill);
+  background: none;
+  color: var(--wf-text);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color var(--wf-duration-fast) var(--wf-ease);
+}
+
+.picker-trigger:hover {
+  background: var(--wf-surface-3);
+}
+
+.picker-trigger > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.picker-trigger > .pi {
+  flex-shrink: 0;
+  font-size: var(--wf-font-size-md);
+  color: var(--wf-text-muted);
+}
+
+/* Under the trigger, from its start side (the menu's default is the end side). */
+app-menu.picker-menu {
+  inset-inline: 0 auto;
+}
+
+.picker-item {
+  justify-content: space-between;
+  min-height: 56px;
+  text-align: start;
+}
+
+.picker-item-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.picker-item-label {
+  font-weight: var(--wf-weight-medium);
+  color: var(--wf-text);
+}
+
+.picker-item-detail {
+  font-size: var(--wf-font-size-md);
+  color: var(--wf-text-muted);
+}
+
+.picker-item-check {
+  flex-shrink: 0;
+  color: var(--wf-text);
+}

@@ -85,6 +85,227 @@ export const COPY = {
     },
   },
 
+  /** Status words, shown in a status pill with an icon (spec §5.4, §7). */
+  status: {
+    reading: 'בקריאה',
+    toReview: 'לבדיקה',
+    failed: 'לא הצלחנו לקרוא',
+    allMatch: 'הכול תואם',
+    toCheck: (count: number) => (count === 1 ? 'דבר אחד לבדוק' : `${count} דברים לבדוק`),
+    /** Period states (spec §5.2). `no-invoices` has no tag. */
+    open: 'פתוחה',
+    ready: 'מוכנה לייצוא',
+    awaitingSend: 'ממתינה לשליחה',
+    sent: 'נשלחה לרו״ח',
+    changed: 'השתנתה מאז הייצוא',
+  },
+
+  /** Home, area 1: what waits for the user, of every period (spec §4.1). */
+  waiting: {
+    title: 'מחכה לך',
+    /** After the title while an older period is shown: the list is still of every period. */
+    allPeriods: '(כל התקופות)',
+    /** Opens the rows past the first five, in place. */
+    showAll: (count: number) => `כל ה־${count}`,
+    showLess: 'הצג פחות',
+    /** Empty (spec §7, good moments). */
+    upToDate: 'הכול מעודכן',
+    upToDateLine: 'אין מה לעשות כרגע.',
+    /** A row's name while the document has no supplier name, by its file type. */
+    pdf: 'מסמך PDF',
+    image: 'תמונה',
+    document: 'מסמך',
+    /** The short reason after "לא הצלחנו לקרוא", by the server's failure code. */
+    failure: {
+      'unsupported-file': 'סוג הקובץ לא נתמך',
+      'service-unavailable': 'שירות הקריאה לא היה זמין',
+      unreadable: 'המסמך לא קריא',
+    },
+    loadFailed: 'לא הצלחנו לטעון את מה שמחכה לך.',
+  },
+
+  /** Home = the period (spec §4.1, §5.2): the picker and areas 2–4. */
+  period: {
+    /** Accessible name of the page's heading area. */
+    pageTitle: 'בית',
+    months: [
+      'ינואר',
+      'פברואר',
+      'מרץ',
+      'אפריל',
+      'מאי',
+      'יוני',
+      'יולי',
+      'אוגוסט',
+      'ספטמבר',
+      'אוקטובר',
+      'נובמבר',
+      'דצמבר',
+    ],
+    /** For a two-month period, "נוב–דצמ 2026", and the chart's bar labels. */
+    monthsShort: [
+      'ינו',
+      'פבר',
+      'מרץ',
+      'אפר',
+      'מאי',
+      'יונ',
+      'יול',
+      'אוג',
+      'ספט',
+      'אוק',
+      'נוב',
+      'דצמ',
+    ],
+    /** Accessible name of the period picker's list. */
+    picker: 'בחירת תקופה',
+    /** Each period in the picker: the state always comes with the count (spec §5.2). */
+    invoices: (count: number) => (count === 1 ? 'חשבונית אחת' : `${count} חשבוניות`),
+    noInvoices: 'אין חשבוניות',
+    viewing: (label: string) => `מציג את ${label}`,
+    backToCurrent: 'חזרה לתקופה הנוכחית',
+
+    /** Area 2. */
+    title: 'התקופה',
+    totalLabel: 'כולל מע״מ',
+    preVat: 'לפני מע״מ',
+    vat: 'סכום המע״מ',
+    /** "ועוד 4 שמחכות לבדיקה, כ־₪3,342, שעדיין לא בסכום"; no estimate when none has one. */
+    pending: (count: number, estimate: string | null) => {
+      const what = count === 1 ? 'ועוד אחת שמחכה לבדיקה' : `ועוד ${count} שמחכות לבדיקה`;
+      return estimate === null
+        ? `${what}, שעדיין לא בסכום`
+        : `${what}, כ־${estimate}, שעדיין לא בסכום`;
+    },
+    empty: 'אין חשבוניות בתקופה',
+    loadFailed: 'לא הצלחנו לטעון את נתוני התקופה.',
+
+    /** The state line: tag, sentence, one action (spec §5.2, §9 item 16). */
+    line: {
+      waitingInPeriod: (count: number) =>
+        count === 1 ? 'חשבונית אחת מהתקופה מחכה לבדיקה' : `${count} חשבוניות מהתקופה מחכות לבדיקה`,
+      /** The end date and the days left (G4-05 b). */
+      until: (date: string, daysLeft: number) => {
+        if (daysLeft <= 0) return `עד ${date} · היום היום האחרון`;
+        if (daysLeft === 1) return `עד ${date} · עוד יום אחד`;
+        return `עד ${date} · עוד ${daysLeft} ימים`;
+      },
+      allApproved: (count: number) =>
+        count === 1
+          ? 'החשבונית היחידה שנקלטה לתקופה אושרה'
+          : `כל ${count} החשבוניות שנקלטו לתקופה אושרו`,
+      downloaded: (date: string) => `הקובץ הורד ב־${date}`,
+      leftOut: (count: number) => `${count} לבדיקה לא נכללו`,
+      sentOn: (date: string) => `סימנת שנשלחה ב־${date}`,
+      previousSent: (date: string) => `שליחה קודמת: ${date}`,
+      /** The parts of "1 נוספה ו־1 תוקנה מאז הייצוא ב־12/11". */
+      added: (count: number) => (count === 1 ? '1 נוספה' : `${count} נוספו`),
+      fixed: (count: number) => (count === 1 ? '1 תוקנה' : `${count} תוקנו`),
+      deleted: (count: number) => (count === 1 ? '1 נמחקה' : `${count} נמחקו`),
+      sinceExport: (parts: readonly string[], date: string) => {
+        const list =
+          parts.length > 1 ? `${parts.slice(0, -1).join(', ')} ו־${parts.at(-1)}` : parts[0];
+        return `${list} מאז הייצוא ב־${date}`;
+      },
+      reviewCount: (count: number) => `לבדיקה (${count})`,
+      review: 'לבדיקה',
+      exportAnyway: 'ייצוא בכל זאת',
+      export: 'ייצוא לרו״ח',
+      exportAgain: 'ייצוא שוב',
+      exportUpdated: 'ייצוא מעודכן',
+      markSent: 'סמן כנשלח',
+      unmark: 'ביטול סימון',
+      /** Opens the list of changed invoices (G4-05 a). */
+      showChanges: 'מה השתנה',
+      changeKind: { added: 'נוספה', fixed: 'תוקנה', deleted: 'נמחקה' },
+      /** Accessible name of a changed invoice's link. */
+      openInvoice: (kind: string, amount: string) => `חשבונית ש${kind}, ${amount}`,
+      vatChange: (amount: string) => `מע״מ ${amount}`,
+      vatDifference: (amount: string) => `הפרש המע״מ מאז הייצוא: ${amount}`,
+    },
+
+    /** The export (spec §5.1, §5.2 additions). */
+    export: {
+      title: 'ייצוא לרו״ח',
+      fileName: (label: string) => `חשבוניות ${label}.xlsx`,
+      /** The confirmation: the file name, the format and the row count. */
+      summary: (fileName: string, rows: number) =>
+        `הקובץ "${fileName}", בפורמט Excel, עם ${rows === 1 ? 'שורה אחת' : `${rows} שורות`}: חשבונית מאושרת בכל שורה.`,
+      leftOut: (count: number) =>
+        count === 1
+          ? 'חשבונית אחת שמחכה לבדיקה לא תיכלל.'
+          : `${count} חשבוניות שמחכות לבדיקה לא ייכללו.`,
+      confirm: 'הורד את הקובץ',
+      sheet: 'חשבוניות',
+      columns: {
+        supplier: 'ספק',
+        taxId: 'ח.פ.',
+        number: 'מספר',
+        date: 'תאריך',
+        documentType: 'סוג מסמך',
+        preVat: 'לפני מע״מ',
+        vat: 'סכום המע״מ',
+        total: 'סה״כ',
+        allocationNumber: 'מספר הקצאה',
+      },
+      failed: 'הייצוא נכשל. נסה שוב.',
+      /** The export is recorded, but the file did not save. */
+      fileFailed: 'הייצוא נרשם, אבל הקובץ לא נשמר. אפשר להוריד אותו שוב ב"ייצוא שוב".',
+    },
+    markSent: {
+      title: 'סמן כנשלח',
+      dateLabel: 'תאריך השליחה לרו״ח',
+      future: 'תאריך השליחה לא יכול להיות בעתיד.',
+      failed: 'הסימון נכשל. נסה שוב.',
+    },
+    unmark: {
+      title: 'ביטול סימון',
+      message: 'התקופה תחזור למצב "ממתינה לשליחה".',
+      confirm: 'בטל את הסימון',
+      failed: 'ביטול הסימון נכשל. נסה שוב.',
+    },
+    /** After a 409: the period was read again. */
+    stateChanged: 'מצב התקופה השתנה בינתיים. מוצג המצב העדכני.',
+
+    /** Area 3 (spec §4.1, §9 item 14). */
+    comparison: {
+      title: 'בהשוואה לתקופות קודמות',
+      /** "‎+12% מהממוצע של 5 התקופות הקודמות, באותו מספר ימים". */
+      sentence: (percent: number, periodsUsed: number, sameDays: boolean) => {
+        const base =
+          periodsUsed === 1 ? 'התקופה הקודמת' : `הממוצע של ${periodsUsed} התקופות הקודמות`;
+        const days = sameDays ? ', באותו מספר ימים' : '';
+        if (percent === 0) return `כמו ${base}${days}`;
+        const sign = percent > 0 ? '+' : '−';
+        return `‎${sign}${Math.abs(percent)}% מ${base}${days}`;
+      },
+      noEarlier: 'אין עדיין תקופות קודמות להשוואה.',
+      noEarlierSpend: (periodsUsed: number) =>
+        periodsUsed === 1
+          ? 'בתקופה הקודמת לא היו הוצאות.'
+          : `ב־${periodsUsed} התקופות הקודמות לא היו הוצאות.`,
+      /** The chart image's name; the list after it holds every value. */
+      chartLabel: 'תרשים עמודות של הסכום בכל תקופה, כולל מע״מ',
+      values: 'הסכום בכל תקופה, כולל מע״מ',
+      /** After the current bar's value while it covers part of the period. */
+      soFar: 'עד היום',
+      /** After an earlier bar's value while the current period is open (D-14). */
+      firstDays: (days: number) => (days === 1 ? 'היום הראשון' : `${days} הימים הראשונים`),
+    },
+
+    /** Area 4 (spec §4.1, §5.3). */
+    money: {
+      title: 'לאן הלך הכסף',
+      categories: 'לפי קטגוריה',
+      suppliers: 'לפי ספק',
+      other: 'אחר',
+      uncategorized: 'ללא קטגוריה',
+      none: 'אין עדיין הוצאות מאושרות בתקופה.',
+      allInvoices: (count: number) =>
+        count === 1 ? 'החשבונית של התקופה ←' : `כל ${count} החשבוניות של התקופה ←`,
+    },
+  },
+
   layout: {
     /** The one-column shell of the login and register forms. */
     authLayout: {

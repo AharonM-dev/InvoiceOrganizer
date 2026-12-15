@@ -1,0 +1,90 @@
+.home {
+  max-width: var(--wf-content-max);
+  margin-inline: auto;
+}
+
+.home-head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-block-end: var(--wf-gap-section);
+}
+
+/* The screen title (spec §6: 24/600); the period picker is its content. */
+.home-title {
+  margin: 0;
+  min-width: 0;
+  font-size: var(--wf-font-size-2xl);
+  font-weight: var(--wf-weight-semibold);
+}
+
+.home-older {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+  margin: 0;
+  color: var(--wf-text-secondary);
+}
+
+.home-back {
+  min-height: var(--wf-button-h);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--wf-text);
+  font: inherit;
+  font-weight: var(--wf-weight-medium);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* Phone and tablet: one column, in the areas' order (spec §4.1). */
+.home-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--wf-gap-grid);
+}
+
+.home-area {
+  min-width: 0;
+  padding: var(--wf-space-card);
+}
+
+/* Desktop: 1 and 2 side by side (3:2), then 3 and 4 below (2:3), on 15 shared columns. */
+@media (min-width: 1024px) {
+  .home-grid {
+    grid-template-columns: repeat(15, minmax(0, 1fr));
+    align-items: start;
+  }
+
+  .home-waiting {
+    grid-column: span 9;
+  }
+
+  .home-period {
+    grid-column: span 6;
+  }
+
+  .home-comparison {
+    grid-column: span 6;
+  }
+
+  .home-money {
+    grid-column: span 9;
+  }
+}
+
+/* Phone: compact card padding; areas 3 and 4 are 56px rows, so their cards have no block
+   padding of their own (the open panel adds it at the bottom). */
+@media (max-width: 767.98px) {
+  .home-area {
+    padding: var(--wf-space-card-compact);
+  }
+
+  .home-comparison,
+  .home-money {
+    padding-block: 0;
+  }
+}
