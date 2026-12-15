@@ -1,10 +1,5 @@
-<wf-dialog
-  [open]="visible"
-  [header]="copy.title"
-  width="min(420px, calc(100vw - 32px))"
-  [busy]="isSaving()"
-  (closeRequest)="cancel()"
->
+<!-- The form and its buttons, shown in a centred dialog or, with [sheet], a bottom sheet. -->
+<ng-template #formTpl>
   <form [formGroup]="form" (ngSubmit)="save()" class="wf-modal-form">
     <!-- Category name -->
     <div class="wf-modal-field">
@@ -36,15 +31,50 @@
       {{ errorMessage() }}
     </p>
   </form>
+</ng-template>
 
-  <div wfDialogFooter class="wf-modal-actions">
-    <button type="button" class="wf-btn wf-btn-primary" [disabled]="isSaving()" (click)="save()">
-      <i [class]="isSaving() ? 'pi pi-spinner pi-spin' : 'pi pi-check'" aria-hidden="true"></i>
-      {{ copy.save }}
-    </button>
-    <button type="button" class="wf-btn wf-btn-ghost" [disabled]="isSaving()" (click)="cancel()">
-      <i class="pi pi-times" aria-hidden="true"></i>
-      {{ common.cancel }}
-    </button>
-  </div>
-</wf-dialog>
+<ng-template #saveButton>
+  <button type="button" class="wf-btn wf-btn-primary" [disabled]="isSaving()" (click)="save()">
+    <i [class]="isSaving() ? 'pi pi-spinner pi-spin' : 'pi pi-check'" aria-hidden="true"></i>
+    {{ copy.save }}
+  </button>
+</ng-template>
+
+<ng-template #cancelButton>
+  <button type="button" class="wf-btn wf-btn-ghost" [disabled]="isSaving()" (click)="cancel()">
+    <i class="pi pi-times" aria-hidden="true"></i>
+    {{ common.cancel }}
+  </button>
+</ng-template>
+
+@if (sheet) {
+  <app-bottom-sheet
+    [open]="visible"
+    [label]="title"
+    [closeLabel]="closeLabel"
+    (closeRequest)="cancel()"
+  >
+    <h2 class="form-sheet-title">{{ title }}</h2>
+    <ng-container [ngTemplateOutlet]="formTpl" />
+    <!-- Full-width actions; the main one last, nearest the thumb (B3 §9). -->
+    <div class="form-sheet-actions">
+      <ng-container [ngTemplateOutlet]="cancelButton" />
+      <ng-container [ngTemplateOutlet]="saveButton" />
+    </div>
+  </app-bottom-sheet>
+} @else {
+  <wf-dialog
+    [open]="visible"
+    [header]="title"
+    width="min(420px, calc(100vw - 32px))"
+    [busy]="isSaving()"
+    [closeLabel]="closeLabel"
+    (closeRequest)="cancel()"
+  >
+    <ng-container [ngTemplateOutlet]="formTpl" />
+    <div wfDialogFooter class="wf-modal-actions">
+      <ng-container [ngTemplateOutlet]="saveButton" />
+      <ng-container [ngTemplateOutlet]="cancelButton" />
+    </div>
+  </wf-dialog>
+}

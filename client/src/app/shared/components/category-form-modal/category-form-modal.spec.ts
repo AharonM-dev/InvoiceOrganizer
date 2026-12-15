@@ -1,5 +1,8 @@
+import { TestBed } from '@angular/core/testing';
+import { SimpleChange } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder } from '@angular/forms';
-import { Subject } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { Category } from '../../data-access/categories/category.model';
 import { CategoryService } from '../../data-access/categories/category.service';
 import { CategoryFormModal } from './category-form-modal';
@@ -12,7 +15,9 @@ describe('CategoryFormModal busy guard', () => {
   beforeEach(() => {
     response = new Subject<Category>();
     create = jasmine.createSpy('create').and.returnValue(response);
-    modal = new CategoryFormModal(new FormBuilder(), { create } as unknown as CategoryService);
+    modal = TestBed.runInInjectionContext(
+      () => new CategoryFormModal(new FormBuilder(), { create } as unknown as CategoryService),
+    );
     modal.form.setValue({ name: 'Travel' });
   });
 
@@ -34,5 +39,56 @@ describe('CategoryFormModal busy guard', () => {
     response.error(new Error('boom'));
     modal.cancel();
     expect(cancelled).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('CategoryFormModal rename', () => {
+  const category: Category = { id: 5, name: 'Travel', isGlobal: false };
+
+  function openRename(update: jasmine.Spy) {
+    const create = jasmine.createSpy('create');
+    const modal = TestBed.runInInjectionContext(
+      () =>
+        new CategoryFormModal(new FormBuilder(), {
+          create,
+          update,
+        } as unknown as CategoryService),
+    );
+    modal.category = category;
+    modal.visible = true;
+    modal.ngOnChanges({ visible: new SimpleChange(false, true, false) });
+    return { modal, create };
+  }
+
+  it('opens with the name and saves the new one with PUT (204: no body)', () => {
+    const update = jasmine.createSpy('update').and.returnValue(of(undefined));
+    const { modal, create } = openRename(update);
+    const saved = jasmine.createSpy('saved');
+    modal.saved.subscribe(saved);
+
+    expect(modal.title).toBe('שינוי שם קטגוריה');
+    expect(modal.form.value.name).toBe('Travel');
+    modal.form.setValue({ name: '  Trips ' });
+    modal.save();
+
+    expect(create).not.toHaveBeenCalled();
+    expect(update).toHaveBeenCalledWith(5, { name: 'Trips' });
+    expect(saved).toHaveBeenCalledWith({ id: 5, name: 'Trips', isGlobal: false });
+  });
+
+  it("shows the server's message when the new name already exists (409)", () => {
+    const update = jasmine
+      .createSpy('update')
+      .and.returnValue(
+        throwError(
+          () => new HttpErrorResponse({ status: 409, error: { message: 'שם תפוס מהשרת' } }),
+        ),
+      );
+    const { modal } = openRename(update);
+    modal.form.setValue({ name: 'Food' });
+    modal.save();
+
+    expect(modal.errorMessage()).toBe('שם תפוס מהשרת');
+    expect(modal.isSaving()).toBeFalse();
   });
 });

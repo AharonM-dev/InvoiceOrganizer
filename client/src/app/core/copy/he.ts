@@ -219,8 +219,6 @@ export const COPY = {
     taxIdPlaceholder: 'לדוגמה: 512345678',
     taxIdRequired: 'מספר ספק הוא שדה חובה',
     taxIdPattern: 'יש להזין עד 9 ספרות בלבד',
-    dealerType: 'סוג עוסק',
-    dealerTypeNone: 'לא צוין',
     defaultCategory: 'קטגוריית ברירת מחדל',
     defaultCategoryNone: 'ללא',
     /** Same thing, worded differently: `auth.errors.emailInvalid`, `auth.register.emailInvalid`. */
@@ -235,12 +233,113 @@ export const COPY = {
 
   categoryForm: {
     title: 'הוספת קטגוריה חדשה',
+    editTitle: 'שינוי שם קטגוריה',
     name: 'שם קטגוריה',
     namePlaceholder: 'לדוגמה: מזון, תחבורה',
     nameRequired: 'שם קטגוריה הוא שדה חובה (לפחות 2 תווים)',
     save: 'שמור קטגוריה',
     duplicate: 'קטגוריה בשם זה כבר קיימת.',
     saveFailed: 'שמירת הקטגוריה נכשלה. נסה שוב.',
+  },
+
+  /** Settings: one screen with five sections (spec §4.5, B3 §7). */
+  settings: {
+    title: 'הגדרות',
+    /** Accessible name of the list of links to the sections. */
+    sectionsNav: 'אזורי ההגדרות',
+    sections: {
+      profile: 'פרופיל',
+      period: 'תקופת דיווח',
+      suppliers: 'ספקים',
+      categories: 'קטגוריות',
+      deleteAccount: 'מחיקת חשבון',
+    },
+    loading: 'טוען…',
+    profile: {
+      username: 'שם משתמש',
+      usernamePlaceholder: 'הכנס שם משתמש',
+      usernameRequired: 'יש למלא שם משתמש',
+      email: 'אימייל',
+      emailHint: 'האימייל משמש לכניסה, ואי אפשר לשנות אותו כאן',
+      save: 'שמור שינויים',
+      saving: 'שומר…',
+      saved: 'הפרופיל נשמר',
+      saveFailed: 'שמירת הפרופיל נכשלה. נסה שוב.',
+      loadFailed: 'טעינת הפרופיל נכשלה',
+    },
+    period: {
+      sub: 'חודש או חודשיים, לפי הדיווח שלך למע״מ',
+      /** Accessible name of the group of options. */
+      legend: 'אורך תקופת הדיווח',
+      month: 'חודש',
+      twoMonths: 'חודשיים',
+      /** D-7: period records are kept per length. */
+      keptNote:
+        'הייצוא וסימון "נשלחה לרו״ח" נשמרים לכל אורך תקופה בנפרד, וחוזרים כשחוזרים לאורך הקודם.',
+      saved: 'תקופת הדיווח עודכנה',
+      saveFailed: 'שמירת תקופת הדיווח נכשלה. נסה שוב.',
+    },
+    suppliers: {
+      sub: 'קטגוריית ברירת המחדל של ספק נבחרת מראש בחשבוניות שלו',
+      add: 'הוסף ספק',
+      name: 'שם',
+      taxId: 'ח.פ.',
+      defaultCategory: 'קטגוריית ברירת מחדל',
+      actions: 'פעולות',
+      actionsFor: (name: string) => `פעולות עבור ${name}`,
+      noCategory: 'ללא קטגוריה',
+      edit: 'ערוך',
+      delete: 'מחק',
+      loadFailed: 'טעינת רשימת הספקים נכשלה',
+      empty: 'לא הוגדרו ספקים עדיין',
+      added: 'הספק נוסף',
+      updated: 'הספק עודכן',
+      deleted: 'הספק נמחק',
+      deleteTitle: 'מחיקת ספק',
+      deleteMessage: (name: string) => `הספק "${name}" יימחק מהרשימה.`,
+      deleteConfirm: 'מחק ספק',
+      /** The server refuses (409) while invoices use the supplier. */
+      inUse: 'אי אפשר למחוק את הספק, כי יש לו חשבוניות.',
+      deleteFailed: 'מחיקת הספק נכשלה. נסה שוב.',
+    },
+    categories: {
+      sub: 'הקטגוריות זמינות לבחירה בכל חשבונית',
+      add: 'הוסף קטגוריה',
+      name: 'שם',
+      actions: 'פעולות',
+      actionsFor: (name: string) => `פעולות עבור ${name}`,
+      /** Tag of a category every user has; it has no actions. */
+      global: 'ברירת מחדל',
+      rename: 'שנה שם',
+      delete: 'מחק',
+      loadFailed: 'טעינת הקטגוריות נכשלה',
+      empty: 'לא הוגדרו קטגוריות עדיין',
+      added: 'הקטגוריה נוספה',
+      renamed: 'שם הקטגוריה שונה',
+      deleted: 'הקטגוריה נמחקה',
+      deleteTitle: 'מחיקת קטגוריה',
+      deleteMessage: (name: string) => `הקטגוריה "${name}" תימחק.`,
+      /** Deleting a category clears it as the default of the suppliers that use it. */
+      suppliersLoseDefault: (count: number) =>
+        count === 1
+          ? 'ספק אחד משתמש בה כקטגוריית ברירת מחדל, והוא יישאר בלי קטגוריה.'
+          : `${count} ספקים משתמשים בה כקטגוריית ברירת מחדל, והם יישארו בלי קטגוריה.`,
+      deleteConfirm: 'מחק קטגוריה',
+      /** The server's own message is shown when it sends one; this is the fallback. */
+      inUse: 'אי אפשר למחוק קטגוריה שכבר משויכת לחשבוניות.',
+      deleteFailed: 'מחיקת הקטגוריה נכשלה. נסה שוב.',
+    },
+    deleteAccount: {
+      sub: 'מחיקת החשבון וכל הנתונים שלו. אי אפשר לבטל אותה.',
+      open: 'מחק חשבון',
+      title: 'מחיקת חשבון',
+      warning:
+        'כל החשבוניות, הספקים, הקטגוריות והקבצים שהעלית יימחקו לצמיתות, ואי אפשר לשחזר אותם.',
+      typeEmail: 'לאישור, הקלד את האימייל שלך:',
+      confirm: 'מחק את החשבון לצמיתות',
+      mismatch: 'האימייל שהוקלד לא תואם לחשבון.',
+      failed: 'מחיקת החשבון נכשלה. נסה שוב.',
+    },
   },
 
   documentViewer: {

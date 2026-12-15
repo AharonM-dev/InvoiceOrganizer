@@ -1,0 +1,31 @@
+/* The dialog's message, as app-confirm-dialog shows it. */
+.confirm-message {
+  margin: 0;
+  font-size: var(--wf-font-size-body);
+  line-height: 1.6;
+}
+
+.confirm-sheet-title {
+  margin: 4px 0 8px;
+  font-size: var(--wf-font-size-xl);
+  font-weight: var(--wf-weight-semibold);
+}
+
+.confirm-sheet-message {
+  margin: 0 0 8px;
+  font-size: var(--wf-font-size-body);
+  line-height: 1.6;
+}
+
+/* Two full-width actions, the dangerous one last (B3 §9). */
+.confirm-sheet-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-block-start: 16px;
+}
+
+.confirm-sheet-actions .wf-btn {
+  justify-content: center;
+  inline-size: 100%;
+}
