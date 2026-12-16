@@ -386,6 +386,26 @@ describe('Invoices (the list)', () => {
       expect(buttonByText('עוד 20')).toBeUndefined();
     });
 
+    it('text typed before the filter lists load is kept and searched', async () => {
+      await harness.navigateByUrl('/invoices');
+      await type('DEMO-7');
+      http.expectOne('/api/periods').flush(PERIODS);
+      http.expectOne('/api/suppliers').flush(SUPPLIERS);
+      http.expectOne('/api/categories').flush(CATEGORIES);
+      await settle();
+      await show(expectSearch(''), result([row()]));
+      expect(el().querySelector<HTMLInputElement>('input[type="search"]')!.value).toBe('DEMO-7');
+      await wait(SEARCH_DEBOUNCE_MS + 50);
+      await settle();
+      await show(expectSearch('q=DEMO-7'), result([row()]));
+      expect(url()).toBe('/invoices?q=DEMO-7');
+    });
+
+    it('opens with the search text of the URL in the field', async () => {
+      await show(await open('/invoices?q=abc', 'q=abc'), result([row()]));
+      expect(el().querySelector<HTMLInputElement>('input[type="search"]')!.value).toBe('abc');
+    });
+
     it('"ניקוי מסננים" right after typing wins over the pending search text', async () => {
       const req = await open('/invoices?period=2026-12-01', 'period=2026-12-01');
       await show(req, result([row()]));

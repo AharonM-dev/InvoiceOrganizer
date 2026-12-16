@@ -158,7 +158,7 @@ export class Invoices {
   /** The filters the list shows, as validated from the URL. */
   protected readonly filters = signal<InvoiceFilters>(NO_FILTERS);
   /** The search field as typed; it reaches the URL after SEARCH_DEBOUNCE_MS. */
-  protected readonly searchText = signal('');
+  protected readonly searchText = signal(filtersFromParams(this.route.snapshot.queryParamMap).q);
 
   protected readonly state = signal<LoadState>('loading');
   protected readonly errorMessage = signal('');
@@ -187,6 +187,10 @@ export class Invoices {
   private readonly typed = new Subject<string>();
   private optionsFailed = false;
   private searched = false;
+  /** The URL's search text when it was last applied: the field follows only a change of it. */
+  private appliedQ = this.searchText();
+  /** The text typing last sent to the URL, so its own echo doesn't overwrite newer typing. */
+  private sentQ: string | null = null;
 
   protected readonly rows = computed(() => this.items().map((item) => this.toRow(item)));
   protected readonly filterCount = computed(() => activeFilterCount(this.filters()));
@@ -256,7 +260,10 @@ export class Invoices {
     this.typed
       .pipe(debounceTime(SEARCH_DEBOUNCE_MS), takeUntilDestroyed())
       // The field's current text, not the debounced value: a clear in the meantime wins.
-      .subscribe(() => this.navigate({ ...this.filters(), q: this.searchText() }, true));
+      .subscribe(() => {
+        this.sentQ = this.searchText().trim();
+        this.navigate({ ...this.filters(), q: this.searchText() }, true);
+      });
   }
 
   // ---- Search and filters --------------------------------------------------------------------
@@ -421,7 +428,15 @@ export class Invoices {
       this.navigate(filters, true);
       return;
     }
-    if (filters.q.trim() !== this.searchText().trim()) this.searchText.set(filters.q);
+    // The field follows the URL only when its search changed from outside (a link, back, a
+    // clear), never on the echo of typing, so text typed meanwhile is kept.
+    if (filters.q !== this.appliedQ) {
+      if (filters.q !== this.sentQ && filters.q.trim() !== this.searchText().trim()) {
+        this.searchText.set(filters.q);
+      }
+      this.appliedQ = filters.q;
+    }
+    if (filters.q === this.sentQ) this.sentQ = null;
     if (this.searched && sameFilters(filters, this.filters())) return;
     this.filters.set(filters);
     this.startSearch();
