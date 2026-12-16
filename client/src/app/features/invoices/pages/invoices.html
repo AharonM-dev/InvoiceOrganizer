@@ -246,7 +246,9 @@
       </section>
     }
     @default {
-      @if (!filterError()) {
+      <!-- A date range the server refused (400) keeps the rows and the summary already shown; the
+           error shows at the dates (T-8 ss). With no rows yet, the error stands alone. -->
+      @if (!filterError() || rowCount() > 0) {
         @if (rowCount() === 0) {
           <section class="wf-surface inv-state">
             @if (narrowed()) {

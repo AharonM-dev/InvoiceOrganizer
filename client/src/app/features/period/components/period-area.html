@@ -52,7 +52,15 @@
                   }
                 </div>
               }
-              <p class="period-line-sentence">{{ l.sentence }}</p>
+              <p class="period-line-sentence">
+                {{ l.sentence }}
+                @if (l.sentenceLink; as link) {
+                  ·
+                  <a class="period-line-link" [routerLink]="['/review', link.documentId]">{{
+                    link.label
+                  }}</a>
+                }
+              </p>
               @for (note of l.notes; track note) {
                 <p class="period-line-note">{{ note }}</p>
               }
@@ -152,13 +160,22 @@
 <app-confirm-dialog
   [open]="dialog() === 'export'"
   [header]="copy.export.title"
-  [message]="exportMessage()"
   [confirmLabel]="copy.export.confirm"
   confirmIcon="pi pi-download"
   [busy]="store.exporting()"
   (confirmed)="confirmExport()"
   (cancelled)="closeDialog()"
-/>
+>
+  <!-- The file name in its own isolate, its last word ("2026.xlsx") left to right inside it, so
+       the year and the extension keep their order in the Hebrew sentence (B5). -->
+  @let m = exportMessage();
+  <p class="period-export-message">
+    {{ m.before
+    }}<bdi
+      >{{ m.name.head }}<bdi dir="ltr">{{ m.name.tail }}</bdi></bdi
+    >{{ m.after }}
+  </p>
+</app-confirm-dialog>
 
 <app-confirm-dialog
   [open]="dialog() === 'mark-sent'"

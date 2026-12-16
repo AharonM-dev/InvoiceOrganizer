@@ -19,7 +19,7 @@
   padding: var(--wf-space-page);
 }
 
-@media (width <= 1024px) {
+@media (width <= 1023.98px) {
   .wf-page {
     padding: var(--wf-space-page-compact);
   }

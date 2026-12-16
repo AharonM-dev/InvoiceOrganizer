@@ -45,8 +45,7 @@ export type WfDialogVariant = 'modal' | 'sheet';
  *   the page's copies.
  */
 @Component({
-  // The plan names this shell `wf-dialog` (FRONTEND_DESIGN_PLAN.md D4c), after the `.wf-*` primitives.
-  // eslint-disable-next-line @angular-eslint/component-selector
+  // eslint-disable-next-line @angular-eslint/component-selector -- the plan names this shell `wf-dialog` (FRONTEND_DESIGN_PLAN.md D4c), after the `.wf-*` primitives
   selector: 'wf-dialog',
   standalone: true,
   imports: [ToastModule],

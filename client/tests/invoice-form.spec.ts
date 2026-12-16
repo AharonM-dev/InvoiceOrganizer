@@ -104,7 +104,8 @@ test('enter an invoice by hand with no lines', async ({ page, seedApi }) => {
   await page.goto('/invoices/new');
   const supplierName = `E2E ספק חדש ${Date.now()}`;
   await page.locator('#inv-supplier-name').fill(supplierName);
-  await expect(page.getByText('ספק חדש · יישמר עם האישור')).toBeVisible();
+  // Manual entry's button is "שמור", and the hint says so (T-8 rr).
+  await expect(page.getByText('ספק חדש · יישמר כשתשמור')).toBeVisible();
   await page.locator('#inv-number').fill(invoiceNumber);
   await page.locator('#inv-total').fill('59');
 
