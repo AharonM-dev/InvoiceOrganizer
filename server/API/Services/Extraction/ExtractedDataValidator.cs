@@ -133,9 +133,17 @@ public static class ExtractedDataValidator
     /// number. A receipt isn't a tax invoice, so it never needs one. A missing document type is checked like an
     /// invoice: most drafts have none yet, and the warning never blocks a save.
     /// </summary>
+    /// <remarks>
+    /// The thresholds are in shekels and only an Israeli invoice in shekels carries an allocation number, so a
+    /// draft in another currency is never checked (there is no exchange rate to convert it). A blank currency is
+    /// read as shekels, as the invoice is saved.
+    /// </remarks>
     private static void CheckAllocationNumber(ExtractedData data, AllocationNumberOptions allocation, List<ExtractionCheck> checks)
     {
         if (data.DocumentType == DocumentType.Receipt || !string.IsNullOrWhiteSpace(data.AllocationNumber))
+            return;
+
+        if (NormalizeCurrency(data.Currency) is { } currency && currency != Shekel)
             return;
 
         if (data.InvoiceDate is not { } date || allocation.ThresholdOn(date) is not { } threshold)
@@ -144,6 +152,28 @@ public static class ExtractedDataValidator
         var preVat = data.Subtotal ?? (data.Total is { } total && data.VatAmount is { } vat ? total - vat : null);
         if (preVat > threshold)
             checks.Add(new ExtractionCheck { Code = CheckCodes.AllocationMissing, Threshold = threshold });
+    }
+
+    private const string Shekel = "ILS";
+
+    /// <summary>
+    /// The currency as an upper-case code, or null when it is blank. The shekel's sign and names ("₪", "NIS", "ש״ח")
+    /// are ILS and "$" and "€" are USD and EUR, in any case; any other value is kept, trimmed and upper-cased.
+    /// Shared by the Gemini parser and the allocation check.
+    /// </summary>
+    public static string? NormalizeCurrency(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return null;
+
+        var code = value.Trim().ToUpperInvariant();
+        return code switch
+        {
+            "₪" or "NIS" or "ש\"ח" or "ש״ח" or "שח" => Shekel,
+            "$" => "USD",
+            "€" => "EUR",
+            _ => code
+        };
     }
 
     /// <summary>

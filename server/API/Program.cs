@@ -95,6 +95,9 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+// Before the seeder or any request writes: readers and a writer stop blocking each other (T-8 ee).
+await SqliteConnectionSetup.UseWriteAheadLogAsync(app.Services);
+
 if (app.Environment.IsDevelopment())
 {
     await DevSeeder.SeedAsync(app.Services);

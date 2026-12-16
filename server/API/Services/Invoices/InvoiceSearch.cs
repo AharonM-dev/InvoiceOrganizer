@@ -44,14 +44,14 @@ public static partial class InvoiceSearch
     /// the invoice's amount (<see cref="InvoiceAmounts.Total"/>) is that number to the agorot.
     /// </summary>
     /// <remarks>
-    /// Both sides are lower-cased, because <c>Contains</c> on SQLite is case-sensitive for Latin letters. SQLite's
-    /// <c>lower()</c> folds A–Z only, so the term is folded the same way (<see cref="LowerAsciiLetters"/>): "CAFÉ"
-    /// finds "CAFÉ Noir" and "café" finds "Café", but an accented capital doesn't match its small letter. That covers
-    /// Latin names and numbers (Hebrew has no case).
+    /// Both sides are lower-cased, because <c>Contains</c> on SQLite is case-sensitive for Latin letters. The
+    /// database's <c>lower()</c> is the Unicode one registered on each connection (<see cref="API.Data.SqliteConnectionSetup"/>),
+    /// so the term is folded the same way in C#: "CAFÉ" and "café" both find "Café" and "CAFÉ Noir" (T-14). Hebrew
+    /// and digits have no case.
     /// </remarks>
     public static Expression<Func<Invoice, bool>> MatchesText(string text)
     {
-        var term = LowerAsciiLetters(text);
+        var term = text.ToLowerInvariant();
         Expression<Func<Invoice, bool>> byText = i =>
             i.Supplier.Name.ToLower().Contains(term) || i.InvoiceNumber.ToLower().Contains(term);
 
@@ -89,14 +89,6 @@ public static partial class InvoiceSearch
     /// </summary>
     [GeneratedRegex(@"^(?=\D*\d)[-+]?(?:\d{1,3}(?:,\d{3})+|\d*)(?:\.\d*)?$")]
     private static partial Regex AmountPattern();
-
-    /// <summary>Lower-cases A–Z only and leaves every other character as it is, as SQLite's <c>lower()</c> does.</summary>
-    public static string LowerAsciiLetters(string text) =>
-        string.Create(text.Length, text, static (chars, source) =>
-        {
-            for (var i = 0; i < source.Length; i++)
-                chars[i] = char.IsAsciiLetterUpper(source[i]) ? (char)(source[i] | 0x20) : source[i];
-        });
 
     private const decimal HalfAgora = 0.005m;
 

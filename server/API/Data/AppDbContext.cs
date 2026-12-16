@@ -14,6 +14,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<ReportingPeriod> ReportingPeriods { set; get; } = null!;
     public DbSet<ReportingPeriodExportedInvoice> ReportingPeriodExportedInvoices { set; get; } = null!;
 
+    // Here rather than in Program.cs: the test factory builds its own options. A connection opened outside EF (as the
+    // migration tests pass in) gets no setup: the interceptor runs only when EF opens the connection.
+    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) =>
+        optionsBuilder.AddInterceptors(SqliteConnectionSetup.Instance);
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);

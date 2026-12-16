@@ -66,23 +66,26 @@ public class InvoiceSearchTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Accented_latin_names_match_when_the_accented_letter_is_typed_as_stored()
+    public async Task Accented_latin_names_match_in_any_case()
     {
-        // SQLite's lower() folds A–Z only, and the term is folded the same way (T-8 a).
+        // The database's lower() is the Unicode one registered on each connection, and the term is folded the same
+        // way in C# (T-14), so an accented capital meets its small letter.
         var (user, noir, categoryId) = await NewUserAsync("CAFÉ Noir");
-        var cafe = await user.CreateSupplierAsync("Café Bleu", taxId: null);
+        var cafe = await user.CreateSupplierAsync("Café", taxId: null);
         var hebrew = await user.CreateSupplierAsync("קפה שחור", taxId: null);
         var a = await AddAsync(user, noir, categoryId, March);
-        var b = await AddAsync(user, cafe, categoryId, March);
-        var c = await AddAsync(user, hebrew, categoryId, March);
+        var b = await AddAsync(user, cafe, categoryId, March, number: "ÉTÉ-2025");
+        var c = await AddAsync(user, hebrew, categoryId, March, number: "קבלה-77");
         var (other, otherSupplier, otherCategory) = await NewUserAsync("CAFÉ Noir");
         await AddAsync(other, otherSupplier, otherCategory, March);
 
-        Assert.Equal(new[] { a }, Ids(await SearchAsync(user, Q("CAFÉ"))));
-        Assert.Equal(new[] { a }, Ids(await SearchAsync(user, Q("cafÉ noir"))));
-        Assert.Equal(new[] { b }, Ids(await SearchAsync(user, Q("café"))));
-        Assert.Equal(new[] { b }, Ids(await SearchAsync(user, Q("CAFé BLEU"))));
+        Assert.Equal(new[] { a, b }, Ids(await SearchAsync(user, Q("CAFÉ"))));
+        Assert.Equal(new[] { a, b }, Ids(await SearchAsync(user, Q("café"))));
+        Assert.Equal(new[] { a }, Ids(await SearchAsync(user, Q("café NOIR"))));
+        Assert.Equal(new[] { b }, Ids(await SearchAsync(user, Q("été-2025"))));
+        Assert.Equal(new[] { b }, Ids(await SearchAsync(user, Q("2025"))));
         Assert.Equal(new[] { c }, Ids(await SearchAsync(user, Q("קפה"))));
+        Assert.Equal(new[] { c }, Ids(await SearchAsync(user, Q("קבלה-77"))));
     }
 
     [Fact]

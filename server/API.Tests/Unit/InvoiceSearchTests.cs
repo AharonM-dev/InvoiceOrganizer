@@ -36,14 +36,4 @@ public class InvoiceSearchTests
     {
         Assert.Null(InvoiceSearch.ParseAmount(text));
     }
-
-    [Theory]
-    [InlineData("ACME Office", "acme office")]
-    [InlineData("CAFÉ Noir", "cafÉ noir")]     // A–Z only, as SQLite's lower() (T-8 a)
-    [InlineData("ספק ירוק", "ספק ירוק")]
-    [InlineData("INV-2025/7", "inv-2025/7")]
-    public void Only_A_to_Z_are_lower_cased(string text, string expected)
-    {
-        Assert.Equal(expected, InvoiceSearch.LowerAsciiLetters(text));
-    }
 }
