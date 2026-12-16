@@ -44,7 +44,7 @@
   justify-content: flex-start;
 }
 
-@media (width <= 1024px) {
+@media (width <= 1023.98px) {
   .wf-topbar {
     padding-block: 12px;
     padding-inline: var(--wf-space-page-compact);

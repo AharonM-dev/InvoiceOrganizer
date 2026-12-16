@@ -28,6 +28,11 @@ export interface StateLine {
   /** "השתנתה מאז הייצוא", the amber flag. */
   changed: boolean;
   sentence: string;
+  /**
+   * After the sentence, as a link: "N לבדיקה לא נכללו", opening the first such invoice, when an
+   * exported period still has some waiting (ff). The period's own action stays as it is.
+   */
+  sentenceLink: { label: string; documentId: number } | null;
   /** A note under the sentence: the sending, or the previous one. */
   notes: string[];
   primary: LineAction | null;
@@ -62,7 +67,7 @@ export function stateLine(
     reviewId === null ? null : { kind: 'review', label, documentId: reviewId };
   const exportAction = (label: string): LineAction => ({ kind: 'export', label, leftOut: pending });
 
-  const base = { tag, changed: false, notes: [] as string[] };
+  const base = { tag, changed: false, notes: [] as string[], sentenceLink: null };
 
   switch (period.state) {
     case 'no-invoices':
@@ -124,10 +129,17 @@ export function stateLine(
         };
       }
       const downloaded = line.downloaded(exportedOn);
+      // The left-out count links to the first of them; as text when none can be opened.
+      const leftOutLink =
+        pending > 0 && reviewId !== null
+          ? { label: line.leftOut(pending), documentId: reviewId }
+          : null;
       return {
         ...base,
         notes,
-        sentence: pending > 0 ? `${downloaded} · ${line.leftOut(pending)}` : downloaded,
+        sentence:
+          pending > 0 && !leftOutLink ? `${downloaded} · ${line.leftOut(pending)}` : downloaded,
+        sentenceLink: leftOutLink,
         primary: { kind: 'mark-sent', label: line.markSent },
         secondary: exportAction(line.exportAgain),
       };

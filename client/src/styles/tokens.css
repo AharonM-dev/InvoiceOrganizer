@@ -79,8 +79,8 @@
   --wf-font-size-brand: 16px; /* the app name beside the logo */
   --wf-font-size-xl: 17px; /* card title, dialog title */
   --wf-font-size-2xl: 24px; /* screen title */
-  --wf-font-size-total: 30px; /* amount in a list (no such figure today); not used yet */
-  --wf-font-size-lead: 44px; /* lead figure (no such figure today); not used yet */
+  --wf-font-size-total: 30px; /* the invoices list's total, 768 and up */
+  --wf-font-size-lead: 44px; /* lead figure: the period's total on home */
 
   /* Font weight */
   --wf-weight-regular: 400;
@@ -95,7 +95,6 @@
   --wf-ease: ease;
   --wf-ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
   --wf-ease-out: ease-out; /* entering content: menus, sheets, toasts */
-  --wf-duration-count: 400ms; /* counting up an amount; not used yet */
   --wf-duration-reduced: 0.01ms; /* every duration under prefers-reduced-motion (base.css) */
 
   /* Elevation. Cards have a shadow and no border. */
@@ -118,14 +117,13 @@
   --wf-space-button: 8px 16px; /* the height comes from --wf-button-h */
 
   /* Layout sizes */
-  --wf-content-max: 1240px; /* content width cap of the new shell; not used yet */
+  --wf-content-max: 1240px; /* content width cap of the pages in the shell */
   --wf-topbar-h: 76px; /* the shell's top bar; 60 on a phone (below) */
   --wf-tabs-h: 48px; /* the phone's row of two tabs under the top bar (B3 §1) */
   --wf-fab-size: 56px; /* the phone's floating capture button (B3 §1) */
   --wf-control-h: 48px; /* field height */
   --wf-control-h-compact: 44px; /* field height on the desktop review screen */
   --wf-button-h: 44px; /* button height */
-  --wf-chip-h: 38px; /* filter chip (40 on a phone; no chips today); not used yet */
 
   /* Stacking of the shell's layers. Native dialogs and sheets are in the top layer, above all. */
   --wf-z-sticky: 10; /* a page's own sticky top bar (layout/top-bar) */

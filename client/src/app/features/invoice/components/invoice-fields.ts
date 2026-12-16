@@ -1,5 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  Directive,
+  ElementRef,
+  computed,
+  forwardRef,
+  inject,
+  input,
+  model,
+} from '@angular/core';
+import { ControlValueAccessor, FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { Select } from 'primeng/select';
 import { COPY } from '../../../core/copy/he';
 import {
@@ -38,6 +48,72 @@ export const FIELD_IDS = {
 export const lineFieldId = (key: number, part: 'name' | 'price' | 'quantity' | 'category') =>
   `inv-line-${key}-${part}`;
 
+/** An amount as the fields show it: two decimals ("999.90"). */
+export function amountText(value: number | null): string {
+  return value == null ? '' : value.toFixed(2);
+}
+
+/** No part smaller than an agora: two decimals show it exactly. */
+function inAgorot(value: number): boolean {
+  return Math.abs(Math.round(value * 100) - value * 100) < 1e-6;
+}
+
+/**
+ * An amount field (`type="number"`) that shows two decimals, "999.90", when the amount loads and
+ * when the field loses focus (B6). Typing stays free: nothing is reformatted while the field has
+ * focus, and an amount with more than two decimals is left as typed, so what is checked is what
+ * shows. It replaces Angular's number accessor on the inputs that carry it (a custom accessor
+ * wins), with the same parsing.
+ */
+@Directive({
+  selector: 'input[type=number][appAmountInput]',
+  providers: [
+    { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => AmountInput), multi: true },
+  ],
+  host: {
+    '(input)': 'onInput()',
+    '(blur)': 'onBlur()',
+  },
+})
+export class AmountInput implements ControlValueAccessor {
+  private readonly el = inject<ElementRef<HTMLInputElement>>(ElementRef).nativeElement;
+  private onChange: (value: number | null) => void = () => undefined;
+  private onTouched: () => void = () => undefined;
+
+  writeValue(value: number | null): void {
+    // The model echoing what is being typed: rewriting it would turn "999.9" into "999.90" mid-word.
+    if (this.el === this.el.ownerDocument.activeElement && this.parsed() === (value ?? null))
+      return;
+    this.el.value = value == null ? '' : inAgorot(value) ? amountText(value) : String(value);
+  }
+
+  registerOnChange(fn: (value: number | null) => void): void {
+    this.onChange = fn;
+  }
+
+  registerOnTouched(fn: () => void): void {
+    this.onTouched = fn;
+  }
+
+  setDisabledState(disabled: boolean): void {
+    this.el.disabled = disabled;
+  }
+
+  protected onInput(): void {
+    this.onChange(this.parsed());
+  }
+
+  protected onBlur(): void {
+    this.onTouched();
+    const value = this.parsed();
+    if (value != null && inAgorot(value)) this.el.value = amountText(value);
+  }
+
+  private parsed(): number | null {
+    return this.el.value === '' ? null : parseFloat(this.el.value);
+  }
+}
+
 /**
  * The fields of an invoice, in the order of spec §4.3: supplier, number, date, document type,
  * category, the three amounts, the allocation number, the lines ("לא חובה") with "סכום הפריטים"
@@ -46,7 +122,7 @@ export const lineFieldId = (key: number, part: 'name' | 'price' | 'quantity' | '
  */
 @Component({
   selector: 'app-invoice-fields',
-  imports: [FormsModule, Select, Field, FieldControl, Chip],
+  imports: [FormsModule, Select, Field, FieldControl, Chip, AmountInput],
   templateUrl: './invoice-fields.html',
   styleUrl: './invoice-fields.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -91,6 +167,10 @@ export class InvoiceFields {
   /** "ספק חדש · יישמר עם האישור", while approving (a saved invoice saves with "שמור"). */
   protected readonly showNewSupplier = computed(
     () => this.editor().kind !== 'saved' && this.editor().newSupplier(),
+  );
+  /** Manual entry's button is "שמור", so its hint says "יישמר כשתשמור" (T-8 rr). */
+  protected readonly newSupplierText = computed(() =>
+    this.editor().kind === 'new' ? this.copy.newSupplierOnSave : this.copy.newSupplier,
   );
 
   /** The printed pre-VAT amount, and whether "סכום הפריטים" matches it. */

@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
 import { guestGuard } from './core/auth/guest.guard';
+import { unsavedChangesGuard } from './features/invoice/pages/unsaved-changes.guard';
 import { DEV_ROUTES } from './dev/ui-gallery/dev.routes';
 
 export const routes: Routes = [
@@ -43,6 +44,7 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/invoice/pages/invoice-page').then((m) => m.InvoicePage),
         data: { entry: 'review' },
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         path: 'invoices',
@@ -54,6 +56,7 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/invoice/pages/invoice-page').then((m) => m.InvoicePage),
         data: { entry: 'new' },
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         // "שמורה": an approved invoice.
@@ -61,6 +64,7 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/invoice/pages/invoice-page').then((m) => m.InvoicePage),
         data: { entry: 'saved' },
+        canDeactivate: [unsavedChangesGuard],
       },
       {
         path: 'settings',

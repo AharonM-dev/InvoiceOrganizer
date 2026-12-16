@@ -58,11 +58,15 @@ export const COPY = {
     /** Toast after each upload; its action opens the invoice for review. */
     uploaded: 'הועלתה',
     open: 'פתח',
-    /** A file the client rejects before uploading (CAPTURE_EXTENSIONS, CAPTURE_MAX_MB). */
+    /**
+     * A file the client rejects before uploading (CAPTURE_EXTENSIONS, CAPTURE_MAX_MB). The toast is
+     * plain text, so the name sits between LRI and PDI (a left-to-right isolate, as <bdi dir="ltr">):
+     * ".txt" and "scan-1.pdf" keep their order in the Hebrew sentence (B5).
+     */
     typeNotAllowed: (ext: string) =>
-      `סוג הקובץ "${ext}" אינו נתמך. נא להעלות PDF, JPG, PNG או TIFF.`,
+      `סוג הקובץ "\u2066${ext}\u2069" אינו נתמך. נא להעלות PDF, JPG, PNG או TIFF.`,
     tooLarge: (name: string, maxMb: number) =>
-      `הקובץ "${name}" גדול מדי. גודל מקסימלי: ${maxMb}MB.`,
+      `הקובץ "\u2066${name}\u2069" גדול מדי. גודל מקסימלי: ${maxMb}MB.`,
     /** Upload errors from the server, ending "נסה שוב" (D-25). */
     errors: {
       sessionExpired: 'פג תוקף ההתחברות. התחבר מחדש ונסה שוב.',
@@ -495,6 +499,8 @@ export const COPY = {
       supplierTaxId: 'ח.פ.',
       /** A supplier the user doesn't have yet (spec §4.3). */
       newSupplier: 'ספק חדש · יישמר עם האישור',
+      /** The same in manual entry, whose button is "שמור". */
+      newSupplierOnSave: 'ספק חדש · יישמר כשתשמור',
       /** What the document says, under a supplier picked from the list. */
       inDocument: (details: string) => `במסמך: ${details}`,
       taxIdShort: (taxId: string) => `ח.פ. ${taxId}`,
@@ -564,6 +570,15 @@ export const COPY = {
     },
     /** Toasts. */
     lastApproved: 'אושרה. זו הייתה האחרונה',
+    /** After "אשר והמשך": how many still wait for review, the one that opens included. */
+    approvedMore: (count: number) => `אושרה · עוד ${count}`,
+    /** Leaving with changes not saved: the route guard's question. */
+    leave: {
+      title: 'לצאת בלי לשמור?',
+      message: 'השינויים שעשית כאן לא יישמרו.',
+      confirm: 'צא',
+      stay: 'הישאר',
+    },
     changesSaved: 'השינויים נשמרו',
     deleted: 'המסמך נמחק',
     /** In an exported or sent period (G4-05 a). */
