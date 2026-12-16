@@ -912,8 +912,12 @@ export const SCENARIOS: Scenario[] = [
   },
   {
     // The same supplier and number as a saved invoice (D-30 A1): a warning that links to it.
+    // Not on a desktop: the card arrives after the form is laid out, and there the form below it
+    // settles at one of two subpixel offsets (7 pixels apart, CI and local alike). The desktop
+    // warnings card is covered by invoice-review-warnings.
     name: 'invoice-review-duplicate',
     path: `/review/${meta.reviewDocuments.clean}`,
+    only: (combo) => combo.viewport !== 'desktop',
     overrides: {
       'GET /api/invoices/duplicate?supplierId=1&invoiceNumber=DEMO-1001': {
         body: { invoiceId: 13 },
