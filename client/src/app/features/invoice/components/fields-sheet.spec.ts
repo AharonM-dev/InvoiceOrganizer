@@ -175,6 +175,19 @@ describe('FieldsSheet', () => {
       expect(handle().getAttribute('aria-expanded')).toBe('true');
     });
 
+    it('opens full when startFull turns true later (a phone turned on its side)', async () => {
+      await render();
+      expect(handle().getAttribute('aria-expanded')).toBe('false');
+      fixture.componentInstance.startFull.set(true);
+      await fixture.whenStable();
+      expect(handle().getAttribute('aria-expanded')).toBe('true');
+      expect(sheet().classList).toContain('is-full');
+      // Turned back upright: half open again.
+      fixture.componentInstance.startFull.set(false);
+      await fixture.whenStable();
+      expect(handle().getAttribute('aria-expanded')).toBe('false');
+    });
+
     it('snaps a drag to the nearer state, and the click after it is not a toggle', async () => {
       await render();
       const pointer = (type: string, y: number) =>

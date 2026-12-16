@@ -4,13 +4,12 @@ import {
   DestroyRef,
   ElementRef,
   Injector,
-  OnInit,
   afterNextRender,
   afterRenderEffect,
   effect,
   inject,
   input,
-  signal,
+  linkedSignal,
   viewChild,
 } from '@angular/core';
 import { COPY } from '../../../core/copy/he';
@@ -98,16 +97,19 @@ export function dragTop(startTop: number, dy: number, half: number): number {
   styleUrl: './fields-sheet.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class FieldsSheet implements OnInit {
+export class FieldsSheet {
   /** The element the half-open sheet starts below (the original). */
   readonly anchor = input<HTMLElement | null | undefined>(null);
   /** Accessible name of the sheet. */
   readonly label = input('');
-  /** Opens full: a short screen, where half open would leave little room (R5.3). */
+  /**
+   * Opens full: a short screen, where half open would leave little room (R5.3). Also when it turns
+   * true later (a phone turned on its side keeps the same sheet).
+   */
   readonly startFull = input(false);
 
-  /** Full (true) or half open (false). */
-  readonly expanded = signal(false);
+  /** Full (true) or half open (false): `startFull`'s state, until the user moves the sheet. */
+  readonly expanded = linkedSignal(() => this.startFull());
 
   protected readonly copy = COPY.invoice.sheet;
   protected readonly bodyId = `fields-sheet-${++nextId}`;
@@ -160,10 +162,6 @@ export class FieldsSheet implements OnInit {
       anchor.inert = this.expanded();
       onCleanup(() => (anchor.inert = false));
     });
-  }
-
-  ngOnInit(): void {
-    this.expanded.set(this.startFull());
   }
 
   toggle(): void {
