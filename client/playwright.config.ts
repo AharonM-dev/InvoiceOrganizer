@@ -84,6 +84,9 @@ export default defineConfig({
       // All the shots are in one file; without this they would all run on a single worker.
       // Each test has its own page and mocks, so the order does not matter.
       fullyParallel: true,
+      // Docker's Chromium has no GPU and paints in software, so each worker keeps a core busy. The
+      // default (half the logical cores) took a whole 4-core laptop; 2 leaves room for other work.
+      workers: 2,
       // Parallel workers on a Docker shared with other runs can take longer than the default 5s
       // for a page to render. Only the waits get longer; the comparison stays exact. (A project's
       // `expect` replaces the top-level one, so toHaveScreenshot is repeated here.)
