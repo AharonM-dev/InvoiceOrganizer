@@ -374,6 +374,21 @@ const rowAction = (page: Page, name: string) =>
     .locator('.wf-menu-panel:not([hidden]) .wf-menu-item, dialog[open] .wf-sheet-action')
     .filter({ hasText: name });
 
+/**
+ * Clicks an action of a row's "⋯" once its menu (or sheet) has finished opening. The menu slides
+ * in (`wf-menu-in`); even at the reduced-motion duration it can still be on its first frame when
+ * Playwright checks the item. Playwright then finds it "not stable", and its retry scrolls the item
+ * to the bottom edge ({ block: 'end' }), which moves the page behind the next dialog (T-16).
+ */
+async function clickRowAction(page: Page, name: string): Promise<void> {
+  const item = rowAction(page, name);
+  await item.evaluate(async (el) => {
+    const opening = (el.closest('.wf-menu-panel, dialog') ?? el).getAnimations({ subtree: true });
+    await Promise.all(opening.map((animation) => animation.finished.catch(() => undefined)));
+  });
+  await item.click();
+}
+
 export const SCENARIOS: Scenario[] = [
   // ---- Public pages ----
   {
@@ -831,7 +846,7 @@ export const SCENARIOS: Scenario[] = [
         .getByRole('button', { name: /^פעולות עבור / })
         .first()
         .click();
-      await rowAction(page, 'ערוך').click();
+      await clickRowAction(page, 'ערוך');
       await expect(page.getByRole('dialog', { name: 'עריכת ספק' })).toBeVisible();
       await page.mouse.move(0, 0); // no hover look on the control under the pointer
     },
@@ -844,7 +859,7 @@ export const SCENARIOS: Scenario[] = [
     ready: settingsReady,
     open: async (page) => {
       await page.getByRole('button', { name: 'פעולות עבור דלק ותחבורה' }).click();
-      await rowAction(page, 'מחק').click();
+      await clickRowAction(page, 'מחק');
       await expect(page.getByRole('dialog', { name: 'מחיקת קטגוריה' })).toBeVisible();
       await page.mouse.move(0, 0); // the sheet's "מחק" row was under the pointer, now its button is
     },
