@@ -1,0 +1,303 @@
+/* The invoice screen (spec §4.3). Desktop: the fields and the original side by side, the original
+   sticky. Tablet and phone: the original on top (40dvh, can be hidden), the fields below and the
+   actions in a bar fixed to the bottom, above the safe area. */
+
+:host {
+  display: block;
+}
+
+.ip {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: var(--wf-content-max);
+  width: 100%;
+  margin-inline: auto;
+}
+
+/* ---- Head ---------------------------------------------------------------------------------- */
+
+.ip-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.ip-title {
+  margin: 0;
+  min-width: 0;
+  font-size: var(--wf-font-size-xl);
+  font-weight: var(--wf-weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.ip-nofile {
+  color: var(--wf-text-secondary);
+  font-size: var(--wf-font-size-sm);
+}
+
+.ip-more {
+  position: relative;
+}
+
+.ip-more-trigger,
+.ip-icon-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  justify-content: center;
+}
+
+.ip-danger {
+  color: var(--wf-danger);
+}
+
+.ip-note,
+.ip-allmatch {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  color: var(--wf-text-secondary);
+}
+
+.ip-note i,
+.ip-allmatch i {
+  margin-block-start: 3px;
+}
+
+.ip-allmatch i {
+  color: var(--wf-success);
+}
+
+/* ---- Body ---------------------------------------------------------------------------------- */
+
+.ip-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.ip-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.ip-state {
+  padding: var(--wf-space-card);
+}
+
+.ip-state p {
+  margin: 0 0 8px;
+}
+
+.ip-state-reason {
+  font-weight: var(--wf-weight-semibold);
+}
+
+.ip-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 16px;
+}
+
+/* The next document slides in after "אשר והמשך לבאה" (R5.2); off under reduced motion. */
+.ip-slide {
+  animation: ip-slide-in var(--wf-duration-medium) var(--wf-ease-out);
+}
+
+@keyframes ip-slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ip-slide {
+    animation: none;
+  }
+}
+
+/* ---- Warnings ------------------------------------------------------------------------------ */
+
+.ip-warnings {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid var(--wf-warn-ring);
+  border-radius: var(--wf-radius-lg);
+  background: var(--wf-warn-dim);
+}
+
+.ip-warnings-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+}
+
+.ip-warnings-head i {
+  color: var(--wf-warn);
+}
+
+.ip-warnings-count {
+  font-weight: var(--wf-weight-semibold);
+}
+
+.ip-warnings-ok {
+  color: var(--wf-text-secondary);
+  font-size: var(--wf-font-size-sm);
+}
+
+.ip-warnings-text {
+  margin: 0;
+}
+
+.ip-warnings-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.ip-warnings-pos {
+  min-width: 56px;
+  text-align: center;
+  font-size: var(--wf-font-size-sm);
+  color: var(--wf-text-secondary);
+}
+
+.ip-goto {
+  margin-inline-start: auto;
+}
+
+/* ---- Actions ------------------------------------------------------------------------------- */
+
+.ip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ip-actions:empty {
+  display: none;
+}
+
+.ip-actions-top {
+  margin-inline-start: auto;
+}
+
+/* ---- Original ------------------------------------------------------------------------------ */
+
+.ip-original {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.ip-original-toggle {
+  align-self: flex-end;
+  min-height: 44px;
+}
+
+.ip-original-body {
+  display: flex;
+  min-height: 0;
+
+  /* At most 400px: 40% of any phone; on a tall tablet more would push the fields away. It also
+     keeps the visual tests' grown viewport (stable.ts) from stretching the original. */
+  height: min(40dvh, 400px);
+}
+
+.ip-original-body > app-document-viewer {
+  flex: 1;
+  min-width: 0;
+}
+
+.ip-original.is-hidden .ip-original-body {
+  display: none;
+}
+
+/* ---- Tablet and phone ---------------------------------------------------------------------- */
+
+@media (max-width: 1023.98px) {
+  .ip-actions-top {
+    display: none;
+  }
+
+  /* The bar stays at the bottom of the screen while the fields scroll under it. */
+  .ip-actions-bottom {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: var(--wf-z-bar);
+    margin-inline: calc(-1 * var(--wf-space-page-compact));
+    margin-block-end: calc(-1 * var(--wf-space-page-compact));
+    padding: 12px var(--wf-space-page-compact) calc(12px + env(safe-area-inset-bottom));
+    background: var(--wf-surface);
+    box-shadow: var(--wf-shadow-sheet);
+  }
+
+  .ip-actions-bottom .ip-primary {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .ip-body-single {
+    max-width: 720px;
+    width: 100%;
+  }
+}
+
+/* ---- Desktop ------------------------------------------------------------------------------- */
+
+@media (min-width: 1024px) {
+  .ip-body {
+    grid-template-columns: minmax(0, 55fr) minmax(0, 45fr);
+    gap: 24px;
+  }
+
+  /* The fields first, at the start (the right in RTL); the original beside them. */
+  .ip-original {
+    order: 2;
+    position: sticky;
+    inset-block-start: 16px;
+  }
+
+  .ip-original-toggle {
+    display: none;
+  }
+
+  .ip-original.is-hidden .ip-original-body,
+  .ip-original-body {
+    display: flex;
+    height: calc(100dvh - var(--wf-topbar-h) - 120px);
+  }
+
+  .ip-body-single {
+    grid-template-columns: minmax(0, 720px);
+  }
+}
+
+@media (min-width: 1440px) {
+  .ip-body {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .ip-body-single {
+    grid-template-columns: minmax(0, 720px);
+  }
+}

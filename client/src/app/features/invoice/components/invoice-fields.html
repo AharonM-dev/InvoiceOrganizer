@@ -1,0 +1,445 @@
+@let d = draft();
+@let ed = editor();
+<fieldset class="if" [disabled]="disabled()">
+  <!-- Supplier: one from the list, or a new one named below (created with the approval, Q-09). -->
+  <!-- A group: the select and, for a new supplier, its name and ח.פ. The group carries the mark
+       and the warnings (PrimeNG's select takes no aria-describedby). -->
+  <app-field
+    #supplierField
+    class="if-wide"
+    group
+    [label]="copy.supplier"
+    [id]="ids.supplier"
+    [mark]="markText('supplier')"
+    [markIcon]="markIcon('supplier')"
+    [error]="error('supplier')"
+    [warnings]="warningsAt('supplier')"
+  >
+    <!-- A p-select for its filter (many suppliers). Empty: a new one, named below. -->
+    <p-select
+      class="if-supplier-select"
+      [inputId]="ids.supplier"
+      [ariaLabelledBy]="supplierField.labelId"
+      [class.is-warned]="warningsAt('supplier').length > 0"
+      [options]="supplierOptions()"
+      optionLabel="name"
+      optionValue="id"
+      [ngModel]="d.supplierId"
+      (ngModelChange)="ed.selectSupplier($event ?? null)"
+      [placeholder]="copy.supplierNew"
+      [filter]="true"
+      filterBy="name"
+      [filterPlaceholder]="copy.supplierSearch"
+      [emptyMessage]="copy.noSuppliers"
+      [emptyFilterMessage]="copy.noSupplierFound"
+      [showClear]="d.supplierId !== null"
+      appendTo="body"
+      [disabled]="disabled()"
+      name="supplierId"
+    />
+    @if (d.supplierId === null) {
+      <div class="if-new-supplier">
+        @if (showNewSupplier()) {
+          <app-chip class="if-new-chip" icon="pi-plus">{{ copy.newSupplier }}</app-chip>
+        }
+        <div class="if-pair">
+          <div class="if-sub">
+            <label class="if-sub-label" [for]="ids.supplierName">{{ copy.supplierName }}</label>
+            <input
+              class="wf-input"
+              type="text"
+              maxlength="200"
+              autocomplete="off"
+              [id]="ids.supplierName"
+              [ngModel]="d.supplierName"
+              (ngModelChange)="ed.patch({ supplierName: $event })"
+              name="supplierName"
+            />
+          </div>
+          <div class="if-sub">
+            <label class="if-sub-label" [for]="ids.supplierTaxId">{{ copy.supplierTaxId }}</label>
+            <input
+              class="wf-input wf-num if-ltr"
+              type="text"
+              inputmode="numeric"
+              maxlength="11"
+              autocomplete="off"
+              dir="ltr"
+              [id]="ids.supplierTaxId"
+              [class.is-warned]="warningsAt('supplier').length > 0"
+              [attr.aria-invalid]="error('supplierTaxId') ? 'true' : null"
+              [ngModel]="d.supplierTaxId"
+              (ngModelChange)="ed.patch({ supplierTaxId: $event })"
+              name="supplierTaxId"
+            />
+            @if (error('supplierTaxId'); as message) {
+              <p class="if-sub-error">{{ message }}</p>
+            }
+          </div>
+        </div>
+      </div>
+    } @else if (inDocument()) {
+      <p class="if-in-doc">{{ inDocument() }}</p>
+    }
+  </app-field>
+
+  <div class="if-row">
+    <app-field
+      [label]="copy.number"
+      [id]="ids.invoiceNumber"
+      [mark]="markText('invoiceNumber')"
+      [markIcon]="markIcon('invoiceNumber')"
+      [error]="error('invoiceNumber')"
+    >
+      <input
+        appFieldControl
+        class="wf-input wf-num"
+        type="text"
+        maxlength="50"
+        autocomplete="off"
+        [ngModel]="d.invoiceNumber"
+        (ngModelChange)="ed.patch({ invoiceNumber: $event })"
+        name="invoiceNumber"
+      />
+    </app-field>
+    <app-field
+      [label]="copy.date"
+      [id]="ids.invoiceDate"
+      [mark]="markText('invoiceDate')"
+      [markIcon]="markIcon('invoiceDate')"
+      [error]="error('invoiceDate')"
+      [warnings]="warningsAt('invoiceDate')"
+    >
+      <input
+        appFieldControl
+        class="wf-input wf-num"
+        type="date"
+        [ngModel]="d.invoiceDate ?? ''"
+        (ngModelChange)="setDate('invoiceDate', $event)"
+        name="invoiceDate"
+      />
+    </app-field>
+  </div>
+
+  <div class="if-row">
+    <app-field
+      [label]="copy.documentType"
+      [id]="ids.documentType"
+      [mark]="markText('documentType')"
+      [markIcon]="markIcon('documentType')"
+      [error]="error('documentType')"
+    >
+      <select
+        appFieldControl
+        class="wf-input if-select"
+        [ngModel]="d.documentType"
+        (ngModelChange)="ed.patch({ documentType: $event })"
+        name="documentType"
+      >
+        <option [ngValue]="null">{{ copy.documentTypeNone }}</option>
+        @for (type of documentTypes; track type[0]) {
+          <option [ngValue]="type[0]">{{ type[1] }}</option>
+        }
+      </select>
+    </app-field>
+    <app-field [label]="copy.category" [id]="ids.categoryId" [error]="error('categoryId')">
+      <select
+        appFieldControl
+        class="wf-input if-select"
+        [ngModel]="d.categoryId"
+        (ngModelChange)="ed.patch({ categoryId: $event })"
+        name="categoryId"
+      >
+        <option [ngValue]="null">{{ copy.categoryNone }}</option>
+        @for (category of ed.categories(); track category.id) {
+          <option [ngValue]="category.id">{{ category.name }}</option>
+        }
+      </select>
+    </app-field>
+  </div>
+
+  <div class="if-row if-amounts">
+    <app-field
+      [label]="copy.preVat"
+      [id]="ids.subtotal"
+      [mark]="markText('subtotal')"
+      [markIcon]="markIcon('subtotal')"
+      [error]="error('subtotal')"
+    >
+      <input
+        appFieldControl
+        class="wf-input wf-num if-ltr"
+        type="number"
+        step="0.01"
+        inputmode="decimal"
+        dir="ltr"
+        [ngModel]="d.subtotal"
+        (ngModelChange)="setAmount('subtotal', $event)"
+        name="subtotal"
+      />
+    </app-field>
+    <app-field
+      [label]="copy.vat"
+      [id]="ids.vatAmount"
+      [mark]="markText('vatAmount')"
+      [markIcon]="markIcon('vatAmount')"
+      [error]="error('vatAmount')"
+    >
+      <input
+        appFieldControl
+        class="wf-input wf-num if-ltr"
+        type="number"
+        step="0.01"
+        inputmode="decimal"
+        dir="ltr"
+        [ngModel]="d.vatAmount"
+        (ngModelChange)="setAmount('vatAmount', $event)"
+        name="vatAmount"
+      />
+    </app-field>
+    <app-field
+      class="if-total"
+      [label]="copy.total"
+      [id]="ids.total"
+      [mark]="markText('total')"
+      [markIcon]="markIcon('total')"
+      [error]="error('total')"
+      [warnings]="warningsAt('total')"
+    >
+      <input
+        appFieldControl
+        class="wf-input wf-num if-ltr"
+        type="number"
+        step="0.01"
+        inputmode="decimal"
+        dir="ltr"
+        [ngModel]="d.total"
+        (ngModelChange)="setAmount('total', $event)"
+        name="total"
+      />
+    </app-field>
+  </div>
+
+  <app-field
+    class="if-allocation"
+    [label]="copy.allocationNumber"
+    [id]="ids.allocationNumber"
+    [mark]="markText('allocationNumber')"
+    [markIcon]="markIcon('allocationNumber')"
+    [help]="copy.allocationHint"
+    [error]="error('allocationNumber')"
+    [warnings]="warningsAt('allocationNumber')"
+  >
+    <input
+      appFieldControl
+      class="wf-input wf-num if-ltr"
+      type="text"
+      inputmode="numeric"
+      maxlength="20"
+      autocomplete="off"
+      dir="ltr"
+      [ngModel]="d.allocationNumber"
+      (ngModelChange)="ed.patch({ allocationNumber: $event })"
+      name="allocationNumber"
+    />
+  </app-field>
+
+  <!-- Lines: optional (D-29). Unit price × quantity = the line's amount. -->
+  <app-field
+    class="if-lines"
+    group
+    [label]="copy.lines"
+    [hint]="copy.optional"
+    [mark]="markText('items')"
+    [markIcon]="markIcon('items')"
+    [error]="error('items')"
+    [warnings]="warningsAt('items')"
+  >
+    @for (line of d.lines; track line.key; let i = $index) {
+      @let lineWarnings = warningsAt('line', i + 1);
+      <div
+        class="if-line"
+        role="group"
+        [attr.aria-label]="copy.line(i + 1)"
+        [class.is-warned]="lineWarnings.length > 0"
+      >
+        <div class="if-line-top">
+          <span class="if-line-index wf-num" aria-hidden="true">{{ i + 1 }}</span>
+          <label class="if-line-field if-line-name">
+            <span class="if-sub-label">{{ copy.lineName }}</span>
+            <input
+              class="wf-input"
+              type="text"
+              maxlength="200"
+              autocomplete="off"
+              [id]="lineId(line.key, 'name')"
+              [ngModel]="line.name"
+              (ngModelChange)="ed.updateLine(line.key, { name: $event })"
+              [name]="'line-name-' + line.key"
+            />
+          </label>
+          <button
+            type="button"
+            class="if-icon-btn"
+            [attr.aria-label]="copy.removeLine(i + 1)"
+            (click)="removeLine(line.key, i)"
+          >
+            <i class="pi pi-trash" aria-hidden="true"></i>
+          </button>
+        </div>
+        <div class="if-line-amounts">
+          <label class="if-line-field">
+            <span class="if-sub-label">{{ copy.unitPrice }}</span>
+            <input
+              class="wf-input wf-num if-ltr"
+              type="number"
+              step="0.01"
+              inputmode="decimal"
+              dir="ltr"
+              [id]="lineId(line.key, 'price')"
+              [ngModel]="line.unitPrice"
+              (ngModelChange)="ed.updateLine(line.key, { unitPrice: $event })"
+              [name]="'line-price-' + line.key"
+            />
+          </label>
+          <span class="if-op" aria-hidden="true">×</span>
+          <label class="if-line-field if-line-qty">
+            <span class="if-sub-label">{{ copy.quantity }}</span>
+            <input
+              class="wf-input wf-num if-ltr"
+              type="number"
+              step="any"
+              min="0"
+              inputmode="decimal"
+              dir="ltr"
+              [id]="lineId(line.key, 'quantity')"
+              [class.is-warned]="lineWarnings.length > 0"
+              [ngModel]="line.quantity"
+              (ngModelChange)="ed.updateLine(line.key, { quantity: $event })"
+              [name]="'line-quantity-' + line.key"
+            />
+          </label>
+          <span class="if-op" aria-hidden="true">=</span>
+          <div class="if-line-field if-line-amount">
+            <span class="if-sub-label">{{ copy.lineAmount }}</span>
+            <output class="if-line-total wf-num">{{ lineAmountText(line) }}</output>
+          </div>
+          <label class="if-line-field if-line-category">
+            <span class="if-sub-label">{{ copy.lineCategory }}</span>
+            <select
+              class="wf-input if-select"
+              [id]="lineId(line.key, 'category')"
+              [ngModel]="line.categoryId"
+              (ngModelChange)="ed.updateLine(line.key, { categoryId: $event })"
+              [name]="'line-category-' + line.key"
+            >
+              <option [ngValue]="null">{{ copy.lineCategoryDefault }}</option>
+              @for (category of ed.categories(); track category.id) {
+                <option [ngValue]="category.id">{{ category.name }}</option>
+              }
+            </select>
+          </label>
+        </div>
+        @for (warning of lineWarnings; track $index) {
+          <p class="if-line-warning">
+            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i><span>{{ warning }}</span>
+          </p>
+        }
+      </div>
+    } @empty {
+      <p class="if-no-lines">{{ copy.noLines }}</p>
+    }
+    <button
+      type="button"
+      class="wf-btn wf-btn-ghost if-add-line"
+      [id]="ids.addLine"
+      (click)="addLine()"
+    >
+      <i class="pi pi-plus" aria-hidden="true"></i>
+      <span>{{ copy.addLine }}</span>
+    </button>
+  </app-field>
+
+  <!-- "סכום הפריטים" against the printed pre-VAT amount: the printed totals are what's summed. -->
+  @let against = itemsAgainst();
+  @let sumWarnings = warningsAt('itemsSum');
+  <div class="if-sum" [class.is-warned]="sumWarnings.length > 0">
+    <div class="if-sum-row">
+      <span class="if-sum-label">{{ copy.itemsSum }}</span>
+      <strong class="if-sum-value wf-num">{{ money(ed.itemsTotal()) }}</strong>
+    </div>
+    @if (against) {
+      <p class="if-sum-against">
+        <span>{{ against.text }}</span>
+        @if (against.matches && d.lines.length > 0) {
+          <span class="if-sum-ok"
+            ><i class="pi pi-check" aria-hidden="true"></i>{{ copy.itemsSumMatches }}</span
+          >
+        }
+      </p>
+    }
+    @for (warning of sumWarnings; track $index) {
+      <p class="if-line-warning">
+        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i><span>{{ warning }}</span>
+      </p>
+    }
+  </div>
+
+  <!-- "פרטים נוספים", folded (spec §4.3). Native, so the page can open it to show an error. -->
+  <details class="if-more" [open]="moreOpen()" (toggle)="onMoreToggle($event)">
+    <summary class="if-more-summary">
+      <span class="if-more-title">{{ copy.more }}</span>
+      <span class="if-more-sub">{{ copy.moreSummary }}</span>
+      <i class="pi pi-chevron-down if-more-chevron" aria-hidden="true"></i>
+    </summary>
+    <div class="if-more-body">
+      <div class="if-row">
+        <app-field
+          [label]="copy.currency"
+          [id]="ids.currency"
+          [mark]="markText('currency')"
+          [markIcon]="markIcon('currency')"
+          [error]="error('currency')"
+        >
+          <select
+            appFieldControl
+            class="wf-input if-select"
+            [ngModel]="d.currency"
+            (ngModelChange)="ed.patch({ currency: $event })"
+            name="currency"
+          >
+            @for (code of currencies(); track code) {
+              <option [ngValue]="code">{{ code }}</option>
+            }
+          </select>
+        </app-field>
+        <app-field
+          [label]="copy.dueDate"
+          [id]="ids.dueDate"
+          [mark]="markText('dueDate')"
+          [markIcon]="markIcon('dueDate')"
+          [error]="error('dueDate')"
+        >
+          <input
+            appFieldControl
+            class="wf-input wf-num"
+            type="date"
+            [ngModel]="d.dueDate ?? ''"
+            (ngModelChange)="setDate('dueDate', $event)"
+            name="dueDate"
+          />
+        </app-field>
+      </div>
+      <label class="if-check" [for]="ids.isPaid">
+        <input
+          type="checkbox"
+          [id]="ids.isPaid"
+          [ngModel]="d.isPaid"
+          (ngModelChange)="ed.patch({ isPaid: $event })"
+          name="isPaid"
+        />
+        <span>{{ copy.paid }}</span>
+      </label>
+    </div>
+  </details>
+</fieldset>

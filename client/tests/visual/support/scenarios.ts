@@ -294,6 +294,14 @@ const waitingSix = [
   },
 ];
 
+/** A 409 on a draft: the document is being read, its read failed, or it was saved or deleted. */
+const draftConflict = (extra: Record<string, unknown>): MockResponse => ({
+  status: 409,
+  body: { title: 'Conflict', status: 409, ...extra },
+});
+const notFound: MockResponse = { status: 404, body: { title: 'Not Found', status: 404 } };
+const savedInvoice = api[`GET ${url.invoiceDetail}`] as Json;
+
 /** The longest names and amounts the phone layout has to hold. */
 const longSupplier = 'חברת השירותים המאוחדת לניהול ואחזקת מבנים';
 const longSummary = {
@@ -305,6 +313,18 @@ const longSummary = {
     { supplierId: 1, supplierName: longSupplier, amount: 1234000, invoiceCount: 3 },
     { supplierId: 3, supplierName: 'דלק בדיקה בע״מ', amount: 567.89, invoiceCount: 1 },
   ],
+};
+
+/**
+ * The draft with warnings, made to have four (spec §4.3): the lines against the pre-VAT amount and
+ * the ח.פ. as read, plus totals that don't add up and a date after the capture date. Its supplier
+ * is new, with the longest name.
+ */
+const fourWarnings = {
+  ...(api[`GET ${url.draftAttention}`] as Json),
+  supplierName: longSupplier,
+  total: 1189.88,
+  invoiceDate: '2026-12-20',
 };
 
 const heading = (text: string) => (page: Page) =>
@@ -331,7 +351,16 @@ const periodReady = async (page: Page) => {
 };
 const invoicesReady = text(/מציג \d+ מתוך \d+ חשבוניות/);
 const uploadReady = (page: Page) => expect(page.locator('#up-pending-title')).toBeVisible();
-const reviewReady = (page: Page) => expect(page.locator('app-document-viewer img')).toBeVisible();
+const originalReady = (page: Page) => expect(page.locator('app-document-viewer img')).toBeVisible();
+/** The invoice screen: its fields and the original beside them. */
+const invoiceReady = async (page: Page) => {
+  await expect(page.locator('#inv-number')).not.toHaveValue('');
+  await originalReady(page);
+};
+const savedReady = async (page: Page) => {
+  await invoiceReady(page);
+  await expect(page.getByText('תוקן ידנית').first()).toBeAttached();
+};
 // Settings is one screen: wait for its last section and for both lists (or their error states).
 const settingsReady = async (page: Page) => {
   await heading('מחיקת חשבון')(page);
@@ -681,57 +710,6 @@ export const SCENARIOS: Scenario[] = [
     open: openDialog('דחה'),
   },
 
-  // ---- Review ----
-  { name: 'review', path: `/review/${meta.reviewDocuments.clean}`, ready: reviewReady },
-  {
-    name: 'review-warnings',
-    path: `/review/${meta.reviewDocuments.attention}`,
-    ready: reviewReady,
-  },
-  {
-    name: 'review-error',
-    path: `/review/${meta.reviewDocuments.clean}`,
-    overrides: {
-      [`GET ${url.draftClean}`]: {
-        status: 409,
-        body: {
-          title: 'Conflict',
-          status: 409,
-          detail: 'החשבונית כבר נשמרה. לא ניתן לשמור את אותו מסמך פעמיים.',
-        },
-      },
-    },
-    ready: text('החשבונית כבר נשמרה'),
-  },
-  {
-    name: 'review-supplier-select',
-    path: `/review/${meta.reviewDocuments.attention}`,
-    ready: reviewReady,
-    open: async (page) => {
-      await page.locator('.rv-pick p-select').click();
-      // Scoped to the overlay: the native selects of the document details have options too.
-      await expect(page.locator('.p-select-overlay').getByRole('option').first()).toBeVisible();
-    },
-  },
-  {
-    name: 'review-supplier-dialog',
-    path: `/review/${meta.reviewDocuments.clean}`,
-    ready: reviewReady,
-    open: openDialog('ספק חדש'),
-  },
-  {
-    name: 'review-category-dialog',
-    path: `/review/${meta.reviewDocuments.clean}`,
-    ready: reviewReady,
-    open: openDialog('קטגוריה חדשה'),
-  },
-  {
-    name: 'review-reject-dialog',
-    path: `/review/${meta.reviewDocuments.clean}`,
-    ready: reviewReady,
-    open: openDialog('דחה'),
-  },
-
   // ---- Invoices ----
   { name: 'invoices', path: '/invoices', ready: invoicesReady },
   {
@@ -762,19 +740,107 @@ export const SCENARIOS: Scenario[] = [
     },
   },
 
-  // ---- Invoice form: manual entry and edit ----
+  // ---- The invoice screen (R5.1–R5.2): "לבדיקה" and "שמורה" ----
+  // A clean draft. Others wait, so the action reads "אשר והמשך לבאה".
+  { name: 'invoice-review', path: `/review/${meta.reviewDocuments.clean}`, ready: invoiceReady },
+  {
+    // Four warnings, all listed at the top, and a new supplier with the longest name the phone
+    // has to hold (T-10).
+    name: 'invoice-review-warnings',
+    path: `/review/${meta.reviewDocuments.attention}`,
+    overrides: { [`GET ${url.draftAttention}`]: { body: fourWarnings } },
+    ready: async (page) => {
+      await invoiceReady(page);
+      await expect(page.getByText('4 דברים לבדוק')).toBeVisible();
+    },
+  },
+  {
+    name: 'invoice-reading',
+    path: `/review/${meta.reviewDocuments.clean}`,
+    overrides: { [`GET ${url.draftClean}`]: draftConflict({ code: 'reading' }) },
+    ready: async (page) => {
+      await text('המערכת קוראת את החשבונית')(page);
+      await originalReady(page);
+    },
+  },
+  {
+    name: 'invoice-failed',
+    path: `/review/${meta.reviewDocuments.clean}`,
+    overrides: {
+      [`GET ${url.draftClean}`]: draftConflict({ code: 'failed', failureCode: 'unreadable' }),
+    },
+    ready: async (page) => {
+      await expect(page.getByRole('button', { name: 'מלא ידנית' })).toBeVisible();
+      await originalReady(page);
+    },
+  },
+  {
+    name: 'invoice-rejected',
+    path: `/review/${meta.reviewDocuments.clean}`,
+    overrides: { [`GET ${url.draftClean}`]: draftConflict({ code: 'rejected' }) },
+    ready: text('המסמך נמחק, ולא נכלל בסכומים.'),
+    only: notPhone,
+  },
+  {
+    name: 'invoice-not-found',
+    path: '/invoices/9999',
+    overrides: { 'GET /api/invoices/9999': notFound },
+    ready: text('החשבונית לא נמצאה.'),
+    only: notPhone,
+  },
+  {
+    name: 'invoice-delete-dialog',
+    path: `/review/${meta.reviewDocuments.clean}`,
+    ready: invoiceReady,
+    open: openDialog('מחק מסמך'),
+  },
+  {
+    // A saved upload with one field edited by hand (its number): "מהמסמך" and "תוקן ידנית".
+    name: 'invoice-saved',
+    path: `/invoices/${meta.invoiceWithFile}`,
+    ready: savedReady,
+  },
+  {
+    name: 'invoice-saved-no-file',
+    path: `/invoices/${meta.invoiceWithFile}`,
+    overrides: {
+      [`GET ${url.invoiceDetail}`]: {
+        body: { ...savedInvoice, hasFile: false, uploadedDocumentId: null, fieldSources: null },
+      },
+    },
+    ready: async (page) => {
+      await text('הוזנה ידנית, אין קובץ')(page);
+      await expect(page.locator('#inv-number')).not.toHaveValue('');
+    },
+  },
+  {
+    // "⋯": a menu by the button; on a phone, a bottom sheet.
+    name: 'invoice-saved-more',
+    path: `/invoices/${meta.invoiceWithFile}`,
+    ready: savedReady,
+    open: async (page) => {
+      await click('פעולות נוספות')(page);
+      await expect(
+        page
+          .getByRole('menuitem', { name: 'מחק מסמך' })
+          .or(page.getByRole('dialog', { name: 'פעולות נוספות' })),
+      ).toBeVisible();
+    },
+  },
+  {
+    // The supplier list: a p-select with a filter, open.
+    name: 'invoice-supplier-select',
+    path: `/review/${meta.reviewDocuments.clean}`,
+    ready: invoiceReady,
+    open: async (page) => {
+      await page.locator('#inv-supplier').click();
+      await expect(page.locator('.p-select-overlay').getByRole('option').first()).toBeVisible();
+    },
+  },
   {
     name: 'invoice-new',
     path: '/invoices/new',
-    ready: (page) => expect(page.locator('#if-number')).toBeVisible(),
-  },
-  {
-    name: 'invoice-edit',
-    path: `/invoices/${meta.invoiceWithFile}`,
-    ready: async (page) => {
-      await expect(page.locator('app-document-viewer img')).toBeVisible();
-      await expect(page.locator('#if-number')).not.toHaveValue('');
-    },
+    ready: (page) => expect(page.locator('#inv-number')).toBeVisible(),
   },
 
   // ---- Settings ----

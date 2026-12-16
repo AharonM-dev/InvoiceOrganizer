@@ -1,0 +1,463 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  input,
+  provideZonelessChangeDetection,
+  signal,
+} from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Router, provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { Subject } from 'rxjs';
+import { COPY } from '../../../core/copy/he';
+import { ShellBack, ShellState } from '../../../layout/shell/shell-state';
+import { DocumentViewer } from '../../../shared/components/document-viewer/document-viewer';
+import {
+  ExtractedData,
+  InvoiceDetailDto,
+} from '../../../shared/data-access/invoices/invoice.model';
+import { ToastService } from '../../../shared/ui/toast/toast.service';
+import { WaitingRef } from '../data-access/next-document';
+import { InvoicePage } from './invoice-page';
+
+@Component({
+  selector: 'app-document-viewer',
+  template: '',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+class StubViewer {
+  readonly documentId = input<number | null | undefined>(null);
+  readonly invoiceId = input<number | null | undefined>(null);
+  readonly label = input('');
+}
+
+@Component({ template: '', changeDetection: ChangeDetectionStrategy.OnPush })
+class Blank {}
+
+class FakeShell {
+  readonly waitingItems = signal<readonly WaitingRef[]>([]);
+  readonly back = signal<ShellBack | null>({ route: '/home', label: COPY.shell.backToHome });
+  readonly documentsChanged$ = new Subject<unknown>();
+}
+
+const copy = COPY.invoice;
+
+const DRAFT: ExtractedData = {
+  uploadedDocumentId: 4,
+  supplierId: 1,
+  supplierName: 'ספק לדוגמה',
+  supplierTaxId: '517654323',
+  invoiceNumber: 'A-1',
+  invoiceDate: '2026-12-10',
+  subtotal: 100,
+  vatAmount: 18,
+  total: 118,
+  currency: 'ILS',
+  items: [{ name: 'עט', unitPrice: 50, quantity: 2, lineTotal: 100 }],
+  checks: [],
+};
+
+const DETAIL: InvoiceDetailDto = {
+  id: 13,
+  invoiceNumber: 'A-1',
+  invoiceDate: '2026-12-10',
+  status: 'Approved' as InvoiceDetailDto['status'],
+  documentType: null,
+  supplierId: 1,
+  supplierName: 'ספק לדוגמה',
+  categoryId: null,
+  itemsTotal: 100,
+  subtotal: 100,
+  vatAmount: 18,
+  total: 118,
+  currency: 'ILS',
+  allocationNumber: null,
+  dueDate: null,
+  isPaid: false,
+  hasFile: true,
+  uploadedDocumentId: 4,
+  fieldSources: null,
+  items: [{ id: 1, name: 'עט', unitPrice: 50, quantity: 2, categoryId: null } as never],
+};
+
+const SUPPLIERS = [{ id: 1, name: 'ספק לדוגמה', taxId: '517654323' }];
+
+describe('InvoicePage', () => {
+  let http: HttpTestingController;
+  let shell: FakeShell;
+  let harness: RouterTestingHarness;
+  let toasts: jasmine.SpyObj<ToastService>;
+
+  beforeEach(async () => {
+    shell = new FakeShell();
+    toasts = jasmine.createSpyObj<ToastService>('ToastService', ['show']);
+    TestBed.configureTestingModule({
+      providers: [
+        provideZonelessChangeDetection(),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([
+          { path: 'review/:documentId', component: InvoicePage, data: { entry: 'review' } },
+          { path: 'invoices/new', component: InvoicePage, data: { entry: 'new' } },
+          { path: 'invoices/:id', component: InvoicePage, data: { entry: 'saved' } },
+          { path: 'home', component: Blank },
+          { path: 'invoices', component: Blank },
+        ]),
+        { provide: ShellState, useValue: shell },
+        { provide: ToastService, useValue: toasts },
+      ],
+    });
+    TestBed.overrideComponent(InvoicePage, {
+      remove: { imports: [DocumentViewer] },
+      add: { imports: [StubViewer] },
+    });
+    http = TestBed.inject(HttpTestingController);
+    harness = await RouterTestingHarness.create();
+  });
+
+  afterEach(() => http.verify());
+
+  const el = () => harness.fixture.nativeElement as HTMLElement;
+  const text = () => el().textContent ?? '';
+  const url = () => TestBed.inject(Router).url;
+  const settle = async () => {
+    await new Promise((resolve) => setTimeout(resolve));
+    await harness.fixture.whenStable();
+  };
+  const primary = () => el().querySelector('.ip-primary') as HTMLButtonElement;
+  const buttons = (label: string) =>
+    Array.from(el().querySelectorAll('button')).filter((b) => b.textContent?.trim() === label);
+
+  function flushLists() {
+    http.expectOne('/api/suppliers').flush(SUPPLIERS);
+    http.expectOne('/api/categories').flush([]);
+  }
+  function flushThresholds() {
+    http.expectOne('/api/rules/allocation-thresholds').flush([]);
+  }
+
+  async function openReview(id = 4, draft: ExtractedData = DRAFT) {
+    const nav = harness.navigateByUrl(`/review/${id}`);
+    await settle();
+    http.expectOne(`/api/ocr/draft/${id}`).flush({ ...draft, uploadedDocumentId: id });
+    flushLists();
+    flushThresholds();
+    await nav;
+    await settle();
+  }
+
+  async function openSaved(detail: InvoiceDetailDto = DETAIL) {
+    const nav = harness.navigateByUrl(`/invoices/${detail.id}`);
+    await settle();
+    http.expectOne(`/api/invoices/${detail.id}`).flush(detail);
+    flushLists();
+    flushThresholds();
+    http.expectOne('/api/periods').flush([]);
+    await nav;
+    await settle();
+  }
+
+  describe('"לבדיקה"', () => {
+    it('shows the draft, the mode and "the last one" wording', async () => {
+      shell.waitingItems.set([{ id: 4, status: 'to-review' }]);
+      await openReview();
+      expect(text()).toContain(copy.toReview);
+      expect(text()).toContain(COPY.status.allMatch);
+      expect(buttons(copy.actions.approve).length).toBeGreaterThan(0);
+    });
+
+    it('reads "אשר והמשך לבאה" while others wait', async () => {
+      shell.waitingItems.set([
+        { id: 4, status: 'to-review' },
+        { id: 3, status: 'to-review' },
+      ]);
+      await openReview();
+      // "אשר והמשך" on a phone, as in Karma's narrow frame; "אשר והמשך לבאה" wider.
+      expect(primary().textContent).toContain(copy.actions.approveNextShort);
+    });
+
+    it('approves once on a double click, then opens the next one waiting', async () => {
+      shell.waitingItems.set([
+        { id: 5, status: 'to-review' },
+        { id: 4, status: 'to-review' },
+        { id: 3, status: 'to-review' },
+      ]);
+      await openReview();
+
+      const approve = primary();
+      approve.click();
+      approve.click();
+      await settle();
+
+      const sent = http.expectOne('/api/ocr/validate');
+      expect(sent.request.body).toEqual(
+        jasmine.objectContaining({ uploadedDocumentId: 4, supplierId: 1, invoiceNumber: 'A-1' }),
+      );
+      sent.flush({ invoiceId: 20 });
+      await settle();
+      http.expectOne('/api/documents/waiting').flush([
+        { id: 5, status: 'to-review' },
+        { id: 3, status: 'to-review' },
+      ]);
+      await settle();
+
+      expect(url()).toBe('/review/3');
+      http.expectOne('/api/ocr/draft/3').flush({ ...DRAFT, uploadedDocumentId: 3 });
+      flushLists();
+      flushThresholds();
+      await settle();
+    });
+
+    it('goes back with "the last one" toast after the last one', async () => {
+      shell.waitingItems.set([{ id: 4, status: 'to-review' }]);
+      await openReview();
+
+      buttons(copy.actions.approve)[0].click();
+      await settle();
+      http.expectOne('/api/ocr/validate').flush({ invoiceId: 20 });
+      await settle();
+      http.expectOne('/api/documents/waiting').flush([]);
+      await settle();
+
+      expect(toasts.show).toHaveBeenCalledWith({ text: copy.lastApproved });
+      expect(url()).toBe('/home');
+    });
+
+    it('sends a new supplier by name and ח.פ., with no dialog', async () => {
+      await openReview(4, { ...DRAFT, supplierId: null, supplierName: 'ספק חדש' });
+      expect(text()).toContain(copy.fields.newSupplier);
+
+      buttons(copy.actions.approve)[0].click();
+      await settle();
+      const sent = http.expectOne('/api/ocr/validate');
+      expect(sent.request.body).toEqual(
+        jasmine.objectContaining({
+          supplierId: null,
+          supplierName: 'ספק חדש',
+          supplierTaxId: '517654323',
+        }),
+      );
+      sent.flush({ invoiceId: 20 });
+      await settle();
+      http.expectOne('/api/documents/waiting').flush([]);
+      await settle();
+    });
+
+    it('lists every warning at the top, one at a time, and never blocks', async () => {
+      await openReview(4, {
+        ...DRAFT,
+        supplierId: null,
+        supplierTaxId: '999999999',
+        total: 120,
+        checks: [{ code: 'totals-mismatch' }, { code: 'tax-id-check-digit' }],
+      });
+      expect(text()).toContain(COPY.status.toCheck(2));
+      expect(text()).toContain(copy.warnings.position(1, 2));
+      expect(text()).toContain(copy.warnings.canApprove);
+
+      (el().querySelector(`[aria-label="${copy.warnings.next}"]`) as HTMLButtonElement).click();
+      await settle();
+      expect(text()).toContain(copy.warnings.position(2, 2));
+
+      buttons(copy.warnings.goTo)[0].click();
+      await new Promise((resolve) => setTimeout(resolve));
+      // A new supplier: its ח.פ. is the field to fix.
+      expect(document.activeElement?.id).toBe('inv-supplier-tax-id');
+    });
+
+    it('stops at a missing number before sending', async () => {
+      await openReview(4, { ...DRAFT, invoiceNumber: '' });
+      buttons(copy.actions.approve)[0].click();
+      await settle();
+      http.expectNone('/api/ocr/validate');
+      expect(text()).toContain(copy.errors.numberRequired);
+    });
+
+    it('deletes the document after the confirmation', async () => {
+      await openReview();
+      buttons(copy.actions.delete)[0].click();
+      await settle();
+      expect(text()).toContain(copy.deleteConfirm.message);
+
+      const confirm = Array.from(el().querySelectorAll('dialog button')).find(
+        (b) => b.textContent?.trim() === copy.actions.delete,
+      ) as HTMLButtonElement;
+      confirm.click();
+      await settle();
+      http.expectOne('/api/documents/4/reject').flush(null);
+      await settle();
+      expect(toasts.show).toHaveBeenCalledWith({ text: copy.deleted });
+      expect(url()).toBe('/home');
+    });
+  });
+
+  describe('a document that is not a draft (409)', () => {
+    async function open409(body: object) {
+      const nav = harness.navigateByUrl('/review/4');
+      await settle();
+      http.expectOne('/api/ocr/draft/4').flush(body, { status: 409, statusText: 'Conflict' });
+      await nav;
+      await settle();
+    }
+
+    it('waits while it is read, and loads once it is', async () => {
+      await open409({ code: 'reading' });
+      expect(text()).toContain(COPY.status.reading);
+
+      shell.documentsChanged$.next(null);
+      await settle();
+      http.expectOne('/api/ocr/draft/4').flush({ ...DRAFT, uploadedDocumentId: 4 });
+      flushLists();
+      flushThresholds();
+      await settle();
+      expect(text()).toContain(copy.toReview);
+    });
+
+    it('keeps waiting after a failed poll', async () => {
+      await open409({ code: 'reading' });
+
+      shell.documentsChanged$.next(null);
+      await settle();
+      http.expectOne('/api/ocr/draft/4').flush(null, { status: 500, statusText: 'Server Error' });
+      await settle();
+      expect(text()).toContain(COPY.status.reading);
+
+      // Still listening: the next change loads the draft.
+      shell.documentsChanged$.next(null);
+      await settle();
+      http.expectOne('/api/ocr/draft/4').flush({ ...DRAFT, uploadedDocumentId: 4 });
+      flushLists();
+      flushThresholds();
+      await settle();
+      expect(text()).toContain(copy.toReview);
+    });
+
+    it('offers to retry, fill by hand or delete when the read failed', async () => {
+      await open409({ code: 'failed', failureCode: 'unreadable' });
+      expect(text()).toContain(COPY.status.failed);
+      expect(text()).toContain(COPY.waiting.failure.unreadable);
+
+      buttons(copy.actions.fillByHand)[0].click();
+      await settle();
+      flushLists();
+      flushThresholds();
+      await settle();
+      expect(text()).toContain(copy.fields.supplier);
+
+      // Filled by hand, it is approved like a draft, with the allocation worded "לא הוזן".
+      expect(buttons(copy.actions.approve).length).toBeGreaterThan(0);
+    });
+
+    it('opens the invoice when it was already saved', async () => {
+      await open409({ code: 'saved', invoiceId: 13 });
+      expect(url()).toBe('/invoices/13');
+      http.expectOne('/api/invoices/13').flush(DETAIL);
+      flushLists();
+      flushThresholds();
+      http.expectOne('/api/periods').flush([]);
+      await settle();
+    });
+
+    it('says it was deleted, with a way back', async () => {
+      await open409({ code: 'rejected' });
+      expect(text()).toContain(copy.states.rejected);
+      expect(text()).toContain(COPY.shell.backToHome);
+    });
+  });
+
+  describe('"שמורה"', () => {
+    it('shows "שמור" only after a change, then saves and stays', async () => {
+      await openSaved();
+      expect(text()).toContain(copy.approved);
+      expect(buttons(copy.actions.save).length).toBe(0);
+
+      const number = el().querySelector('#inv-number') as HTMLInputElement;
+      number.value = 'A-2';
+      number.dispatchEvent(new Event('input'));
+      await settle();
+      const save = buttons(copy.actions.save);
+      expect(save.length).toBeGreaterThan(0);
+
+      save[0].click();
+      save[0].click();
+      await settle();
+      const put = http.expectOne('/api/invoices/13');
+      expect(put.request.method).toBe('PUT');
+      expect(put.request.body.invoiceNumber).toBe('A-2');
+      put.flush({ ...DETAIL, invoiceNumber: 'A-2' });
+      await settle();
+      http.expectOne('/api/periods').flush([]);
+      await settle();
+
+      expect(url()).toBe('/invoices/13');
+      expect(buttons(copy.actions.save).length).toBe(0);
+      expect(toasts.show).toHaveBeenCalledWith({ text: copy.changesSaved });
+    });
+
+    it('says when the period was already exported', async () => {
+      const nav = harness.navigateByUrl('/invoices/13');
+      await settle();
+      http.expectOne('/api/invoices/13').flush(DETAIL);
+      flushLists();
+      flushThresholds();
+      http
+        .expectOne('/api/periods')
+        .flush([{ start: '2026-12-01', end: '2026-12-31', exportedAt: '2026-12-12T10:00:00Z' }]);
+      await nav;
+      await settle();
+      expect(text()).toContain(copy.exportedNote);
+    });
+
+    it('shows "no file" and one column for an invoice entered by hand', async () => {
+      await openSaved({ ...DETAIL, hasFile: false, uploadedDocumentId: null });
+      expect(text()).toContain(copy.noFile);
+      expect(el().querySelector('app-document-viewer')).toBeNull();
+    });
+  });
+
+  describe('manual entry', () => {
+    it('creates the invoice on the first save, then becomes it', async () => {
+      const nav = harness.navigateByUrl('/invoices/new');
+      await settle();
+      flushLists();
+      flushThresholds();
+      await nav;
+      await settle();
+      expect(text()).toContain(copy.titleNew);
+
+      const set = (id: string, value: string) => {
+        const input = el().querySelector(`#${id}`) as HTMLInputElement;
+        input.value = value;
+        input.dispatchEvent(new Event('input'));
+      };
+      set('inv-supplier-name', 'ספק ידני');
+      set('inv-number', '77');
+      set('inv-total', '50');
+      await settle();
+
+      buttons(copy.actions.save)[0].click();
+      await settle();
+      const post = http.expectOne('/api/invoices');
+      expect(post.request.method).toBe('POST');
+      expect(post.request.body).toEqual(
+        jasmine.objectContaining({
+          supplierName: 'ספק ידני',
+          invoiceNumber: '77',
+          total: 50,
+          items: [],
+        }),
+      );
+      post.flush({ ...DETAIL, id: 30, hasFile: false });
+      await settle();
+
+      expect(url()).toBe('/invoices/30');
+      http.expectOne('/api/invoices/30').flush({ ...DETAIL, id: 30, hasFile: false });
+      flushLists();
+      flushThresholds();
+      http.expectOne('/api/periods').flush([]);
+      await settle();
+    });
+  });
+});

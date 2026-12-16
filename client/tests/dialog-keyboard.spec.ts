@@ -210,7 +210,7 @@ test('upload reject: focus stays inside, Esc closes and returns focus, not while
   await expect(row).toHaveCount(0);
 });
 
-test('review reject: focus stays inside, Esc closes and returns focus, not while rejecting', async ({
+test('invoice screen delete: focus stays inside, Esc closes and returns focus, not while deleting', async ({
   page,
   seedApi,
 }) => {
@@ -219,8 +219,9 @@ test('review reject: focus stays inside, Esc closes and returns focus, not while
   await loginAsSeedUser(page);
   await page.goto(`/review/${documentId}`);
   await expect(page.locator('app-document-viewer img')).toBeVisible();
-  const trigger = page.locator('app-top-bar').getByRole('button', { name: 'דחה' });
-  const dialog = page.getByRole('dialog', { name: 'דחיית מסמך' });
+  // Desktop: the actions are at the top and the bottom; the top one opens it here.
+  const trigger = page.locator('.ip-actions-top').getByRole('button', { name: 'מחק מסמך' });
+  const dialog = page.getByRole('dialog', { name: 'מחק מסמך' });
 
   await trigger.click();
   await expect(dialog).toBeVisible();
@@ -232,12 +233,41 @@ test('review reject: focus stays inside, Esc closes and returns focus, not while
 
   const { release } = await holdRequests(page, 'POST', /^\/api\/documents\/\d+\/reject$/);
   await trigger.click();
-  await dialog.getByRole('button', { name: 'דחה' }).click();
+  await dialog.getByRole('button', { name: 'מחק מסמך' }).click();
   await expect(dialog.getByRole('button', { name: 'ביטול' })).toBeDisabled();
   await expectEscapeIgnored(page, dialog);
 
   release();
-  await expect(page).toHaveURL(/\/upload/);
+  await expect(page).toHaveURL(/\/home$/);
+});
+
+test('saved invoice "⋯" menu: keyboard opens it, Esc closes it, and the confirmation returns focus', async ({
+  page,
+  seedApi,
+}) => {
+  const invoiceNumber = `E2E-KBD-MORE-${Date.now()}`;
+  const invoiceId = await seedApi.createInvoice(invoiceNumber);
+
+  await loginAsSeedUser(page);
+  await page.goto(`/invoices/${invoiceId}`);
+  await expect(page.locator('#inv-number')).toHaveValue(invoiceNumber);
+  const more = page.getByRole('button', { name: 'פעולות נוספות' });
+  const item = page.getByRole('menuitem', { name: 'מחק מסמך' });
+
+  await more.focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(item).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(item).toBeHidden();
+  await expect(more).toBeFocused();
+
+  await page.keyboard.press('Enter');
+  await item.click();
+  const dialog = page.getByRole('dialog', { name: 'מחק מסמך' });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(more).toBeFocused();
 });
 
 test.describe('settings form modals', () => {
