@@ -3,12 +3,9 @@ import {
   comparisonPercent,
   dayMonth,
   daysBetween,
-  formatIls,
   formatIlsSigned,
   inPeriod,
-  isYmd,
   localDateOf,
-  periodLabel,
   periodShortLabel,
   pickerDetail,
   splitIls,
@@ -17,21 +14,9 @@ import {
 import { period, waitingItem } from './period.testing';
 
 describe('period-format', () => {
-  it('names a one-month period in full and a two-month one short', () => {
-    expect(periodLabel('2026-10-01', '2026-10-31')).toBe('אוקטובר 2026');
-    expect(periodLabel('2026-11-01', '2026-12-31')).toBe('נוב–דצמ 2026');
-    expect(periodLabel('2026-12-01', '2027-01-31')).toBe('דצמ 2026–ינו 2027');
+  it('names a period for the chart: short month names', () => {
     expect(periodShortLabel('2026-11-01', '2026-12-31')).toBe('נוב–דצמ');
     expect(periodShortLabel('2026-10-01', '2026-10-31')).toBe('אוק');
-  });
-
-  it('accepts only real yyyy-MM-dd dates (the ?period= parameter)', () => {
-    expect(isYmd('2026-10-01')).toBeTrue();
-    expect(isYmd('2026-02-30')).toBeFalse();
-    expect(isYmd('2026-10-1')).toBeFalse();
-    expect(isYmd('october')).toBeFalse();
-    expect(isYmd('')).toBeFalse();
-    expect(isYmd(null)).toBeFalse();
   });
 
   it('counts the days left: the first and the last day of a period', () => {
@@ -55,10 +40,7 @@ describe('period-format', () => {
     expect(inPeriod('2027-01-01', p)).toBeFalse();
   });
 
-  it('formats shekels, never "-₪0.00", and signs a difference', () => {
-    expect(formatIls(1234567.89)).toBe('₪1,234,567.89');
-    expect(formatIls(-0)).toBe('₪0.00');
-    expect(formatIls(-0.001)).toBe('₪0.00');
+  it('signs a difference and splits the lead figure', () => {
     expect(formatIlsSigned(9)).toBe('‎+₪9.00');
     expect(formatIlsSigned(-9)).toBe('‎−₪9.00');
     expect(splitIls(2183.75)).toEqual({ whole: '₪2,183', agorot: '.75' });

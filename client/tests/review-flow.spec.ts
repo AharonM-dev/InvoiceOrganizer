@@ -58,11 +58,11 @@ test('upload, review, correct a quantity and approve', async ({ page, seedApi })
   await expect(page).not.toHaveURL(reviewUrl);
 
   await page.goto('/invoices');
-  await page.getByPlaceholder('חיפוש לפי ספק או מספר חשבונית').fill(invoiceNumber);
+  await page.getByRole('searchbox', { name: 'חיפוש חשבוניות' }).fill(invoiceNumber);
   const row = page.locator('tr.inv-row', { hasText: invoiceNumber });
   await expect(row).toHaveCount(1);
   // The list shows the document total including VAT (837.80), not the lines (spec §5.1).
-  await expect(row.locator('.inv-cell-amount')).toHaveText('837.80');
+  await expect(row.locator('.inv-cell-amount')).toHaveText('₪837.80');
 });
 
 /**

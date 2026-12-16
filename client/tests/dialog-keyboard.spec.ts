@@ -57,42 +57,6 @@ async function expectEscapeIgnored(page: Page, dialog: Locator): Promise<void> {
   expect(await isOpen(dialog), 'Esc while busy leaves the dialog open').toBe(true);
 }
 
-test('invoice delete: focus stays inside, Esc closes and returns focus, not while deleting', async ({
-  page,
-  seedApi,
-}) => {
-  const invoiceNumber = `E2E-KBD-${Date.now()}`;
-  await seedApi.createInvoice(invoiceNumber);
-
-  await loginAsSeedUser(page);
-  await page.goto('/invoices');
-  await page.getByPlaceholder('חיפוש לפי ספק או מספר חשבונית').fill(invoiceNumber);
-  const row = page.locator('tr.inv-row', { hasText: invoiceNumber });
-  const trigger = row.getByRole('button', { name: 'מחיקה' });
-  const dialog = page.getByRole('dialog', { name: 'מחיקת חשבונית' });
-
-  await trigger.click();
-  await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole('button', { name: 'מחק' })).toBeFocused();
-  await expectFocusTrapped(page, dialog);
-
-  await page.keyboard.press('Escape');
-  await expect(dialog).toBeHidden();
-  await expect(trigger).toBeFocused();
-  await expect(row).toHaveCount(1);
-
-  const { release } = await holdRequests(page, 'DELETE', /^\/api\/invoices\/\d+$/);
-  await trigger.click();
-  await dialog.getByRole('button', { name: 'מחק' }).click();
-  await expect(dialog.getByRole('button', { name: 'ביטול' })).toBeDisabled();
-  await expect(dialog.getByRole('button', { name: 'סגור', exact: true })).toBeDisabled();
-  await expectEscapeIgnored(page, dialog);
-
-  release();
-  await expect(dialog).toBeHidden();
-  await expect(row).toHaveCount(0);
-});
-
 test('invoice file sheet: keyboard open, focus stays inside, Esc / close button / backdrop close and return focus', async ({
   page,
   seedApi,
@@ -102,10 +66,11 @@ test('invoice file sheet: keyboard open, focus stays inside, Esc / close button 
 
   await loginAsSeedUser(page);
   await page.goto('/invoices');
-  await page.getByPlaceholder('חיפוש לפי ספק או מספר חשבונית').fill(invoiceNumber);
+  await page.getByRole('searchbox', { name: 'חיפוש חשבוניות' }).fill(invoiceNumber);
+  // Desktop: the "מקור" column's "פתח מקור".
   const trigger = page
     .locator('tr.inv-row', { hasText: invoiceNumber })
-    .getByRole('button', { name: 'צפה בקובץ' });
+    .getByRole('button', { name: 'פתח מקור' });
   // Named by its title: the vendor, then the invoice number and date.
   const sheet = page.getByRole('dialog', { name: new RegExp(`#${invoiceNumber}`) });
   const close = sheet.getByRole('button', { name: 'סגור', exact: true });

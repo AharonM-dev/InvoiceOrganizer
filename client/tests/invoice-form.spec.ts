@@ -15,16 +15,19 @@ interface InvoiceDetail {
   items: { name: string; unitPrice: number; quantity: number; categoryId: number | null }[];
 }
 
+/** Searches the invoices list (desktop: a table) for one invoice number and returns its row. */
 async function findRow(page: Page, invoiceNumber: string) {
-  await page.getByPlaceholder('חיפוש לפי ספק או מספר חשבונית').fill(invoiceNumber);
+  await page.getByRole('searchbox', { name: 'חיפוש חשבוניות' }).fill(invoiceNumber);
+  await expect(page).toHaveURL(new RegExp(`[?&]q=${invoiceNumber}`));
   const row = page.locator('tr.inv-row', { hasText: invoiceNumber });
   await expect(row).toHaveCount(1);
   return row;
 }
 
 /**
- * Invoices → "הזנה ידנית" → an invoice without a file, with a default category for its line and a
- * decimal quantity → created on the first save; the screen becomes the saved invoice.
+ * Invoices → the capture menu's "הזן ידנית, בלי קובץ" → an invoice without a file, with a default
+ * category for its line and a decimal quantity → created on the first save; the screen becomes the
+ * saved invoice, and the list shows it with the sum of its lines.
  */
 test('enter an invoice by hand', async ({ page, seedApi }) => {
   const supplier = await seedApi.createSupplier(`E2E ספק ${Date.now()}`);
@@ -34,7 +37,8 @@ test('enter an invoice by hand', async ({ page, seedApi }) => {
 
   await loginAsSeedUser(page);
   await page.goto('/invoices');
-  await page.getByRole('link', { name: 'הזנה ידנית' }).click();
+  await page.getByRole('button', { name: 'עוד דרכים להוסיף חשבונית' }).click();
+  await page.getByRole('menuitem', { name: 'הזן ידנית, בלי קובץ' }).click();
   await expect(page).toHaveURL(/\/invoices\/new$/);
   await expect(page.getByText('הוזנה ידנית, אין קובץ')).toBeVisible();
 
@@ -73,7 +77,7 @@ test('enter an invoice by hand', async ({ page, seedApi }) => {
 
   await page.goto('/invoices');
   const row = await findRow(page, invoiceNumber);
-  await expect(row.locator('.inv-cell-amount')).toHaveText('100.00');
+  await expect(row.locator('.inv-cell-amount')).toHaveText('₪100.00');
 
   const saved = await seedApi.get<InvoiceDetail>(`/api/invoices/${id}`);
   expect(saved).toEqual(
@@ -147,7 +151,8 @@ test('edit an uploaded invoice', async ({ page, seedApi }) => {
   await loginAsSeedUser(page);
   await page.goto('/invoices');
   const row = await findRow(page, invoiceNumber);
-  await row.getByRole('link', { name: 'עריכה' }).click();
+  // The whole row opens the invoice.
+  await row.locator('.inv-cell-category').click();
   await expect(page).toHaveURL(new RegExp(`/invoices/${invoiceId}$`));
 
   await expect(page.locator('app-document-viewer img')).toBeVisible();
@@ -179,7 +184,7 @@ test('edit an uploaded invoice', async ({ page, seedApi }) => {
   await page.goto('/invoices');
   const updatedRow = await findRow(page, invoiceNumber);
   // The list shows the document total including VAT (837.80), not the lines (spec §5.1).
-  await expect(updatedRow.locator('.inv-cell-amount')).toHaveText('837.80');
+  await expect(updatedRow.locator('.inv-cell-amount')).toHaveText('₪837.80');
 
   const after = await seedApi.get<InvoiceDetail & { allocationNumber: string | null }>(
     `/api/invoices/${invoiceId}`,
