@@ -50,7 +50,7 @@
   min-width: 0;
 }
 
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .brand-logo {
     inline-size: 32px;
     block-size: 32px;
@@ -58,7 +58,7 @@
 }
 
 /* Mark only below 340px. The name stays for screen readers. */
-@media (max-width: 339.98px) {
+@media (width <= 339.98px) {
   .brand-name {
     position: absolute;
     inline-size: 1px;

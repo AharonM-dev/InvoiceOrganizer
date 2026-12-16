@@ -1,20 +1,24 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpEvent } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
+
+/** The body of a successful upload (POST /api/upload). */
+export interface UploadResponse {
+  uploadedDocumentId: number;
+}
 
 @Injectable({
   providedIn: 'root',
 })
 export class UploadService {
+  private readonly http = inject(HttpClient);
   private apiUrl = `${environment.apiUrl}/upload`;
 
-  constructor(private http: HttpClient) {}
-
-  upload(file: File): Observable<HttpEvent<any>> {
+  upload(file: File): Observable<HttpEvent<UploadResponse>> {
     const formData = new FormData();
     formData.append('file', file);
-    return this.http.post(this.apiUrl, formData, {
+    return this.http.post<UploadResponse>(this.apiUrl, formData, {
       reportProgress: true,
       observe: 'events',
     });

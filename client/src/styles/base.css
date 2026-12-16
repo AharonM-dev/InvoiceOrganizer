@@ -10,6 +10,7 @@ body {
   font-family: var(--wf-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+
   /* Tabular figures everywhere (V-07): amounts, dates and counts line up in columns. */
   font-variant-numeric: tabular-nums;
 }
@@ -68,17 +69,21 @@ textarea {
   scrollbar-width: thin;
   scrollbar-color: var(--wf-border) transparent;
 }
+
 *::-webkit-scrollbar {
   width: 10px;
   height: 10px;
 }
+
 *::-webkit-scrollbar-track {
   background: transparent;
 }
+
 *::-webkit-scrollbar-thumb {
   background: var(--wf-border);
   border-radius: var(--wf-radius-pill);
 }
+
 *::-webkit-scrollbar-thumb:hover {
   background: var(--wf-surface-2);
 }

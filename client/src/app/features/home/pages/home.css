@@ -66,6 +66,7 @@
 /* The landing headline is the one display size in the app; it has no token of its own. */
 .home-title {
   margin: 0;
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- the headline's own display size, see above */
   font-size: 30px;
   font-weight: var(--wf-weight-semibold);
   line-height: 1.2;
@@ -75,7 +76,7 @@
 
 .home-lead {
   margin: 0;
-  font-size: 17px;
+  font-size: var(--wf-font-size-xl);
   line-height: 1.55;
   color: var(--wf-text-muted);
   text-wrap: pretty;
@@ -112,6 +113,7 @@
   height: 14px;
   border: 2px solid currentcolor;
   border-inline-end-color: transparent;
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- a circle, not a step of the radius scale */
   border-radius: 50%;
   animation: home-spin 0.8s linear infinite;
 }
@@ -216,6 +218,7 @@
 .doc-hit {
   padding: 1px 6px;
   border-radius: var(--wf-radius-xs);
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- a ring drawn as a shadow, not an elevation */
   box-shadow: inset 0 0 0 1.5px var(--wf-accent);
   animation: doc-hit var(--wf-duration-medium) var(--wf-ease-out) backwards;
   animation-delay: calc(1.4s + var(--i) * 0.45s);
@@ -229,6 +232,7 @@
   border-radius: var(--wf-radius-pill);
   background: var(--wf-accent);
   color: var(--wf-accent-on);
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- the tag's one-off size, between the 13 and 15 steps */
   font-size: 14px;
   font-weight: var(--wf-weight-medium);
   line-height: 1.5;
@@ -263,6 +267,7 @@
 
 @keyframes doc-hit {
   from {
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- a ring drawn as a shadow, not an elevation */
     box-shadow: inset 0 0 0 1.5px transparent;
   }
 }
@@ -289,7 +294,7 @@
 
 /* ── Tablet: the text and the buttons in a row, the document below ──── */
 
-@media (min-width: 768px) {
+@media (width >= 768px) {
   .home-bar-inner {
     min-height: var(--wf-topbar-h);
     padding-inline: var(--wf-space-page);
@@ -312,6 +317,7 @@
   }
 
   .home-title {
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- the headline's display size */
     font-size: 36px;
   }
 
@@ -335,7 +341,7 @@
 
 /* ── Desktop: two columns ─────────────────────────────────────────────── */
 
-@media (min-width: 1024px) {
+@media (width >= 1024px) {
   .home-main {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -351,6 +357,7 @@
   }
 
   .home-title {
+    /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- the headline's display size */
     font-size: 44px;
   }
 

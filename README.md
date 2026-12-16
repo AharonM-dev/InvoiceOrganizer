@@ -212,6 +212,8 @@ cd client
 npx ng test --watch=false --browsers=ChromeHeadless
 ```
 
+**Lint:** `npm run lint` and `npm run lint:styles` in `client` hold the design rules, described in [docs/design-system.md](docs/design-system.md).
+
 **End-to-end tests** (Playwright, [`client/tests`](client/tests)): log in as the seed user, then upload → open for review → fix a quantity → save → check the corrected total in the invoices list. They need the API running in Development on `http://localhost:5042` (step 3), because they log in with the `SeedUser` from `appsettings.Development.json`. Playwright starts the Angular dev server itself if it isn't running.
 
 ```bash

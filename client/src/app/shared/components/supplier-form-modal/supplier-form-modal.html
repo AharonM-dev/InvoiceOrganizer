@@ -17,13 +17,11 @@
           nameControl?.invalid && nameControl?.touched ? 'supplier-name-error' : null
         "
       />
-      <p
-        *ngIf="nameControl?.invalid && nameControl?.touched"
-        id="supplier-name-error"
-        class="wf-modal-error"
-      >
-        {{ copy.nameRequired }}
-      </p>
+      @if (nameControl?.invalid && nameControl?.touched) {
+        <p id="supplier-name-error" class="wf-modal-error">
+          {{ copy.nameRequired }}
+        </p>
+      }
     </div>
 
     <!-- Supplier number / tax id -->
@@ -43,26 +41,32 @@
           taxIdControl?.invalid && taxIdControl?.touched ? 'supplier-tax-id-error' : null
         "
       />
-      <p
-        *ngIf="taxIdControl?.invalid && taxIdControl?.touched"
-        id="supplier-tax-id-error"
-        class="wf-modal-error"
-      >
-        <span *ngIf="taxIdControl?.hasError('required')">{{ copy.taxIdRequired }}</span>
-        <span *ngIf="taxIdControl?.hasError('pattern')">{{ copy.taxIdPattern }}</span>
-      </p>
+      @if (taxIdControl?.invalid && taxIdControl?.touched) {
+        <p id="supplier-tax-id-error" class="wf-modal-error">
+          @if (taxIdControl?.hasError('required')) {
+            <span>{{ copy.taxIdRequired }}</span>
+          }
+          @if (taxIdControl?.hasError('pattern')) {
+            <span>{{ copy.taxIdPattern }}</span>
+          }
+        </p>
+      }
     </div>
 
     <!-- Default category -->
-    <div *ngIf="categories.length" class="wf-modal-field">
-      <label class="wf-mono" for="supplier-default-category">{{ copy.defaultCategory }}</label>
-      <select id="supplier-default-category" class="wf-input" formControlName="defaultCategoryId">
-        <option [ngValue]="null">{{ copy.defaultCategoryNone }}</option>
-        <option *ngFor="let category of categories" [ngValue]="category.id">
-          {{ category.name }}
-        </option>
-      </select>
-    </div>
+    @if (categories.length) {
+      <div class="wf-modal-field">
+        <label class="wf-mono" for="supplier-default-category">{{ copy.defaultCategory }}</label>
+        <select id="supplier-default-category" class="wf-input" formControlName="defaultCategoryId">
+          <option [ngValue]="null">{{ copy.defaultCategoryNone }}</option>
+          @for (category of categories; track category.id) {
+            <option [ngValue]="category.id">
+              {{ category.name }}
+            </option>
+          }
+        </select>
+      </div>
+    }
 
     <!-- Email -->
     <div class="wf-modal-field">
@@ -79,13 +83,11 @@
           emailControl?.invalid && emailControl?.touched ? 'supplier-email-error' : null
         "
       />
-      <p
-        *ngIf="emailControl?.invalid && emailControl?.touched"
-        id="supplier-email-error"
-        class="wf-modal-error"
-      >
-        {{ copy.emailInvalid }}
-      </p>
+      @if (emailControl?.invalid && emailControl?.touched) {
+        <p id="supplier-email-error" class="wf-modal-error">
+          {{ copy.emailInvalid }}
+        </p>
+      }
     </div>
 
     <!-- Phone -->
@@ -114,9 +116,11 @@
     </div>
 
     <!-- General error message -->
-    <p *ngIf="errorMessage()" class="wf-modal-banner">
-      {{ errorMessage() }}
-    </p>
+    @if (errorMessage()) {
+      <p class="wf-modal-banner">
+        {{ errorMessage() }}
+      </p>
+    }
   </form>
 </ng-template>
 

@@ -18,6 +18,7 @@
 
 .pi {
   flex-shrink: 0;
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- the chip's icon, a one-off size */
   font-size: 11px;
 }
 

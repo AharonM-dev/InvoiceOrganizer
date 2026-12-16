@@ -103,7 +103,7 @@
 }
 
 /* A phone on its side: the full height, with the close button shown (B3, layout mechanics). */
-@media (max-height: 559.98px) {
+@media (height <= 559.98px) {
   .wf-sheet {
     block-size: 100dvh;
     max-block-size: 100dvh;

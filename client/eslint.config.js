@@ -1,9 +1,9 @@
 // @ts-check
 // ESLint for the Angular client (FRONTEND_DESIGN_PLAN.md, PR 0.4).
 //
-// Severity policy: a rule that has violations in the codebase today is a "warn" (listed in
-// BASELINE_WARN below), so CI stays green while new code is held to the rule by review. Every
-// other rule is an "error" and fails CI. Stage 6.1 of the plan turns the remaining warns into errors.
+// Severity policy: every rule is an "error" and fails CI; there are no warnings. Code that has to
+// break a rule carries its own `eslint-disable-next-line <rule> -- <reason>`
+// (docs/design-system.md, "The lint rules").
 const fs = require('node:fs');
 const path = require('node:path');
 const eslint = require('@eslint/js');
@@ -120,33 +120,14 @@ const boundaryBlocks = [
 ];
 
 // ---------------------------------------------------------------------------------------------
-// Central wording (Q-10, ROADMAP R1.7): the local rule `no-hebrew-in-templates` reports Hebrew text
-// left in a template (inline ones included). It lives in eslint-rules/, with its tests.
+// Central wording (Q-10, ROADMAP R1.7): the local rule `no-hebrew-text` reports Hebrew text left in
+// a template (inline ones included) or in a TypeScript string literal. It lives in eslint-rules/,
+// with its tests.
 // ---------------------------------------------------------------------------------------------
 
-const noHebrewInTemplates = require('./eslint-rules/no-hebrew-in-templates');
+const noHebrewText = require('./eslint-rules/no-hebrew-text');
 
-const localPlugin = { rules: { 'no-hebrew-in-templates': noHebrewInTemplates } };
-
-// ---------------------------------------------------------------------------------------------
-// Rules with violations today: warn (baseline). Remove an entry once its count reaches 0.
-// ---------------------------------------------------------------------------------------------
-
-const BASELINE_WARN_TS = {
-  '@typescript-eslint/no-explicit-any': 'warn',
-  '@typescript-eslint/no-unused-vars': 'warn',
-  '@typescript-eslint/no-inferrable-types': 'warn',
-  '@angular-eslint/prefer-inject': 'warn',
-  'prefer-const': 'warn',
-};
-
-const BASELINE_WARN_TEMPLATE = {
-  '@angular-eslint/template/prefer-control-flow': 'warn',
-  '@angular-eslint/template/label-has-associated-control': 'warn',
-  '@angular-eslint/template/eqeqeq': 'warn',
-  '@angular-eslint/template/click-events-have-key-events': 'warn',
-  '@angular-eslint/template/interactive-supports-focus': 'warn',
-};
+const localPlugin = { rules: { 'no-hebrew-text': noHebrewText } };
 
 module.exports = defineConfig([
   {
@@ -168,7 +149,10 @@ module.exports = defineConfig([
         { type: 'element', prefix: 'app', style: 'kebab-case' },
       ],
       'no-restricted-imports': primengRestriction([...PRIMENG_PERMANENT, ...PRIMENG_TEMPORARY]),
-      ...BASELINE_WARN_TS,
+      // Modern Angular: inject() instead of constructor parameters.
+      '@angular-eslint/prefer-inject': 'error',
+      // A warn in angular-eslint's preset; an error here, like every other rule.
+      '@angular-eslint/use-lifecycle-interface': 'error',
     },
   },
   ...boundaryBlocks,
@@ -185,18 +169,28 @@ module.exports = defineConfig([
     rules: {
       '@angular-eslint/template/button-has-type': 'error',
       '@angular-eslint/template/no-duplicate-attributes': 'error',
-      ...BASELINE_WARN_TEMPLATE,
+      // Built-in control flow (@if, @for) instead of *ngIf and *ngFor (governance rule 6).
+      '@angular-eslint/template/prefer-control-flow': 'error',
     },
   },
   {
-    // Q-10. A warn: the screens that phases 4-8 delete or rebuild still hold their text until they
-    // go (ROADMAP R8.3 turns it into an error). dev/ (the /dev/ui gallery) and test templates in
-    // spec files are not product UI. An inline template's virtual file sits under its .ts path.
-    files: ['**/*.html'],
-    ignores: ['src/app/dev/**', '**/*.spec.ts/**'],
+    // Q-10. Not product UI, so not checked: the wording itself (core/copy), PrimeNG's Hebrew locale
+    // data, dev/ (the /dev/ui gallery), and tests with their helpers and templates. An inline
+    // template's virtual file sits under its .ts path, hence the `/**` forms.
+    files: ['**/*.html', '**/*.ts'],
+    ignores: [
+      'src/app/core/copy/**',
+      'src/app/core/theme/primeng-locale.he.ts',
+      'src/app/dev/**',
+      '**/*.spec.ts',
+      '**/*.spec.ts/**',
+      '**/*.testing.ts',
+      '**/*.testing.ts/**',
+      'tests/**',
+    ],
     plugins: { local: localPlugin },
     rules: {
-      'local/no-hebrew-in-templates': 'warn',
+      'local/no-hebrew-text': 'error',
     },
   },
 ]);

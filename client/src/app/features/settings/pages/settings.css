@@ -5,6 +5,7 @@
      most 720 wide. */
 :host {
   display: block;
+
   /* The page scrolls inside the shell's main, below the shell's fixed top bar (the page title
      scrolls with the page). A section scrolled to, and the desktop table of contents, keep this gap
      from the top of main. */
@@ -257,8 +258,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  column-gap: 8px;
-  row-gap: 2px;
+  gap: 2px 8px;
   min-inline-size: 0;
 }
 
@@ -321,13 +321,13 @@
 
 /* ── By width ──────────────────────────────────────────────────────────── */
 
-@media (min-width: 768px) {
+@media (width >= 768px) {
   .st-form-grid {
     grid-template-columns: 1fr 1fr;
   }
 }
 
-@media (min-width: 1024px) {
+@media (width >= 1024px) {
   .st {
     display: grid;
     grid-template-columns: 240px minmax(0, 720px);
@@ -365,13 +365,13 @@
 }
 
 /* A touch screen at desktop width keeps 44px targets (B3 §0). */
-@media (min-width: 1024px) and (pointer: coarse) {
+@media (width >= 1024px) and (pointer: coarse) {
   .st-toc-link {
     min-block-size: 44px;
   }
 }
 
-@media (max-width: 767.98px) {
+@media (width <= 767.98px) {
   .st-card {
     padding: var(--wf-space-card-compact);
   }

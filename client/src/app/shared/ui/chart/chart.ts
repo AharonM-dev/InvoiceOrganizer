@@ -54,6 +54,7 @@ Chart.register(
 /** Longest wait for the chart font before drawing with the fallback font anyway. */
 export const CHART_FONT_TIMEOUT_MS = 1500;
 /** Hebrew, digits and the shekel sign, so every subset (unicode-range) the labels use loads. */
+// eslint-disable-next-line local/no-hebrew-text -- a font-loading sample, never shown
 const CHART_FONT_SAMPLE = 'אבג 0123456789 ₪';
 let chartFontLoad: Promise<void> | undefined;
 

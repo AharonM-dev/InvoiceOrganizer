@@ -8,7 +8,7 @@ import {
   SimpleChanges,
   signal,
 } from '@angular/core';
-import { CommonModule, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { COPY } from '../../../core/copy/he';
 import { WfDialog } from '../../ui/dialog/wf-dialog';
@@ -21,7 +21,7 @@ import { Observable, map } from 'rxjs';
 @Component({
   selector: 'app-category-form-modal',
   standalone: true,
-  imports: [CommonModule, NgTemplateOutlet, ReactiveFormsModule, WfDialog, BottomSheet],
+  imports: [NgTemplateOutlet, ReactiveFormsModule, WfDialog, BottomSheet],
   templateUrl: './category-form-modal.html',
   styleUrl: './category-form-modal.css',
 })
@@ -36,6 +36,8 @@ export class CategoryFormModal implements OnChanges {
   @Input() sheetOnPhone = false;
 
   private readonly device = inject(Device);
+  private readonly fb = inject(FormBuilder);
+  private readonly categoryService = inject(CategoryService);
   @Output() saved = new EventEmitter<Category>();
   @Output() cancelled = new EventEmitter<void>();
 
@@ -44,19 +46,12 @@ export class CategoryFormModal implements OnChanges {
   /** The close button's name: "סגור" (D-25). */
   protected readonly closeLabel = COPY.common.dismiss;
 
-  form: FormGroup;
+  form: FormGroup = this.fb.group({
+    name: ['', [Validators.required, Validators.minLength(2)]],
+  });
   // Signals: set from HTTP callbacks, which don't trigger change detection in a zoneless app.
   readonly isSaving = signal(false);
   readonly errorMessage = signal('');
-
-  constructor(
-    private fb: FormBuilder,
-    private categoryService: CategoryService,
-  ) {
-    this.form = this.fb.group({
-      name: ['', [Validators.required, Validators.minLength(2)]],
-    });
-  }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['visible']?.currentValue === true) {

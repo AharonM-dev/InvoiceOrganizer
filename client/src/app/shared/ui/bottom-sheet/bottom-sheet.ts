@@ -27,6 +27,7 @@ import { COPY } from '../../../core/copy/he';
 @Component({
   selector: 'app-bottom-sheet',
   template: `
+    <!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -- the click is the backdrop dismiss; Esc (onEscape) and the close button are its keyboard path, and showModal() moves focus inside -->
     <dialog
       #dialog
       class="wf-sheet"
