@@ -173,6 +173,19 @@ describe('ShellHeader (app-shell-header)', () => {
     expect(logout).toHaveBeenCalled();
   });
 
+  it('a demo account shows "חשבון הדגמה" in the menu, not its generated email (D-30, jj)', async () => {
+    await waiting(0);
+    const demoEmail = 'demo-0123456789abcdef0123456789abcdef@demo.invalid';
+    const user$ = TestBed.inject(AuthService).currentUser$ as BehaviorSubject<unknown>;
+    user$.next({ username: 'משתמש הדגמה', email: demoEmail, isDemo: true });
+    q<HTMLButtonElement>('.shell-avatar').click();
+    await fixture.whenStable();
+    const panel = q('.shell-account .wf-menu-panel');
+    expect(panel.querySelector('.shell-who-demo')!.textContent).toBe(COPY.shell.demoAccount);
+    expect(panel.querySelector('.shell-who-email')).toBeNull();
+    expect(el().textContent).not.toContain(demoEmail);
+  });
+
   it('a long email ends with an ellipsis inside the menu', async () => {
     await waiting(0);
     q<HTMLButtonElement>('.shell-avatar').click();

@@ -42,6 +42,8 @@ export const COPY = {
     backToInvoices: 'חזרה לחשבוניות',
     /** Beside the brand in a demo account: quiet, not a banner (D-30, B7). */
     demo: 'הדגמה',
+    /** Under the name in the avatar menu and sheet, instead of a demo's generated email (D-30, jj). */
+    demoAccount: 'חשבון הדגמה',
   },
 
   /** The global capture action (spec §4.4, §7). */

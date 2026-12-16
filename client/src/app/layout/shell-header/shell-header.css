@@ -120,7 +120,10 @@
   background: color-mix(in oklab, var(--wf-neutral-dim), var(--wf-text) 8%);
 }
 
-/* The user's name and email at the top of the menu and the sheet; a long email ends with "…". */
+/*
+ * The user's name and email at the top of the menu and the sheet; a long email ends with "…".
+ * A demo account shows "חשבון הדגמה" instead of its generated email (D-30, jj).
+ */
 .shell-who {
   min-inline-size: 0;
 }
@@ -132,13 +135,18 @@
   white-space: nowrap;
 }
 
-.shell-who-email {
+.shell-who-email,
+.shell-who-demo {
   font-size: var(--wf-font-size-md);
   color: var(--wf-text-muted);
-  text-align: end;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Left-to-right, so "end" puts it on the right, under the Hebrew name. */
+.shell-who-email {
+  text-align: end;
 }
 
 /* ---- Phone: the brand · the avatar, and the tabs on a second row (B3 §1) ---- */
