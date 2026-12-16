@@ -1,141 +1,561 @@
-<app-top-bar breadcrumb="חשבוניות" title="כל החשבוניות">
-  <div actions class="inv-topbar-actions">
-    <a class="wf-btn wf-btn-ghost" routerLink="/invoices/new">
-      <i class="pi pi-pencil"></i>
-      <span>הזנה ידנית</span>
-    </a>
-    <a class="wf-btn wf-btn-primary" routerLink="/upload">
-      <i class="pi pi-cloud-upload"></i>
-      <span>העלאת חשבונית</span>
-    </a>
-  </div>
-</app-top-bar>
-
 <div class="wf-page inv">
-  @if (errorMessage(); as message) {
-    <app-alert dismissible (closed)="dismissError()">{{ message }}</app-alert>
-  }
+  <header class="inv-head">
+    <h1 class="inv-title">{{ copy.title }}</h1>
+  </header>
 
-  <!-- Search bar -->
-  <div class="inv-filterbar">
+  <!-- Search and filters (spec §4.2, B3 §4) -->
+  <div class="inv-tools">
     <div class="inv-search">
-      <i class="pi pi-search"></i>
+      <i class="pi pi-search" aria-hidden="true"></i>
       <input
-        type="text"
-        placeholder="חיפוש לפי ספק או מספר חשבונית"
-        class="inv-search-input"
-        [value]="search()"
-        (input)="onSearchChange($any($event.target).value)"
+        type="search"
+        class="wf-input inv-search-input"
+        enterkeyhint="search"
+        autocomplete="off"
+        [attr.aria-label]="copy.search"
+        [placeholder]="copy.searchPlaceholder"
+        [value]="searchText()"
+        (input)="onSearchInput($any($event.target).value)"
       />
     </div>
-  </div>
 
-  <!-- Table -->
-  <div class="wf-surface inv-table-wrap">
-    <table class="wf-table inv-table">
-      <thead>
-        <tr>
-          <th scope="col">מס׳</th>
-          <th scope="col">ספק</th>
-          <th scope="col">תאריך</th>
-          <th scope="col" class="inv-th-amount">סכום</th>
-          <th scope="col" aria-label="פעולות"></th>
-        </tr>
-      </thead>
-      <tbody>
-        @for (inv of filteredInvoices(); track inv.id) {
-          <tr class="inv-row">
-            <td class="wf-num inv-cell-id">#{{ inv.invoiceNumber }}</td>
-            <td class="inv-cell-vendor">
-              <span class="inv-avatar">{{ (inv.vendor || '?').charAt(0) }}</span>
-              <span>{{ inv.vendor || '—' }}</span>
-            </td>
-            <td class="wf-num">{{ inv.date }}</td>
-            <td class="wf-num inv-cell-amount">
-              {{ inv.amount | number: '1.2-2' }}
-            </td>
-            <td class="inv-cell-actions">
-              <a
-                class="inv-action"
-                [routerLink]="['/invoices', inv.id]"
-                aria-label="עריכה"
-                title="עריכה"
-              >
-                <i class="pi pi-pencil"></i>
-              </a>
-              @if (inv.hasFile) {
-                <button
-                  class="inv-action"
-                  type="button"
-                  (click)="openFile(inv)"
-                  aria-label="צפה בקובץ"
-                  title="צפה בקובץ"
-                >
-                  <i class="pi pi-eye"></i>
-                </button>
+    @if (device.phone()) {
+      <button
+        type="button"
+        class="inv-chip inv-filters-button"
+        aria-haspopup="dialog"
+        [attr.aria-expanded]="sheetOpen()"
+        [disabled]="!options()"
+        (click)="sheetOpen.set(true)"
+      >
+        <i class="pi pi-sliders-h" aria-hidden="true"></i>
+        <span>{{ copy.filters(filterCount()) }}</span>
+      </button>
+    } @else {
+      <div class="inv-chips" role="group" [attr.aria-label]="copy.filtersLabel">
+        <div class="inv-chip-anchor">
+          <button
+            #periodTrigger
+            type="button"
+            class="inv-chip"
+            [class.is-on]="filters().period !== null"
+            aria-haspopup="menu"
+            [attr.aria-expanded]="periodMenu.isOpen()"
+            [attr.aria-controls]="periodMenu.id"
+            (click)="periodMenu.toggle(periodTrigger)"
+            (keydown)="periodMenu.onTriggerKeydown($event, periodTrigger)"
+          >
+            <span>{{ copy.period }}</span>
+            <i class="pi pi-chevron-down" aria-hidden="true"></i>
+          </button>
+          <app-menu #periodMenu class="inv-menu" [label]="copy.period">
+            <button
+              appMenuItem
+              type="button"
+              [attr.aria-current]="filters().period === null ? 'true' : null"
+              (click)="setPeriod(null)"
+            >
+              <span class="inv-menu-text">{{ copy.allPeriods }}</span>
+              @if (filters().period === null) {
+                <i class="pi pi-check" aria-hidden="true"></i>
               }
+            </button>
+            @for (p of options()?.periods ?? []; track p.start) {
               <button
-                class="inv-action"
+                appMenuItem
                 type="button"
-                (click)="requestDelete(inv)"
-                aria-label="מחיקה"
-                title="מחיקה"
+                [attr.aria-current]="p.start === filters().period ? 'true' : null"
+                (click)="setPeriod(p.start)"
               >
-                <i class="pi pi-trash"></i>
+                <span class="inv-menu-text">{{ periodName(p) }}</span>
+                @if (p.start === filters().period) {
+                  <i class="pi pi-check" aria-hidden="true"></i>
+                }
               </button>
-            </td>
-          </tr>
-        }
-        @if (filteredInvoices().length === 0) {
-          <tr class="inv-row-empty">
-            <td class="inv-empty" colspan="5">אין חשבוניות תואמות לחיפוש.</td>
-          </tr>
-        }
-      </tbody>
-    </table>
+            }
+          </app-menu>
+        </div>
+
+        <div class="inv-chip-anchor">
+          <button
+            #supplierTrigger
+            type="button"
+            class="inv-chip"
+            [class.is-on]="filters().supplierId !== null"
+            aria-haspopup="menu"
+            [attr.aria-expanded]="supplierMenu.isOpen()"
+            [attr.aria-controls]="supplierMenu.id"
+            (click)="supplierMenu.toggle(supplierTrigger)"
+            (keydown)="supplierMenu.onTriggerKeydown($event, supplierTrigger)"
+          >
+            <span>{{ copy.supplier }}</span>
+            <i class="pi pi-chevron-down" aria-hidden="true"></i>
+          </button>
+          <app-menu #supplierMenu class="inv-menu" [label]="copy.supplier">
+            <button
+              appMenuItem
+              type="button"
+              [attr.aria-current]="filters().supplierId === null ? 'true' : null"
+              (click)="setSupplier(null)"
+            >
+              <span class="inv-menu-text">{{ copy.allSuppliers }}</span>
+              @if (filters().supplierId === null) {
+                <i class="pi pi-check" aria-hidden="true"></i>
+              }
+            </button>
+            @for (s of options()?.suppliers ?? []; track s.id) {
+              <button
+                appMenuItem
+                type="button"
+                [attr.aria-current]="s.id === filters().supplierId ? 'true' : null"
+                (click)="setSupplier(s.id)"
+              >
+                <span class="inv-menu-text">{{ s.name }}</span>
+                @if (s.id === filters().supplierId) {
+                  <i class="pi pi-check" aria-hidden="true"></i>
+                }
+              </button>
+            }
+          </app-menu>
+        </div>
+
+        <div class="inv-chip-anchor">
+          <button
+            #categoryTrigger
+            type="button"
+            class="inv-chip"
+            [class.is-on]="categoryValue() !== ''"
+            aria-haspopup="menu"
+            [attr.aria-expanded]="categoryMenu.isOpen()"
+            [attr.aria-controls]="categoryMenu.id"
+            (click)="categoryMenu.toggle(categoryTrigger)"
+            (keydown)="categoryMenu.onTriggerKeydown($event, categoryTrigger)"
+          >
+            <span>{{ copy.category }}</span>
+            <i class="pi pi-chevron-down" aria-hidden="true"></i>
+          </button>
+          <app-menu #categoryMenu class="inv-menu" [label]="copy.category">
+            <button
+              appMenuItem
+              type="button"
+              [attr.aria-current]="categoryValue() === '' ? 'true' : null"
+              (click)="setCategory(null)"
+            >
+              <span class="inv-menu-text">{{ copy.allCategories }}</span>
+              @if (categoryValue() === '') {
+                <i class="pi pi-check" aria-hidden="true"></i>
+              }
+            </button>
+            <button
+              appMenuItem
+              type="button"
+              [attr.aria-current]="filters().noCategory ? 'true' : null"
+              (click)="setCategory('none')"
+            >
+              <span class="inv-menu-text">{{ copy.noCategory }}</span>
+              @if (filters().noCategory) {
+                <i class="pi pi-check" aria-hidden="true"></i>
+              }
+            </button>
+            @for (c of options()?.categories ?? []; track c.id) {
+              <button
+                appMenuItem
+                type="button"
+                [attr.aria-current]="c.id === filters().categoryId ? 'true' : null"
+                (click)="setCategory(c.id)"
+              >
+                <span class="inv-menu-text">{{ c.name }}</span>
+                @if (c.id === filters().categoryId) {
+                  <i class="pi pi-check" aria-hidden="true"></i>
+                }
+              </button>
+            }
+          </app-menu>
+        </div>
+
+        <div #rangeAnchor class="inv-chip-anchor">
+          <button
+            #rangeTrigger
+            type="button"
+            class="inv-chip"
+            [class.is-on]="filters().from !== null || filters().to !== null"
+            aria-haspopup="dialog"
+            aria-controls="inv-range-panel"
+            [attr.aria-expanded]="rangeOpen()"
+            (click)="toggleRange()"
+          >
+            <span>{{ copy.range }}</span>
+            <i class="pi pi-chevron-down" aria-hidden="true"></i>
+          </button>
+          @if (rangeOpen()) {
+            <div
+              id="inv-range-panel"
+              class="inv-range-panel"
+              role="dialog"
+              [attr.aria-label]="copy.rangeLabel"
+              (keydown)="onRangeKeydown($event)"
+            >
+              <ng-container *ngTemplateOutlet="rangeFields" />
+            </div>
+          }
+        </div>
+      </div>
+    }
   </div>
 
-  <div class="inv-foot">
-    <span class="inv-foot-count">
-      מציג {{ filteredInvoices().length }} מתוך {{ totalCount() }} חשבוניות
-    </span>
-  </div>
-</div>
+  @if (chips().length > 0) {
+    <div class="inv-active">
+      @for (chip of chips(); track chip.key) {
+        <span class="inv-active-chip">
+          <span class="inv-active-label">{{ chip.label }}</span>
+          <button
+            type="button"
+            class="inv-active-remove"
+            [attr.aria-label]="copy.removeFilter(chip.label)"
+            (click)="remove(chip.key)"
+          >
+            <i class="pi pi-times" aria-hidden="true"></i>
+          </button>
+        </span>
+      }
+      <button type="button" class="inv-clear" (click)="clearAll()">{{ copy.clearFilters }}</button>
+    </div>
+  }
 
-<app-confirm-dialog
-  [open]="pendingDelete() !== null"
-  header="מחיקת חשבונית"
-  confirmLabel="מחק"
-  confirmIcon="pi pi-trash"
-  confirmSeverity="danger"
-  [busy]="isDeleting()"
-  (confirmed)="confirmDelete()"
-  (cancelled)="cancelDelete()"
->
-  @if (pendingDelete(); as inv) {
-    <p class="inv-confirm-text">
-      למחוק את חשבונית <span class="wf-num">#{{ inv.invoiceNumber }}</span> של
-      {{ inv.vendor || 'ספק לא ידוע' }}? לא ניתן לבטל פעולה זו.
+  @if (filterError(); as error) {
+    <p id="inv-filter-error" class="inv-filter-error" role="alert">
+      <i class="pi pi-exclamation-circle" aria-hidden="true"></i>
+      <span>{{ error.message }}</span>
     </p>
   }
-</app-confirm-dialog>
 
-<!-- Original file of an invoice, in a side sheet -->
+  <!-- The list -->
+  @switch (state()) {
+    @case ('loading') {
+      <section class="wf-surface inv-state">
+        <app-page-state state="loading" layout="stack" [message]="copy.loading" />
+      </section>
+    }
+    @case ('error') {
+      <section class="wf-surface inv-state">
+        <app-page-state state="error" layout="stack" [message]="errorMessage()">
+          <button type="button" class="wf-btn wf-btn-primary" (click)="retry()">
+            {{ common.retry }}
+          </button>
+        </app-page-state>
+      </section>
+    }
+    @default {
+      @if (!filterError()) {
+        @if (rowCount() === 0) {
+          <section class="wf-surface inv-state">
+            @if (narrowed()) {
+              <app-page-state
+                state="empty"
+                layout="stack"
+                icon="pi-search"
+                [message]="copy.noResults"
+              >
+                <button type="button" class="wf-btn wf-btn-ghost" (click)="clearAll()">
+                  {{ copy.clearFilters }}
+                </button>
+              </app-page-state>
+            } @else {
+              <app-page-state state="empty" layout="stack" icon="pi-receipt" [message]="copy.empty">
+                <button type="button" class="wf-btn wf-btn-primary" (click)="capture(inputs)">
+                  <i class="pi pi-plus" aria-hidden="true"></i>
+                  <span>{{ device.phone() ? captureCopy.fab : captureCopy.upload }}</span>
+                </button>
+                <app-capture-inputs #inputs />
+              </app-page-state>
+            }
+          </section>
+        } @else {
+          <div
+            class="inv-results"
+            [class.is-refreshing]="refreshing()"
+            [attr.aria-busy]="refreshing()"
+          >
+            @if (summary(); as s) {
+              <section class="wf-surface inv-summary" [attr.aria-label]="copy.totalLabel">
+                @if (device.phone()) {
+                  <p class="inv-summary-label">{{ copy.count(s.count) }} · {{ copy.totalLabel }}</p>
+                  <p class="inv-summary-total wf-num">
+                    <span dir="ltr">{{ money(s.total) }}</span>
+                  </p>
+                  <dl class="inv-summary-split">
+                    <div>
+                      <dt>{{ copy.preVat }}</dt>
+                      <dd class="wf-num">
+                        <span dir="ltr">{{ money(s.preVat) }}</span>
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>{{ copy.vat }}</dt>
+                      <dd class="wf-num">
+                        <span dir="ltr">{{ money(s.vat) }}</span>
+                      </dd>
+                    </div>
+                  </dl>
+                } @else {
+                  <div class="inv-summary-main">
+                    <p class="inv-summary-total wf-num">
+                      <span dir="ltr">{{ money(s.total) }}</span>
+                    </p>
+                    <p class="inv-summary-label">{{ copy.totalLabel }}</p>
+                  </div>
+                  <p class="inv-summary-row">
+                    <span>{{ copy.count(s.count) }}</span>
+                    <span aria-hidden="true">·</span>
+                    <span
+                      >{{ copy.preVat }}
+                      <span class="wf-num" dir="ltr">{{ money(s.preVat) }}</span></span
+                    >
+                    <span aria-hidden="true">·</span>
+                    <span
+                      >{{ copy.vat }} <span class="wf-num" dir="ltr">{{ money(s.vat) }}</span></span
+                    >
+                  </p>
+                }
+                @if (s.notCounted > 0) {
+                  <p class="inv-summary-pending">{{ copy.notCounted(s.notCounted) }}</p>
+                }
+              </section>
+            }
+
+            @if (device.phone()) {
+              <ul class="wf-surface inv-list" [attr.aria-label]="copy.listLabel">
+                @for (row of rows(); track row.id; let i = $index) {
+                  <li>
+                    <a class="inv-item" [routerLink]="['/invoices', row.id]" [attr.data-row]="i">
+                      <span class="inv-item-line">
+                        <span class="inv-item-supplier">{{ row.supplier }}</span>
+                        <span class="inv-item-total wf-num"
+                          ><span dir="ltr">{{ row.total }}</span></span
+                        >
+                      </span>
+                      <span class="inv-item-line inv-item-meta">
+                        <span class="inv-item-detail">
+                          <span class="wf-num">{{ row.date }}</span>
+                          ·
+                          <span [class.inv-muted]="row.uncategorized">{{ row.category }}</span>
+                          @if (!row.hasFile) {
+                            · <span>{{ copy.manualNoFile }}</span>
+                          }
+                        </span>
+                        @if (row.pending) {
+                          <app-status-pill>{{ status.toReview }}</app-status-pill>
+                        }
+                      </span>
+                    </a>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <div class="wf-surface inv-table-wrap">
+                <table class="wf-table inv-table" [attr.aria-label]="copy.listLabel">
+                  <thead>
+                    <tr>
+                      <th scope="col" class="inv-col-supplier">{{ copy.columns.supplier }}</th>
+                      <th scope="col" class="inv-col-date">{{ copy.columns.date }}</th>
+                      <th scope="col" class="inv-col-number">{{ copy.columns.number }}</th>
+                      <th scope="col" class="inv-col-category">{{ copy.columns.category }}</th>
+                      <th scope="col" class="inv-col-total">{{ copy.columns.total }}</th>
+                      @if (device.desktop()) {
+                        <th scope="col" class="inv-col-source">{{ copy.columns.source }}</th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (row of rows(); track row.id; let i = $index) {
+                      <tr class="inv-row" (click)="onRowClick(row, $event)">
+                        <td class="inv-cell-supplier">
+                          <span class="inv-supplier">
+                            <a
+                              class="inv-row-link"
+                              [routerLink]="['/invoices', row.id]"
+                              [attr.data-row]="i"
+                              >{{ row.supplier }}</a
+                            >
+                            @if (row.pending) {
+                              <app-status-pill>{{ status.toReview }}</app-status-pill>
+                            }
+                          </span>
+                        </td>
+                        <td class="wf-num">{{ row.date }}</td>
+                        <td class="wf-num inv-cell-number" [title]="row.number">
+                          {{ row.number }}
+                        </td>
+                        <td class="inv-cell-category" [class.inv-muted]="row.uncategorized">
+                          {{ row.category }}
+                        </td>
+                        <td class="wf-num inv-cell-amount">
+                          <span dir="ltr">{{ row.total }}</span>
+                        </td>
+                        @if (device.desktop()) {
+                          <td class="inv-cell-source">
+                            @if (row.hasFile) {
+                              <button
+                                type="button"
+                                class="inv-source"
+                                [attr.aria-label]="copy.openSource"
+                                [title]="copy.openSource"
+                                (click)="openFile(row)"
+                              >
+                                <i class="pi pi-file" aria-hidden="true"></i>
+                              </button>
+                            } @else {
+                              <span class="inv-muted">{{ copy.manual }}</span>
+                            }
+                          </td>
+                        }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+
+            <div class="inv-foot">
+              <p class="inv-shown" role="status">{{ copy.shown(rows().length, rowCount()) }}</p>
+              @if (nextOffset() !== null) {
+                <button
+                  #moreButton
+                  type="button"
+                  class="wf-btn wf-btn-ghost inv-more"
+                  [attr.aria-disabled]="loadingMore() || refreshing() ? 'true' : null"
+                  (click)="loadMore()"
+                >
+                  @if (loadingMore()) {
+                    <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+                  }
+                  <span>{{ copy.more }}</span>
+                </button>
+              }
+              @if (moreError(); as message) {
+                <p class="inv-filter-error" role="alert">{{ message }}</p>
+              }
+            </div>
+          </div>
+        }
+      }
+    }
+  }
+</div>
+
+<!-- The date range: in the popover (tablet and desktop) and in the phone's sheet -->
+<ng-template #rangeFields>
+  <div class="inv-range">
+    <label class="inv-field">
+      <span class="inv-field-label">{{ copy.from }}</span>
+      <input
+        type="date"
+        class="wf-input"
+        [value]="filters().from ?? ''"
+        [attr.max]="filters().to"
+        [attr.aria-invalid]="filterError()?.range ? 'true' : null"
+        [attr.aria-describedby]="filterError()?.range ? 'inv-range-error' : null"
+        (change)="setFrom($any($event.target).value)"
+      />
+    </label>
+    <label class="inv-field">
+      <span class="inv-field-label">{{ copy.to }}</span>
+      <input
+        type="date"
+        class="wf-input"
+        [value]="filters().to ?? ''"
+        [attr.min]="filters().from"
+        [attr.aria-invalid]="filterError()?.range ? 'true' : null"
+        [attr.aria-describedby]="filterError()?.range ? 'inv-range-error' : null"
+        (change)="setTo($any($event.target).value)"
+      />
+    </label>
+    @if (filterError(); as error) {
+      @if (error.range) {
+        <p id="inv-range-error" class="inv-filter-error">{{ error.message }}</p>
+      }
+    }
+  </div>
+</ng-template>
+
+<!-- Phone: the filters in a bottom sheet; each applies as it changes -->
+@if (device.phone()) {
+  <app-bottom-sheet
+    [open]="sheetOpen()"
+    [label]="copy.filtersLabel"
+    (closeRequest)="sheetOpen.set(false)"
+  >
+    <div class="inv-sheet">
+      <label class="inv-field">
+        <span class="inv-field-label">{{ copy.period }}</span>
+        <select class="wf-input" (change)="setPeriod($any($event.target).value)">
+          <option value="" [selected]="filters().period === null">{{ copy.allPeriods }}</option>
+          @for (p of options()?.periods ?? []; track p.start) {
+            <option [value]="p.start" [selected]="p.start === filters().period">
+              {{ periodName(p) }}
+            </option>
+          }
+        </select>
+      </label>
+      <label class="inv-field">
+        <span class="inv-field-label">{{ copy.supplier }}</span>
+        <select class="wf-input" (change)="setSupplier($any($event.target).value)">
+          <option value="" [selected]="filters().supplierId === null">
+            {{ copy.allSuppliers }}
+          </option>
+          @for (s of options()?.suppliers ?? []; track s.id) {
+            <option [value]="s.id" [selected]="s.id === filters().supplierId">{{ s.name }}</option>
+          }
+        </select>
+      </label>
+      <label class="inv-field">
+        <span class="inv-field-label">{{ copy.category }}</span>
+        <select class="wf-input" (change)="setCategory($any($event.target).value)">
+          <option value="" [selected]="categoryValue() === ''">{{ copy.allCategories }}</option>
+          <option value="none" [selected]="filters().noCategory">{{ copy.noCategory }}</option>
+          @for (c of options()?.categories ?? []; track c.id) {
+            <option [value]="c.id" [selected]="c.id === filters().categoryId">{{ c.name }}</option>
+          }
+        </select>
+      </label>
+      <fieldset class="inv-sheet-range">
+        <legend class="inv-field-label">{{ copy.rangeLabel }}</legend>
+        <ng-container *ngTemplateOutlet="rangeFields" />
+      </fieldset>
+      <div class="inv-sheet-actions">
+        <button type="button" class="wf-btn wf-btn-primary" (click)="sheetOpen.set(false)">
+          {{ copy.showResults }}
+        </button>
+        @if (filterCount() > 0) {
+          <button type="button" class="wf-btn wf-btn-ghost" (click)="clearAll()">
+            {{ copy.clearFilters }}
+          </button>
+        }
+      </div>
+    </div>
+  </app-bottom-sheet>
+}
+
+<!-- Desktop "פתח מקור": the original file in a side sheet -->
 <wf-dialog
   class="inv-file-drawer"
   variant="sheet"
   width="min(720px, 100vw)"
-  [open]="viewingInvoice() !== null"
+  [open]="viewing() !== null"
   (closeRequest)="closeFile()"
 >
   <!-- Two blocks: a block is projected into a named slot only when it has a single root element. -->
-  @if (viewingInvoice(); as inv) {
+  @if (viewing(); as row) {
     <span wfDialogHeader class="inv-drawer-title">
-      <span class="inv-drawer-name">{{ inv.vendor || 'ספק לא ידוע' }}</span>
-      <span class="wf-mono">חשבונית #{{ inv.invoiceNumber }} · {{ inv.date }}</span>
+      <span class="inv-drawer-name">{{ row.supplier }}</span>
+      <span class="wf-mono">{{ copy.invoiceNumber(row.number) }} · {{ row.date }}</span>
     </span>
   }
-  @if (viewingInvoice(); as inv) {
-    <app-document-viewer class="inv-drawer-viewer" [invoiceId]="inv.id" label="הקובץ המקורי" />
+  @if (viewing(); as row) {
+    <app-document-viewer
+      class="inv-drawer-viewer"
+      [invoiceId]="row.id"
+      [label]="copy.originalFile"
+    />
   }
 </wf-dialog>

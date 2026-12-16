@@ -67,8 +67,12 @@ export function appUrls(meta: FixtureMeta) {
     monthInvoices: `/api/invoices?fromDate=${monthStart}&toDate=${monthEnd}`,
     monthCategorySummary: `/api/invoices/summary/by-category?year=${y}&month=${m}`,
     trend: `/api/invoices/summary/by-month?from=${trendFrom}&to=${today}`,
-    // The invoices list (and all-time Reports, which redirects to /home since R3)
+    // All invoices (all-time Reports, which redirects to /home since R3; e2e cleanup)
     invoices: '/api/invoices',
+    // The invoices list (R6.1): the search with no filter, with the periods, suppliers and
+    // categories above for its filters. Added to api.json by hand from the captured list, with
+    // each row's supplier and category; the next capture records it.
+    search: '/api/invoices/search',
     categorySummary: '/api/invoices/summary/by-category',
     // Upload: the "awaiting review / failed" panel
     pendingDocuments: '/api/documents?status=PendingValidation,Failed',

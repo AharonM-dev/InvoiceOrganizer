@@ -307,6 +307,67 @@ const longSummary = {
   ],
 };
 
+// ---- The invoices list (R6.1): the search's captured answer, and states built from its rows.
+type SearchRow = Json & { id: number; supplierId: number; invoiceDate: string; amount: number };
+const searchAll = api[`GET ${url.search}`] as Json & { items: SearchRow[]; summary: Json };
+const searchRows = searchAll.items;
+const round2 = (n: number) => Math.round(n * 100) / 100;
+/** A search answer for some rows: the summary is theirs (approved only, 18% VAT as in the fixtures). */
+const searchResult = (rows: SearchRow[]) => {
+  const counted = rows.filter((r) => r['status'] === 'Approved');
+  const total = round2(counted.reduce((sum, r) => sum + r.amount, 0));
+  const vat = round2(
+    counted.reduce((sum, r) => sum + round2(r.amount - round2(r.amount / 1.18)), 0),
+  );
+  return {
+    items: rows,
+    rowCount: rows.length,
+    nextOffset: null,
+    summary: {
+      count: counted.length,
+      total,
+      preVat: round2(total - vat),
+      vat,
+      notCounted: rows.length - counted.length,
+    },
+  };
+};
+const decemberOfSupplier1 = searchResult(
+  searchRows.filter((r) => r.supplierId === 1 && r.invoiceDate >= '2026-12-01'),
+);
+/** 33 matches: the first 20 (the captured rows, then older copies of them with new ids and numbers). */
+const morePage = {
+  ...searchResult(
+    Array.from({ length: 20 }, (_, i) =>
+      i < searchRows.length
+        ? searchRows[i]
+        : {
+            ...searchRows[i % searchRows.length],
+            id: 200 + i,
+            invoiceNumber: `DEMO-${100 + i}`,
+            invoiceDate: `2026-08-${String(28 - i).padStart(2, '0')}`,
+          },
+    ),
+  ),
+  rowCount: 33,
+  nextOffset: 20,
+  summary: { ...searchAll.summary, count: 33 },
+};
+/** The newest row is still waiting for review. */
+const waitingResult = searchResult([
+  {
+    ...searchRows[0],
+    id: 14,
+    invoiceNumber: 'VIS-0002',
+    invoiceDate: '2026-12-07',
+    status: 'PendingReview',
+    amount: 590,
+    total: 590,
+    hasFile: true,
+  },
+  ...searchRows,
+]);
+
 const heading = (text: string) => (page: Page) =>
   expect(page.getByRole('heading', { name: text })).toBeVisible();
 const text = (value: string | RegExp) => (page: Page) =>
@@ -329,7 +390,8 @@ const periodReady = async (page: Page) => {
   await expect(page.locator('.period-lead')).toBeVisible();
   await expect(page.locator('.waiting-list')).toBeVisible();
 };
-const invoicesReady = text(/מציג \d+ מתוך \d+ חשבוניות/);
+/** The invoices list is ready once the count under the rows is in (it follows the rows). */
+const invoicesReady = (page: Page) => expect(page.locator('.inv-shown')).toBeVisible();
 const uploadReady = (page: Page) => expect(page.locator('#up-pending-title')).toBeVisible();
 const reviewReady = (page: Page) => expect(page.locator('app-document-viewer img')).toBeVisible();
 // Settings is one screen: wait for its last section and for both lists (or their error states).
@@ -732,34 +794,113 @@ export const SCENARIOS: Scenario[] = [
     open: openDialog('דחה'),
   },
 
-  // ---- Invoices ----
+  // ---- Invoices (R6.1): the list, with search, filters, one summary card and "עוד 20" ----
   { name: 'invoices', path: '/invoices', ready: invoicesReady },
   {
+    // Nothing yet, and no filter: a sentence and the capture action.
     name: 'invoices-empty',
     path: '/invoices',
-    overrides: { [`GET ${url.invoices}`]: { body: [] } },
-    ready: text('אין חשבוניות תואמות לחיפוש.'),
+    overrides: { [`GET ${url.search}`]: { body: searchResult([]) } },
+    ready: text('עדיין אין כאן חשבוניות'),
+  },
+  {
+    // A search that finds nothing: a sentence and "ניקוי מסננים".
+    name: 'invoices-no-results',
+    path: '/invoices?q=xyz',
+    overrides: { [`GET ${url.search}?q=xyz`]: { body: searchResult([]) } },
+    ready: text('אין חשבוניות שמתאימות לחיפוש ולמסננים.'),
   },
   {
     name: 'invoices-error',
     path: '/invoices',
-    overrides: { [`GET ${url.invoices}`]: serverError },
-    ready: text('טעינת החשבוניות נכשלה.'),
+    overrides: { [`GET ${url.search}`]: serverError },
+    ready: text('אירעה שגיאה לא צפויה'),
   },
   {
-    name: 'invoices-delete-dialog',
+    // Home's supplier link: December and "ספק לדוגמה בע״מ", as active chips with ✕. On a
+    // phone the filters button counts them, "מסננים (2)".
+    name: 'invoices-filters',
+    path: '/invoices?period=2026-12-01&supplierId=1',
+    overrides: {
+      [`GET ${url.search}?period=2026-12-01&supplierId=1`]: { body: decemberOfSupplier1 },
+    },
+    ready: async (page) => {
+      await invoicesReady(page);
+      await expect(page.locator('.inv-active-chip')).toHaveCount(2);
+    },
+  },
+  {
+    // Phone: the filters sheet, with the two filters chosen.
+    name: 'invoices-filters-sheet',
+    path: '/invoices?period=2026-12-01&supplierId=1',
+    overrides: {
+      [`GET ${url.search}?period=2026-12-01&supplierId=1`]: { body: decemberOfSupplier1 },
+    },
+    ready: invoicesReady,
+    open: async (page) => {
+      await click('מסננים (2)')(page);
+      await expect(page.getByRole('dialog', { name: 'סינון החשבוניות' })).toBeVisible();
+    },
+    only: phone,
+  },
+  {
+    // Tablet and desktop: a filter chip's menu, here the suppliers.
+    name: 'invoices-supplier-menu',
     path: '/invoices',
     ready: invoicesReady,
-    open: openDialog('מחיקה'),
+    open: async (page) => {
+      await click(/^ספק$/)(page);
+      await expect(page.getByRole('menuitem', { name: 'כל הספקים' })).toBeFocused();
+    },
+    only: notPhone,
   },
   {
+    // A 400 for a range that ends before it starts: the message at the dates.
+    name: 'invoices-range-error',
+    path: '/invoices?from=2026-12-10&to=2026-12-01',
+    overrides: {
+      [`GET ${url.search}?from=2026-12-10&to=2026-12-01`]: {
+        status: 400,
+        body: {
+          title: 'One or more validation errors occurred.',
+          status: 400,
+          errors: { To: ['תאריך הסיום מוקדם מתאריך ההתחלה.'] },
+        },
+      },
+    },
+    ready: text('תאריך הסיום מוקדם מתאריך ההתחלה.'),
+  },
+  {
+    // More than 20: the first 20 and "עוד 20" under them.
+    name: 'invoices-more',
+    path: '/invoices',
+    overrides: { [`GET ${url.search}`]: { body: morePage } },
+    ready: async (page) => {
+      await invoicesReady(page);
+      await expect(page.getByRole('button', { name: 'עוד 20' })).toBeVisible();
+    },
+  },
+  {
+    // An invoice still waiting for review: listed with "לבדיקה", and the summary says it isn't
+    // in the total.
+    name: 'invoices-waiting',
+    path: '/invoices',
+    overrides: { [`GET ${url.search}`]: { body: waitingResult } },
+    ready: async (page) => {
+      await invoicesReady(page);
+      await text('ועוד אחת שמחכה לבדיקה ועדיין לא בסכום')(page);
+    },
+  },
+  {
+    // Desktop's "מקור" column: "פתח מקור" opens the original file in a side sheet.
     name: 'invoices-file-drawer',
     path: '/invoices',
     ready: invoicesReady,
     open: async (page) => {
-      await click('צפה בקובץ')(page);
+      await click('פתח מקור')(page);
       await expect(page.locator('.inv-file-drawer app-document-viewer img')).toBeVisible();
     },
+    only: (combo) => combo.viewport === 'desktop',
   },
 
   // ---- Invoice form: manual entry and edit ----

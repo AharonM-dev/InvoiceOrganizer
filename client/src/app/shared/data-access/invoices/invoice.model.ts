@@ -207,3 +207,52 @@ export interface InvoiceHeaderValue {
   dueDate?: string | null;
   isPaid?: boolean;
 }
+
+/**
+ * The query of GET /api/invoices/search (server: DTOs/InvoiceSearchDto.cs). Every part is
+ * optional and they combine with AND. Dates are `yyyy-MM-dd`; `to` is inclusive.
+ */
+export interface InvoiceSearchQuery {
+  /** Supplier name or invoice number; an amount when it reads as one ("450", "1,234.50"). */
+  q?: string;
+  /** A period's first day, as GET /api/periods names it. */
+  period?: string;
+  supplierId?: number;
+  /** The invoice's own category. */
+  categoryId?: number;
+  /** Only invoices with no category of their own. */
+  noCategory?: boolean;
+  from?: string;
+  to?: string;
+  /** 0, then the response's `nextOffset` for the next 20. */
+  offset?: number;
+}
+
+/** A row of the search: a list row with the supplier and the invoice's own category. */
+export interface InvoiceSearchRow extends InvoiceListDto {
+  supplierId: number;
+  categoryId: number | null;
+  categoryName: string | null;
+}
+
+/** Sums over every matching row on all pages: approved invoices only (spec §5.1). */
+export interface InvoiceSearchSummary {
+  /** Approved invoices summed. */
+  count: number;
+  /** Including VAT. */
+  total: number;
+  preVat: number;
+  vat: number;
+  /** Matching invoices still waiting for review, listed but not summed. */
+  notCounted: number;
+}
+
+/** GET /api/invoices/search: up to 20 rows, newest date first, and one summary of all matches. */
+export interface InvoiceSearchResult {
+  items: InvoiceSearchRow[];
+  /** Every matching row, on all pages. */
+  rowCount: number;
+  /** The offset of the next 20; null on the last page. */
+  nextOffset: number | null;
+  summary: InvoiceSearchSummary;
+}

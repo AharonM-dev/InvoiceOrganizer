@@ -300,6 +300,75 @@ export const COPY = {
     },
   },
 
+  /** The invoices list, the archive (spec §4.2, §5.1, B3 §4). */
+  invoices: {
+    title: 'חשבוניות',
+    /** Accessible name of the search field. */
+    search: 'חיפוש חשבוניות',
+    searchPlaceholder: 'חיפוש לפי ספק, מספר או סכום',
+    /** The phone's button, with the number of filters on. */
+    filters: (count: number) => (count > 0 ? `מסננים (${count})` : 'מסננים'),
+    /** Accessible name of the filter chips' group (tablet and desktop) and of the phone sheet. */
+    filtersLabel: 'סינון החשבוניות',
+    /** The phone sheet's button: the filters apply as they change, this closes it. */
+    showResults: 'הצג תוצאות',
+    period: 'תקופה',
+    supplier: 'ספק',
+    category: 'קטגוריה',
+    range: 'טווח',
+    rangeLabel: 'טווח תאריכים',
+    allPeriods: 'כל התקופות',
+    allSuppliers: 'כל הספקים',
+    allCategories: 'כל הקטגוריות',
+    noCategory: 'ללא קטגוריה',
+    from: 'מתאריך',
+    to: 'עד תאריך',
+    /** An active range's chip, dates as dd/MM/yyyy. */
+    rangeChip: (from: string | null, to: string | null) =>
+      from && to ? `${from} – ${to}` : from ? `מ־${from}` : `עד ${to}`,
+    /** Accessible name of an active filter's ✕. */
+    removeFilter: (label: string) => `הסרת המסנן: ${label}`,
+    clearFilters: 'ניקוי מסננים',
+    /** The summary card (spec §5.1): approved invoices only, including VAT. */
+    count: (count: number) => (count === 1 ? 'חשבונית אחת' : `${count} חשבוניות`),
+    totalLabel: 'סה״כ כולל מע״מ',
+    preVat: 'לפני מע״מ',
+    vat: 'סכום המע״מ',
+    notCounted: (count: number) =>
+      count === 1
+        ? 'ועוד אחת שמחכה לבדיקה ועדיין לא בסכום'
+        : `ועוד ${count} שמחכות לבדיקה ועדיין לא בסכום`,
+    columns: {
+      supplier: 'ספק',
+      date: 'תאריך',
+      number: 'מספר',
+      category: 'קטגוריה',
+      total: 'סה״כ',
+      source: 'מקור',
+    },
+    /** Accessible name of the table and the phone list. */
+    listLabel: 'רשימת החשבוניות',
+    uncategorized: 'ללא קטגוריה',
+    unknownSupplier: 'ספק לא ידוע',
+    /** The desktop "מקור" column without a file. */
+    manual: 'הוזנה ידנית',
+    /** The phone row's second line without a file (spec §7). */
+    manualNoFile: 'הוזנה ידנית, אין קובץ',
+    openSource: 'פתח מקור',
+    /** The file sheet's second line and the viewer's name (spec §7). */
+    invoiceNumber: (number: string) => `חשבונית #${number}`,
+    originalFile: 'החשבונית המקורית',
+    /** "עוד 20" in every list (G4-04). */
+    more: 'עוד 20',
+    /** Under the list, and announced after "עוד 20". */
+    shown: (shown: number, total: number) =>
+      total === 1 ? 'מוצגת חשבונית אחת' : `מוצגות ${shown} מתוך ${total} חשבוניות`,
+    loading: 'טוען חשבוניות…',
+    empty: 'עדיין אין כאן חשבוניות. הוסף את הראשונה והיא תופיע כאן.',
+    noResults: 'אין חשבוניות שמתאימות לחיפוש ולמסננים.',
+    loadFailed: 'לא הצלחנו לטעון את החשבוניות.',
+  },
+
   layout: {
     /** The one-column shell of the login and register forms. */
     authLayout: {
