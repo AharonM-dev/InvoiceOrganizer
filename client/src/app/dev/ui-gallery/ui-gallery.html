@@ -261,6 +261,50 @@
     </div>
   </section>
 
+  <section id="field" class="wf-surface gal-section">
+    <div class="wf-card-head">
+      <div>
+        <h2 class="wf-card-title">app-field</h2>
+        <p class="wf-card-sub">
+          label, hint, mark (מהמסמך / תוקן ידנית), help, error, warnings, group. [appFieldControl]
+          מחבר את ה־id, aria-describedby ו־aria-invalid. בשדה צר הסימון הוא אייקון בלבד.
+        </p>
+      </div>
+    </div>
+    <div class="gal-grid">
+      <app-field label="מספר חשבונית" mark="מהמסמך" markIcon="pi-file">
+        <input appFieldControl class="wf-input" value="INV-2026-118" />
+      </app-field>
+      <app-field label="סה״כ" mark="תוקן ידנית" markIcon="pi-pencil">
+        <input appFieldControl class="wf-input" value="1,179.88" dir="ltr" />
+      </app-field>
+      <app-field label="מספר הקצאה" help="מספר הקצאה הוא בן 9 ספרות" [warnings]="galleryWarnings">
+        <input appFieldControl class="wf-input" />
+      </app-field>
+      <app-field label="תאריך" error="יש להזין תאריך.">
+        <input appFieldControl class="wf-input" type="date" />
+      </app-field>
+      <app-field label="פריטים" hint="לא חובה" group>
+        <input class="wf-input" aria-label="שם פריט" value="כיסא משרדי" />
+      </app-field>
+    </div>
+  </section>
+
+  <section id="chip" class="wf-surface gal-section">
+    <div class="wf-card-head">
+      <div>
+        <h2 class="wf-card-title">app-chip</h2>
+        <p class="wf-card-sub">תווית קטנה וניטרלית, עם אייקון אופציונלי</p>
+      </div>
+    </div>
+    <div class="gal-row">
+      <app-chip icon="pi-file">מהמסמך</app-chip>
+      <app-chip icon="pi-pencil">תוקן ידנית</app-chip>
+      <app-chip icon="pi-plus">ספק חדש · יישמר עם האישור</app-chip>
+      <app-chip>בלי אייקון</app-chip>
+    </div>
+  </section>
+
   <section id="page-state" class="wf-surface gal-section">
     <div class="wf-card-head">
       <div>

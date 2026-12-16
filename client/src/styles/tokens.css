@@ -35,7 +35,7 @@
   --wf-warn: #7a4300;
   --wf-warn-dim: #fff0d4;
   --wf-warn-ring: #b86e00; /* border of a field with a warning */
-  --wf-warn-field: #fffaf0; /* fill of a field with a warning; not used yet */
+  --wf-warn-field: #fffaf0; /* fill of a field with a warning */
   --wf-danger: #a8261b;
   --wf-danger-dim: #fde9e7;
 

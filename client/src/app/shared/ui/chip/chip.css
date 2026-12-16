@@ -1,0 +1,27 @@
+/* A small neutral chip (spec §6: pill radius full; micro type). */
+:host {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 1px 8px;
+  border-radius: var(--wf-radius-pill);
+  font-size: var(--wf-font-size-sm);
+  font-weight: var(--wf-weight-medium);
+  line-height: 1.5;
+  color: var(--wf-text-secondary);
+  background: var(--wf-neutral-dim);
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.pi {
+  flex-shrink: 0;
+  font-size: 11px;
+}
+
+.chip-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

@@ -1,0 +1,267 @@
+<div class="wf-page ip">
+  @if (view().kind === 'loading') {
+    <app-page-state state="loading" layout="centered-row" [message]="copy.loading" />
+  }
+
+  @if (errorView(); as v) {
+    <app-page-state state="error" layout="hero" icon="pi pi-file" [message]="v.message">
+      <a class="wf-btn wf-btn-primary" [routerLink]="backTarget().route">{{
+        backTarget().label
+      }}</a>
+    </app-page-state>
+  }
+
+  @if (view().kind === 'rejected') {
+    <app-page-state state="empty" layout="hero" icon="pi pi-trash" [message]="copy.states.rejected">
+      <a class="wf-btn wf-btn-primary" [routerLink]="backTarget().route">{{
+        backTarget().label
+      }}</a>
+    </app-page-state>
+  }
+
+  @if (readingView(); as v) {
+    <header class="ip-head">
+      <h1 class="ip-title">{{ copy.title }}</h1>
+      <app-status-pill tone="neutral" icon="pi-clock">{{ status.reading }}</app-status-pill>
+    </header>
+    <div class="ip-body">
+      <section class="ip-fields wf-surface ip-state" role="status">
+        <p>{{ copy.states.readingLine }}</p>
+      </section>
+      <ng-container
+        *ngTemplateOutlet="original; context: { $implicit: { documentId: v.documentId } }"
+      />
+    </div>
+  }
+
+  @if (failedView(); as v) {
+    <header class="ip-head">
+      <h1 class="ip-title">{{ copy.title }}</h1>
+      <app-status-pill tone="danger" icon="pi-times-circle">{{ status.failed }}</app-status-pill>
+    </header>
+    @if (banner()) {
+      <app-alert class="ip-banner" dismissible (closed)="banner.set('')">{{ banner() }}</app-alert>
+    }
+    <div class="ip-body">
+      <section class="ip-fields wf-surface ip-state" [attr.aria-label]="status.failed">
+        <p class="ip-state-reason">{{ failureReasons[v.failureCode] }}</p>
+        <p>{{ copy.states.failedLine }}</p>
+        <div class="ip-state-actions">
+          <button
+            type="button"
+            class="wf-btn wf-btn-primary"
+            [disabled]="retrying()"
+            (click)="retry(v.documentId)"
+          >
+            <i class="pi pi-refresh" aria-hidden="true"></i>
+            <span>{{ common.retry }}</span>
+          </button>
+          <button type="button" class="wf-btn" (click)="fillByHand(v.documentId)">
+            <i class="pi pi-pencil" aria-hidden="true"></i>
+            <span>{{ copy.actions.fillByHand }}</span>
+          </button>
+          <button type="button" class="wf-btn wf-btn-ghost ip-danger" (click)="requestDelete()">
+            <i class="pi pi-trash" aria-hidden="true"></i>
+            <span>{{ copy.actions.delete }}</span>
+          </button>
+        </div>
+      </section>
+      <ng-container
+        *ngTemplateOutlet="original; context: { $implicit: { documentId: v.documentId } }"
+      />
+    </div>
+  }
+
+  @if (editView(); as v) {
+    @let ed = v.editor;
+    <header class="ip-head">
+      <h1 class="ip-title">{{ v.title }}</h1>
+      <app-status-pill
+        [tone]="ed.kind === 'saved' ? 'success' : 'warn'"
+        [icon]="ed.kind === 'saved' ? 'pi-check-circle' : 'pi-eye'"
+        >{{ modeLabel() }}</app-status-pill
+      >
+      @if (!v.file) {
+        <span class="ip-nofile">{{ copy.noFile }}</span>
+      }
+      @if (ed.kind === 'saved') {
+        <div class="ip-more">
+          <button
+            #moreTrigger
+            type="button"
+            class="wf-btn wf-btn-ghost ip-more-trigger"
+            [attr.aria-label]="copy.actions.more"
+            [attr.aria-haspopup]="device.phone() ? 'dialog' : 'menu'"
+            [attr.aria-expanded]="device.phone() ? moreSheetOpen() : moreMenu.isOpen()"
+            [attr.aria-controls]="device.phone() ? null : moreMenu.id"
+            (click)="openMore(moreTrigger, moreMenu)"
+            (keydown)="device.phone() || moreMenu.onTriggerKeydown($event, moreTrigger)"
+          >
+            <i class="pi pi-ellipsis-h" aria-hidden="true"></i>
+          </button>
+          <app-menu #moreMenu [label]="copy.actions.more">
+            <button appMenuItem type="button" class="ip-danger" (click)="requestDelete()">
+              <i class="pi pi-trash" aria-hidden="true"></i>
+              <span>{{ copy.actions.delete }}</span>
+            </button>
+          </app-menu>
+        </div>
+      }
+      <div class="ip-actions ip-actions-top">
+        <ng-container *ngTemplateOutlet="actions" />
+      </div>
+    </header>
+
+    @if (inExportedPeriod()) {
+      <p class="ip-note">
+        <i class="pi pi-info-circle" aria-hidden="true"></i>
+        <span>{{ copy.exportedNote }}</span>
+      </p>
+    }
+    @if (banner()) {
+      <app-alert class="ip-banner" dismissible (closed)="banner.set('')">{{ banner() }}</app-alert>
+    }
+
+    <div
+      class="ip-body"
+      [class.ip-body-single]="!v.file"
+      [class.ip-slide]="sliding()"
+      (animationend)="onSlideEnd()"
+    >
+      @if (v.file) {
+        <ng-container *ngTemplateOutlet="original; context: { $implicit: v.file }" />
+      }
+
+      <section class="ip-fields" [attr.aria-label]="copy.fieldsRegion">
+        @if (currentWarning(); as w) {
+          <section class="ip-warnings" [attr.aria-label]="copy.warnings.region">
+            <p class="ip-warnings-head">
+              <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+              <span class="ip-warnings-count">{{ status.toCheck(warnings().length) }}</span>
+              <span class="ip-warnings-ok">{{ copy.warnings.canApprove }}</span>
+            </p>
+            <p class="ip-warnings-text" aria-live="polite">{{ w.text }}</p>
+            <div class="ip-warnings-nav">
+              @if (warnings().length > 1) {
+                <button
+                  type="button"
+                  class="wf-btn wf-btn-ghost ip-icon-btn"
+                  [attr.aria-label]="copy.warnings.previous"
+                  (click)="stepWarning(-1)"
+                >
+                  <i class="pi pi-chevron-right" aria-hidden="true"></i>
+                </button>
+                <span class="ip-warnings-pos">{{
+                  copy.warnings.position(warningPosition(), warnings().length)
+                }}</span>
+                <button
+                  type="button"
+                  class="wf-btn wf-btn-ghost ip-icon-btn"
+                  [attr.aria-label]="copy.warnings.next"
+                  (click)="stepWarning(1)"
+                >
+                  <i class="pi pi-chevron-left" aria-hidden="true"></i>
+                </button>
+              }
+              <button type="button" class="wf-btn ip-goto" (click)="goToWarning(w)">
+                {{ copy.warnings.goTo }}
+              </button>
+            </div>
+          </section>
+        } @else if (ed.kind === 'draft') {
+          <p class="ip-allmatch">
+            <i class="pi pi-check-circle" aria-hidden="true"></i>
+            <span>{{ status.allMatch }}</span>
+          </p>
+        }
+
+        <app-invoice-fields
+          [editor]="ed"
+          [errors]="fieldErrors()"
+          [disabled]="saving()"
+          [(moreOpen)]="moreOpen"
+        />
+
+        <div class="ip-actions ip-actions-bottom">
+          <ng-container *ngTemplateOutlet="actions" />
+        </div>
+      </section>
+    </div>
+  }
+</div>
+
+<!-- The original, beside the fields (desktop) or above them (tablet, phone). -->
+<ng-template #original let-file>
+  <aside class="ip-original" [class.is-hidden]="originalHidden()" [attr.aria-label]="copy.original">
+    <button
+      type="button"
+      class="wf-btn wf-btn-ghost ip-original-toggle"
+      aria-controls="ip-original-body"
+      [attr.aria-expanded]="!originalHidden()"
+      (click)="originalHidden.set(!originalHidden())"
+    >
+      <i [class]="originalHidden() ? 'pi pi-eye' : 'pi pi-eye-slash'" aria-hidden="true"></i>
+      <span>{{ originalHidden() ? copy.showOriginal : copy.hideOriginal }}</span>
+    </button>
+    <div id="ip-original-body" class="ip-original-body">
+      <app-document-viewer
+        [documentId]="file.documentId ?? null"
+        [invoiceId]="file.invoiceId ?? null"
+        [label]="copy.original"
+      />
+    </div>
+  </aside>
+</ng-template>
+
+<!-- "אשר והמשך לבאה" / "שמור", and "מחק מסמך" while reviewing. At the top on desktop; at the bottom,
+     fixed above the safe area, on tablet and phone. -->
+<ng-template #actions>
+  @if (showPrimary()) {
+    <button
+      type="button"
+      class="wf-btn wf-btn-primary ip-primary"
+      [disabled]="saving() || deleting()"
+      [attr.aria-busy]="saving() || null"
+      (click)="submit()"
+    >
+      <i [class]="saving() ? 'pi pi-spin pi-spinner' : 'pi pi-check'" aria-hidden="true"></i>
+      <span>{{ primaryLabel() }}</span>
+    </button>
+  }
+  @if (approving()) {
+    <button
+      type="button"
+      class="wf-btn wf-btn-ghost ip-danger"
+      [disabled]="saving() || deleting()"
+      (click)="requestDelete()"
+    >
+      <i class="pi pi-trash" aria-hidden="true"></i>
+      <span>{{ copy.actions.delete }}</span>
+    </button>
+  }
+</ng-template>
+
+@if (device.phone() && editor()?.kind === 'saved') {
+  <app-bottom-sheet
+    [open]="moreSheetOpen()"
+    [label]="copy.actions.more"
+    (closeRequest)="moreSheetOpen.set(false)"
+  >
+    <button type="button" class="wf-sheet-action ip-danger" (click)="deleteFromSheet()">
+      <i class="pi pi-trash" aria-hidden="true"></i>
+      <span>{{ copy.actions.delete }}</span>
+    </button>
+  </app-bottom-sheet>
+}
+
+<app-confirm-dialog
+  [open]="confirmDelete()"
+  [header]="copy.deleteConfirm.title"
+  [message]="copy.deleteConfirm.message"
+  [confirmLabel]="copy.actions.delete"
+  confirmIcon="pi pi-trash"
+  confirmSeverity="danger"
+  [busy]="deleting()"
+  (confirmed)="delete()"
+  (cancelled)="cancelDelete()"
+/>

@@ -51,7 +51,65 @@ export interface InvoiceDetailDto {
   isPaid: boolean;
   hasFile: boolean;
   uploadedDocumentId: number | null;
+  /** Where each field's value came from; null for an invoice entered by hand (no extraction). */
+  fieldSources: FieldSources | null;
   items: InvoiceItemDetailDto[];
+}
+
+/** Server: Services/Invoices/FieldSources.cs. Codes only; the client words them (G3-03). */
+export type FieldSource = 'document' | 'edited' | 'none';
+
+/** The fields extraction can fill. The category is not extracted, so it has no entry. */
+export interface FieldSources {
+  supplier: FieldSource;
+  invoiceNumber: FieldSource;
+  invoiceDate: FieldSource;
+  documentType: FieldSource;
+  subtotal: FieldSource;
+  vatAmount: FieldSource;
+  total: FieldSource;
+  allocationNumber: FieldSource;
+  currency: FieldSource;
+  dueDate: FieldSource;
+  items: FieldSource;
+}
+
+/** The stable codes of ExtractedDataValidator's findings (server: DTOs/Ocr/ExtractedData.cs). */
+export type CheckCode =
+  | 'no-lines'
+  | 'line-mismatch'
+  | 'lines-vs-subtotal'
+  | 'lines-vs-total'
+  | 'totals-mismatch'
+  | 'tax-id-check-digit'
+  | 'no-date'
+  | 'future-date'
+  | 'old-date'
+  | 'allocation-missing';
+
+/** One finding: a code and only the values that code uses (the others are left out). */
+export interface ExtractionCheck {
+  code: CheckCode;
+  /** 1-based line number (line-mismatch). */
+  line?: number;
+  computed?: number;
+  printed?: number;
+  subtotal?: number;
+  vatAmount?: number;
+  total?: number;
+  taxId?: string;
+  /** ISO date, YYYY-MM-DD. */
+  date?: string;
+  years?: number;
+  /** Pre-VAT amount above which an allocation number is needed (allocation-missing). */
+  threshold?: number;
+}
+
+/** A row of GET /api/rules/allocation-thresholds: from this date, above this pre-VAT amount. */
+export interface AllocationThreshold {
+  /** ISO date, YYYY-MM-DD. */
+  from: string;
+  preVatAbove: number;
 }
 
 export interface SaveInvoiceItemRequest {
@@ -63,7 +121,10 @@ export interface SaveInvoiceItemRequest {
 
 /** Body of POST /api/invoices (manual entry) and PUT /api/invoices/{id} (edit). */
 export interface SaveInvoiceRequest {
+  /** With none, the server matches the supplier by tax id, then name, or creates it (Q-09). */
   supplierId: number | null;
+  supplierName: string | null;
+  supplierTaxId: string | null;
   invoiceNumber: string;
   /** ISO date, YYYY-MM-DD. */
   invoiceDate: string | null;
@@ -115,9 +176,17 @@ export interface ExtractedData {
   /** Default category for lines without one. */
   categoryId?: number | null;
   items: ExtractedItemDto[];
-  /** Non-blocking validation findings (Hebrew), shown on the review screen. */
-  warnings: string[];
+  /** The server's Hebrew text of the findings. Not shown: the client words `checks` (Q-10). */
+  warnings?: string[];
+  /** Non-blocking findings, as codes (spec §5.2a). */
+  checks?: ExtractionCheck[];
 }
+
+/** The `code` of a 409 from GET /api/ocr/draft/{id} or POST /api/ocr/validate. */
+export type DraftConflictCode = 'reading' | 'failed' | 'saved' | 'rejected';
+
+/** Why a read failed (server: FailureCodes), on a 409 with code `failed`. */
+export type ReadFailureCode = 'unsupported-file' | 'service-unavailable' | 'unreadable';
 
 /** Success response of POST /api/ocr/validate. Errors arrive as ProblemDetails. */
 export interface SaveDraftResult {
@@ -185,25 +254,4 @@ export interface YearSummaryDto {
   year: number;
   count: number;
   total: number;
-}
-
-/**
- * The invoice fields beyond number, date, supplier and lines. Shared by the review screen (an
- * extracted draft) and the invoice form (manual entry and edit), so both read and write the same
- * names the server uses.
- */
-export interface InvoiceHeaderValue {
-  documentType?: DocumentType | null;
-  /** Default category for lines without one. */
-  categoryId?: number | null;
-  /** Amounts as printed on the document. */
-  subtotal?: number | null;
-  vatAmount?: number | null;
-  total?: number | null;
-  /** ISO 4217, e.g. "ILS". */
-  currency?: string | null;
-  allocationNumber?: string | null;
-  /** ISO date, YYYY-MM-DD. */
-  dueDate?: string | null;
-  isPaid?: boolean;
 }

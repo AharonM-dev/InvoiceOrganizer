@@ -1,13 +1,10 @@
 import { Injectable } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { map, Observable } from 'rxjs';
-import {
-  Invoice,
-  InvoiceDetailDto,
-  SaveInvoiceRequest,
-} from '../../../shared/data-access/invoices/invoice.model';
+import { Invoice } from '../../../shared/data-access/invoices/invoice.model';
 import { environment } from '../../../../environments/environment';
 
+/** The invoice list. The invoice screen has its own calls (features/invoice). */
 @Injectable({
   providedIn: 'root',
 })
@@ -29,20 +26,6 @@ export class InvoiceService {
     return this.http
       .get<any[]>(this.apiUrl, { params })
       .pipe(map((backendInvoices) => backendInvoices.map((b) => this.mapListItem(b))));
-  }
-
-  getDetail(id: number): Observable<InvoiceDetailDto> {
-    return this.http.get<InvoiceDetailDto>(`${this.apiUrl}/${id}`);
-  }
-
-  /** Manual entry, without a file. */
-  create(request: SaveInvoiceRequest): Observable<InvoiceDetailDto> {
-    return this.http.post<InvoiceDetailDto>(this.apiUrl, request);
-  }
-
-  /** Replaces the header fields and all the lines; the status and the file are kept. */
-  update(id: number, request: SaveInvoiceRequest): Observable<InvoiceDetailDto> {
-    return this.http.put<InvoiceDetailDto>(`${this.apiUrl}/${id}`, request);
   }
 
   delete(id: number): Observable<void> {

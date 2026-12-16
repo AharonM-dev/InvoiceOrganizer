@@ -442,3 +442,10 @@
 .wf-sheet-action-primary > .pi {
   color: inherit;
 }
+
+/* A field with a warning (app-field's control, spec §4.3): an amber ring and fill, never
+   blocking. An error (aria-invalid) wins. */
+.wf-input.is-warned:not([aria-invalid='true']) {
+  border-color: var(--wf-warn-ring);
+  background: var(--wf-warn-field);
+}

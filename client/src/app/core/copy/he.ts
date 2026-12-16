@@ -408,6 +408,175 @@ export const COPY = {
     },
   },
 
+  /** The invoice screen, in its two modes "לבדיקה" and "שמורה" (spec §4.3, §5.2a, §7). */
+  invoice: {
+    title: 'חשבונית',
+    titleNew: 'חשבונית חדשה',
+    /** The mode, in a status pill beside the title (spec §3: לבדיקה → מאושרת). */
+    toReview: 'לבדיקה',
+    approved: 'מאושרת',
+    loading: 'טוען את החשבונית…',
+    /** Accessible name of the column with the fields. */
+    fieldsRegion: 'פרטי החשבונית',
+    fields: {
+      supplier: 'ספק',
+      /** The select's first option: no supplier from the list, so the one typed below. */
+      supplierNew: 'ספק חדש, לא מהרשימה',
+      supplierSearch: 'חפש ספק',
+      noSuppliers: 'אין ספקים עדיין',
+      noSupplierFound: 'לא נמצא ספק בשם הזה',
+      supplierName: 'שם הספק',
+      supplierTaxId: 'ח.פ.',
+      /** A supplier the user doesn't have yet (spec §4.3). */
+      newSupplier: 'ספק חדש · יישמר עם האישור',
+      /** What the document says, under a supplier picked from the list. */
+      inDocument: (details: string) => `במסמך: ${details}`,
+      taxIdShort: (taxId: string) => `ח.פ. ${taxId}`,
+      number: 'מספר חשבונית',
+      date: 'תאריך',
+      documentType: 'סוג מסמך',
+      documentTypeNone: 'לא נבחר',
+      category: 'קטגוריה',
+      categoryNone: 'ללא קטגוריה',
+      preVat: 'לפני מע״מ',
+      vat: 'סכום המע״מ',
+      total: 'סה״כ',
+      allocationNumber: 'מספר הקצאה',
+      /** A hint only: any value counts as present, as on the server. */
+      allocationHint: 'מספר הקצאה הוא בן 9 ספרות',
+      lines: 'פריטים',
+      optional: 'לא חובה',
+      lineName: 'שם פריט',
+      unitPrice: 'מחיר ליחידה',
+      quantity: 'כמות',
+      lineAmount: 'סכום שורה',
+      lineCategory: 'קטגוריה',
+      /** A line with no category of its own counts under the invoice's. */
+      lineCategoryDefault: 'כמו החשבונית',
+      /** The accessible name of a line's group, and of its delete button. */
+      line: (n: number) => `שורה ${n}`,
+      removeLine: (n: number) => `מחק את שורה ${n}`,
+      addLine: 'הוסף שורה',
+      noLines: 'אין פריטים. אפשר לשמור בלעדיהם, כשיש סכום.',
+      itemsSum: 'סכום הפריטים',
+      /** After "סכום הפריטים": the printed pre-VAT amount it is compared with. */
+      itemsSumAgainst: (amount: string) => `לפני מע״מ בחשבונית: ${amount}`,
+      itemsSumMatches: 'תואם לחשבונית',
+      more: 'פרטים נוספים',
+      moreSummary: 'מטבע, תאריך לתשלום, שולמה',
+      currency: 'מטבע',
+      dueDate: 'תאריך לתשלום',
+      paid: 'שולמה',
+    },
+    original: 'החשבונית המקורית',
+    noFile: 'הוזנה ידנית, אין קובץ',
+    hideOriginal: 'הסתר מקור',
+    showOriginal: 'הצג מקור',
+    actions: {
+      /** "לבדיקה" (spec §7): the next waiting invoice opens after it; on a phone the short one. */
+      approveNext: 'אשר והמשך לבאה',
+      approveNextShort: 'אשר והמשך',
+      /** The last one waiting. */
+      approve: 'אשר',
+      approving: 'מאשר…',
+      /** "שמורה", only while something changed. */
+      save: 'שמור',
+      saving: 'שומר…',
+      delete: 'מחק מסמך',
+      /** The "⋯" button of a saved invoice. */
+      more: 'פעולות נוספות',
+      fillByHand: 'מלא ידנית',
+    },
+    deleteConfirm: {
+      title: 'מחק מסמך',
+      message: 'המסמך יימחק ולא ייכלל בסכומים',
+    },
+    /** Toasts. */
+    lastApproved: 'אושרה. זו הייתה האחרונה',
+    changesSaved: 'השינויים נשמרו',
+    deleted: 'המסמך נמחק',
+    /** In an exported or sent period (G4-05 a). */
+    exportedNote:
+      'התקופה של החשבונית כבר יוצאה לרו״ח. שמירה או מחיקה יסמנו אותה "השתנתה מאז הייצוא".',
+    /** The document is not a draft to review (a 409 on load). */
+    states: {
+      readingLine: 'המערכת קוראת את החשבונית. השדות יופיעו כאן כשהקריאה תסתיים.',
+      failedLine: 'אפשר לנסות לקרוא שוב, או למלא את הפרטים ידנית מול הקובץ.',
+      rejected: 'המסמך נמחק, ולא נכלל בסכומים.',
+      savedGone: 'החשבונית של המסמך הזה נמחקה.',
+      notFound: 'החשבונית לא נמצאה.',
+      documentNotFound: 'המסמך לא נמצא.',
+      corrupt: 'לא הצלחנו לפתוח את מה שנקרא מהמסמך. אפשר למחוק אותו ולהעלות שוב.',
+      loadFailed: 'לא הצלחנו לטעון את החשבונית. נסה שוב.',
+    },
+    /** The warnings at the top (spec §4.3, Q-10). */
+    warnings: {
+      /** Accessible name of the area. */
+      region: 'דברים לבדוק',
+      position: (index: number, count: number) => `${index} מתוך ${count}`,
+      previous: 'הקודם',
+      next: 'הבא',
+      goTo: 'עבור לשדה',
+      canApprove: 'אפשר לאשר גם כך',
+    },
+    /** Checked before sending, and the server's 400s the client words itself. */
+    errors: {
+      numberRequired: 'יש להזין מספר חשבונית.',
+      dateRequired: 'יש להזין תאריך.',
+      supplierRequired: 'יש לבחור ספק מהרשימה, או להזין את שם הספק.',
+      supplierNotFound: 'הספק שנבחר כבר לא ברשימה. בחר ספק אחר.',
+      taxIdInvalid: 'ח.פ. הוא עד 9 ספרות.',
+      currencyInvalid: 'קוד מטבע הוא 3 אותיות, למשל ILS.',
+      dueBeforeDate: 'תאריך התשלום לא יכול להיות לפני תאריך החשבונית.',
+      lineName: 'יש להזין שם לכל פריט.',
+      linePrice: 'יש להזין מחיר ליחידה לכל פריט.',
+      lineQuantity: 'הכמות בכל פריט צריכה להיות גדולה מ־0.',
+      totalNeeded: 'בלי פריטים, יש להזין סה״כ, או לפני מע״מ וסכום המע״מ.',
+      fixFields: 'יש שדות לתקן לפני השמירה. הם מסומנים למטה.',
+      saveFailed: 'השמירה נכשלה. נסה שוב.',
+      deleteFailed: 'המחיקה נכשלה. נסה שוב.',
+      retryFailed: 'לא הצלחנו לשלוח לקריאה שוב. נסה שוב.',
+      /** After a 409: the screen was loaded again. */
+      stateChanged: 'מצב המסמך השתנה בינתיים. מוצג המצב העדכני.',
+    },
+  },
+
+  /**
+   * The checks of an invoice, worded from the server's codes (spec §5.2a, §7, Q-10). Each says the
+   * next step. Amounts and dates arrive formatted.
+   */
+  checks: {
+    'no-lines': 'לא נמצאו פריטים. אפשר להוסיף אותם, או לאשר בלעדיהם: נספרים הסכומים המודפסים.',
+    'line-mismatch': (line: number, computed: string, printed: string) =>
+      `שורה ${line}: מחיר כפול כמות הוא ${computed}, ובחשבונית ${printed}. כדאי לבדוק את המחיר והכמות.`,
+    'lines-vs-subtotal': (computed: string, printed: string) =>
+      `סכום הפריטים, ${computed}, שונה מהסכום לפני מע״מ, ${printed}. נספרים הסכומים המודפסים, כך שאפשר לאשר גם כך.`,
+    'lines-vs-total': (computed: string, printed: string) =>
+      `סכום הפריטים, ${computed}, שונה מהסה״כ, ${printed}. נספרים הסכומים המודפסים, כך שאפשר לאשר גם כך.`,
+    'totals-mismatch': (sum: string, total: string) =>
+      `לפני מע״מ ועוד המע״מ הם ${sum}, והסה״כ ${total}. כדאי להשוות לחשבונית.`,
+    'tax-id-check-digit':
+      'מספר ח.פ. לא עובר את בדיקת התקינות. כדאי להשוות לחשבונית. אם הוא זהה, אפשר לאשר.',
+    'no-date': 'לא נמצא תאריך. כדאי להזין אותו מהחשבונית.',
+    'future-date': (date: string) => `התאריך ${date} עוד לא הגיע. כדאי לבדוק את השנה.`,
+    'old-date': (date: string, years: number) =>
+      `התאריך ${date} ישן מ־${years} שנים. ייתכן שהשנה נקראה לא נכון.`,
+    /** The allocation number: "לא נמצא בחשבונית", or "לא הוזן" with manual entry (spec §5.2a). */
+    allocation: {
+      notFound: 'לא נמצא בחשבונית',
+      notEntered: 'לא הוזן',
+      canApprove: 'אפשר לאשר גם בלעדיו',
+      why: (threshold: string) =>
+        `מעל ${threshold} לפני מע״מ, בלי מספר הקצאה אי אפשר לקזז את המע״מ.`,
+    },
+  },
+
+  /** Where a field's value came from (S-02 level b, G3-03). */
+  fieldMarks: {
+    document: 'מהמסמך',
+    edited: 'תוקן ידנית',
+  },
+
   /** Labels of the server's DocumentType enum. */
   documentTypes: {
     TaxInvoice: 'חשבונית מס',

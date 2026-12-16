@@ -394,6 +394,19 @@
     "isPaid": false,
     "hasFile": true,
     "uploadedDocumentId": 1,
+    "fieldSources": {
+      "supplier": "document",
+      "invoiceNumber": "edited",
+      "invoiceDate": "document",
+      "documentType": "none",
+      "subtotal": "document",
+      "vatAmount": "document",
+      "total": "document",
+      "allocationNumber": "none",
+      "currency": "document",
+      "dueDate": "none",
+      "items": "document"
+    },
     "items": [
       {
         "id": 40,
@@ -545,7 +558,8 @@
         "categoryId": null
       }
     ],
-    "warnings": []
+    "warnings": [],
+    "checks": []
   },
   "GET /api/ocr/draft/3": {
     "uploadedDocumentId": 3,
@@ -582,6 +596,17 @@
     "warnings": [
       "סכום השורות (989.90) אינו תואם לסכום לפני מע״מ (999.90).",
       "מספר ח.פ / ע.מ של הספק (999999999) אינו תקין (ספרת ביקורת שגויה)."
+    ],
+    "checks": [
+      {
+        "code": "lines-vs-subtotal",
+        "computed": 989.9,
+        "printed": 999.9
+      },
+      {
+        "code": "tax-id-check-digit",
+        "taxId": "999999999"
+      }
     ]
   },
   "GET /api/periods": [
@@ -743,5 +768,15 @@
         "invoiceCount": 1
       }
     ]
-  }
+  },
+  "GET /api/rules/allocation-thresholds": [
+    {
+      "from": "2026-01-01",
+      "preVatAbove": 10000
+    },
+    {
+      "from": "2026-06-01",
+      "preVatAbove": 5000
+    }
+  ]
 }

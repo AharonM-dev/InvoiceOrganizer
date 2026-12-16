@@ -22,11 +22,13 @@ import {
 import { Alert } from '../../shared/ui/alert/alert';
 import { BottomSheet } from '../../shared/ui/bottom-sheet/bottom-sheet';
 import { Brand } from '../../shared/ui/brand/brand';
+import { Chip } from '../../shared/ui/chip/chip';
 import { ChartComponent } from '../../shared/ui/chart/chart';
 import { CollapsibleArea } from '../../shared/ui/collapsible-area/collapsible-area';
 import { ConfirmDialog } from '../../shared/ui/confirm-dialog/confirm-dialog';
 import { WfDialog } from '../../shared/ui/dialog/wf-dialog';
 import { EmptyIllustration } from '../../shared/ui/empty-illustration/empty-illustration';
+import { Field, FieldControl } from '../../shared/ui/field/field';
 import { KpiCard } from '../../shared/ui/kpi-card/kpi-card';
 import { Menu, MenuHeader, MenuItem } from '../../shared/ui/menu/menu';
 import { PageState, PageStateLayout } from '../../shared/ui/page-state/page-state';
@@ -56,6 +58,9 @@ type ConfirmDemo = 'primary' | 'danger' | 'disabled';
     ToastModule,
     Alert,
     Brand,
+    Chip,
+    Field,
+    FieldControl,
     ChartComponent,
     ConfirmDialog,
     WfDialog,
@@ -89,6 +94,8 @@ export class UiGallery {
     { id: 'surface', label: 'כרטיס' },
     { id: 'table', label: 'טבלה' },
     { id: 'alert', label: 'app-alert' },
+    { id: 'field', label: 'app-field' },
+    { id: 'chip', label: 'app-chip' },
     { id: 'page-state', label: 'app-page-state' },
     { id: 'kpi-card', label: 'app-kpi-card' },
     { id: 'brand', label: 'app-brand' },
@@ -153,6 +160,8 @@ export class UiGallery {
   // ---- Alerts ----
 
   protected readonly alertVisible = signal(true);
+  /** app-field: the allocation number's warning, as on the invoice screen. */
+  protected readonly galleryWarnings = ['לא נמצא בחשבונית · אפשר לאשר גם בלעדיו'];
 
   // ---- Dialogs ----
 
