@@ -262,7 +262,7 @@ export class Invoices {
       // The field's current text, not the debounced value: a clear in the meantime wins.
       .subscribe(() => {
         this.sentQ = this.searchText().trim();
-        this.navigate({ ...this.filters(), q: this.searchText() }, true);
+        this.navigate({ ...this.navBase(), q: this.searchText() }, true);
       });
   }
 
@@ -501,7 +501,16 @@ export class Invoices {
   }
 
   private patch(change: Partial<InvoiceFilters>): void {
-    this.navigate({ ...this.filters(), q: this.searchText(), ...change });
+    this.navigate({ ...this.navBase(), q: this.searchText(), ...change });
+  }
+
+  /**
+   * The filters a change starts from. Until the filter lists load and the URL is applied,
+   * `filters` is still empty, so input that early builds on the URL's own filters (a link from
+   * home keeps its supplier and period); they're checked once the lists are in.
+   */
+  private navBase(): InvoiceFilters {
+    return this.searched ? this.filters() : filtersFromParams(this.queryParams());
   }
 
   private navigate(filters: InvoiceFilters, replaceUrl = false): void {

@@ -434,6 +434,23 @@ describe('Invoices (the list)', () => {
       expect(chips).toEqual(['דצמבר 2026', 'ספק לדוגמה']);
     });
 
+    it("typing before the filter lists load keeps home's link's filters", async () => {
+      await harness.navigateByUrl('/invoices?supplierId=20&period=2026-12-01');
+      await type('DEMO');
+      await wait(SEARCH_DEBOUNCE_MS + 50);
+      await settle();
+      const params = TestBed.inject(Router).parseUrl(url()).queryParams;
+      expect(params).toEqual({ q: 'DEMO', period: '2026-12-01', supplierId: '20' });
+
+      http.expectOne('/api/periods').flush(PERIODS);
+      http.expectOne('/api/suppliers').flush(SUPPLIERS);
+      http.expectOne('/api/categories').flush(CATEGORIES);
+      await settle();
+      await show(expectSearch('q=DEMO&period=2026-12-01&supplierId=20'), result([row()]));
+      expect(el().querySelectorAll('.inv-active-chip').length).toBe(2);
+      expect(el().querySelector<HTMLInputElement>('input[type="search"]')!.value).toBe('DEMO');
+    });
+
     it('drops an unknown supplier, a period not in the list and a bad date, quietly', async () => {
       await harness.navigateByUrl(
         '/invoices?supplierId=99&period=2026-12-02&from=2026-13-01&to=2026-12-05&categoryId=2',
