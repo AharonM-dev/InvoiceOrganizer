@@ -2,14 +2,45 @@
   <header class="dv-head">
     <span class="wf-mono dv-label" [title]="label()">{{ label() }}</span>
 
-    @if (state() === 'ready') {
+    @if (state() === 'ready' && phone()) {
+      <!-- A phone: rotate and download in "⋯"; zoom is by pinch. A PDF or a file with no preview has
+           its actions in the body. -->
+      @if (kind() === 'image') {
+        <div class="dv-more">
+          <button
+            #moreTrigger
+            type="button"
+            class="dv-tool dv-more-trigger"
+            aria-haspopup="menu"
+            [attr.aria-expanded]="moreMenu.isOpen()"
+            [attr.aria-controls]="moreMenu.id"
+            [attr.aria-label]="copy.more"
+            [title]="copy.more"
+            (click)="moreMenu.toggle(moreTrigger)"
+            (keydown)="moreMenu.onTriggerKeydown($event, moreTrigger)"
+          >
+            <i class="pi pi-ellipsis-h" aria-hidden="true"></i>
+          </button>
+          <app-menu #moreMenu [label]="copy.more">
+            <button appMenuItem type="button" (click)="rotate()">
+              <i class="pi pi-refresh" aria-hidden="true"></i>
+              <span>{{ copy.rotateShort }}</span>
+            </button>
+            <a appMenuItem [href]="downloadUrl()" [attr.download]="downloadName()">
+              <i class="pi pi-download" aria-hidden="true"></i>
+              <span>{{ copy.download }}</span>
+            </a>
+          </app-menu>
+        </div>
+      }
+    } @else if (state() === 'ready') {
       <div class="dv-tools">
         @if (kind() === 'image') {
           <button
             type="button"
             class="dv-tool"
             (click)="zoomOut()"
-            [disabled]="zoom() <= 25"
+            [disabled]="zoom() <= zoomMin"
             [attr.aria-label]="copy.zoomOut"
             [title]="copy.zoomOut"
           >
@@ -28,7 +59,7 @@
             type="button"
             class="dv-tool"
             (click)="zoomIn()"
-            [disabled]="zoom() >= 300"
+            [disabled]="zoom() >= zoomMax"
             [attr.aria-label]="copy.zoomIn"
             [title]="copy.zoomIn"
           >
@@ -43,6 +74,18 @@
           >
             <i class="pi pi-refresh"></i>
           </button>
+        }
+        @if (kind() === 'pdf') {
+          <a
+            class="dv-tool"
+            [href]="downloadUrl()"
+            target="_blank"
+            rel="noopener"
+            [attr.aria-label]="copy.openInNewTab"
+            [title]="copy.openInNewTab"
+          >
+            <i class="pi pi-external-link"></i>
+          </a>
         }
         <a
           class="dv-tool"
@@ -82,20 +125,52 @@
       @case ('ready') {
         @switch (kind()) {
           @case ('pdf') {
-            <iframe
-              class="dv-pdf"
-              [src]="resourceUrl()"
-              [title]="label() || copy.document"
-            ></iframe>
+            @if (phone()) {
+              <app-page-state
+                class="dv-state"
+                state="empty"
+                layout="stack"
+                icon="pi-file-pdf"
+                [message]="copy.pdfOnPhone"
+              >
+                <div class="dv-card-actions">
+                  <a
+                    class="wf-btn wf-btn-primary"
+                    [href]="downloadUrl()"
+                    target="_blank"
+                    rel="noopener"
+                  >
+                    <i class="pi pi-external-link" aria-hidden="true"></i>
+                    <span>{{ copy.openFile }}</span>
+                  </a>
+                  <a class="wf-btn" [href]="downloadUrl()" [attr.download]="downloadName()">
+                    <i class="pi pi-download" aria-hidden="true"></i>
+                    <span>{{ copy.download }}</span>
+                  </a>
+                </div>
+              </app-page-state>
+            } @else {
+              <iframe
+                class="dv-pdf"
+                [src]="resourceUrl()"
+                [title]="label() || copy.document"
+              ></iframe>
+            }
           }
           @case ('image') {
             <div
+              #scroller
               class="dv-image-scroll"
               tabindex="0"
               role="region"
               [attr.aria-label]="label() || copy.document"
+              (pointerdown)="onPointerDown($event)"
+              (pointermove)="onPointerMove($event)"
+              (pointerup)="onPointerEnd($event)"
+              (pointercancel)="onPointerEnd($event)"
             >
               <div
+                #imageBox
                 class="dv-image-box"
                 [style.width.%]="zoom()"
                 [style.aspect-ratio]="isSideways() ? 1 / imageAspect() : imageAspect()"

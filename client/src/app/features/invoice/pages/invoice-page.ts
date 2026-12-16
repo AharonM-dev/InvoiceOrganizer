@@ -2,11 +2,15 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   Injector,
+  Signal,
   afterNextRender,
   computed,
   inject,
+  linkedSignal,
   signal,
+  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -43,8 +47,9 @@ import { Menu, MenuItem } from '../../../shared/ui/menu/menu';
 import { PageState } from '../../../shared/ui/page-state/page-state';
 import { StatusPill } from '../../../shared/ui/status-pill/status-pill';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
-import { Device } from '../../../layout/shell/device';
+import { Device, PHONE_QUERY } from '../../../layout/shell/device';
 import { ShellState } from '../../../layout/shell/shell-state';
+import { FieldsSheet } from '../components/fields-sheet';
 import { FIELD_IDS, InvoiceFields, lineFieldId } from '../components/invoice-fields';
 import { InvoiceWarning } from '../data-access/check-messages';
 import { InvoiceApi } from '../data-access/invoice-api';
@@ -67,6 +72,33 @@ export type InvoiceEntry = 'review' | 'saved' | 'new';
 
 /** While a document is being read, its draft is asked for again this often, besides OcrFinished. */
 export const READING_POLL_MS = 4000;
+
+/**
+ * A phone on its side, or any short window below desktop width: the original folds to its
+ * "הצג מקור" strip and the sheet takes the height (R5.3).
+ */
+export const SHORT_QUERY = '(max-width: 1023.98px) and (max-height: 559.98px)';
+
+/**
+ * The one rule for the phone's sheet (R5.3): a phone (below 768 wide) or a short screen below
+ * desktop width. A phone on its side is about 844×390: wider than 768 but with no room for the
+ * original beside or above the fields, so it gets the phone's layout, not the tablet's. A
+ * landscape tablet (1024×768 and up) matches neither. The page, the sheet and its action bar all
+ * follow this one query, through `sheetMode` and the page's `is-sheet` class. Its twin in CSS is
+ * the phone's field marks in shared/ui/field/field.css (CSS can't read this constant): keep the
+ * two equal.
+ */
+export const SHEET_QUERY = `${PHONE_QUERY}, ${SHORT_QUERY}`;
+
+/** Whether `query` matches, for as long as the calling component lives. */
+function matchMediaSignal(query: string): Signal<boolean> {
+  const list = globalThis.matchMedia?.(query);
+  const value = signal(list?.matches ?? false);
+  const onChange = (event: MediaQueryListEvent) => value.set(event.matches);
+  list?.addEventListener('change', onChange);
+  inject(DestroyRef).onDestroy(() => list?.removeEventListener('change', onChange));
+  return value.asReadonly();
+}
 
 /** What the screen shows. */
 type View =
@@ -125,6 +157,7 @@ function problemCode(err: unknown): { code?: string; failureCode?: string; invoi
     BottomSheet,
     ConfirmDialog,
     DocumentViewer,
+    FieldsSheet,
     InvoiceFields,
     Menu,
     MenuItem,
@@ -134,6 +167,10 @@ function problemCode(err: unknown): { code?: string; failureCode?: string; invoi
   templateUrl: './invoice-page.html',
   styleUrl: './invoice-page.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '[class.is-sheet]': 'sheetMode()',
+    '[class.is-short]': 'short()',
+  },
 })
 export class InvoicePage {
   private readonly route = inject(ActivatedRoute);
@@ -161,8 +198,11 @@ export class InvoicePage {
   readonly retrying = signal(false);
   readonly confirmDelete = signal(false);
   readonly moreSheetOpen = signal(false);
-  /** Tablet and phone: the original above the fields can be hidden ("הסתר מקור"). */
-  readonly originalHidden = signal(false);
+  /**
+   * Tablet and phone: the original above the fields can be hidden ("הסתר מקור"). With the sheet
+   * on a short screen it starts folded; back on a tall one, shown.
+   */
+  readonly originalHidden = linkedSignal(() => this.sheetMode() && this.short());
   /** "פרטים נוספים" is open. */
   readonly moreOpen = signal(false);
   /** A message above the fields: a save or delete that failed, or a state that changed. */
@@ -174,6 +214,13 @@ export class InvoicePage {
   readonly inExportedPeriod = signal(false);
   /** Set for one load: the next document slides in (R5.2). */
   readonly sliding = signal(false);
+
+  /** A short screen below desktop width (a phone on its side). */
+  readonly short = matchMediaSignal(SHORT_QUERY);
+  /** A screen for the sheet (SHEET_QUERY). */
+  private readonly sheetScreen = matchMediaSignal(SHEET_QUERY);
+  /** The original, above the fields; the phone's sheet starts below it. */
+  protected readonly originalEl = viewChild<ElementRef<HTMLElement>>('originalEl');
 
   private loadSub?: Subscription;
   private readingSub?: Subscription;
@@ -187,6 +234,13 @@ export class InvoicePage {
   readonly failedView = computed(() => narrow(this.view(), 'failed'));
   readonly errorView = computed(() => narrow(this.view(), 'error'));
   readonly editor = computed(() => this.editView()?.editor ?? null);
+
+  /**
+   * The fields in a sheet under the original (R5.3): on a phone, or a phone on its side, when there
+   * is a file to compare with. Without one (manual entry), and while reading or after a failed
+   * read, the screen keeps its one column.
+   */
+  readonly sheetMode = computed(() => !!this.editView()?.file && this.sheetScreen());
 
   /** Where a dead end leads back to: the shell's way back from this screen, else home. */
   readonly backTarget = computed(

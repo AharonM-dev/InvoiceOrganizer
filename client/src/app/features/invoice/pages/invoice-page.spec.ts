@@ -12,6 +12,7 @@ import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Subject } from 'rxjs';
 import { COPY } from '../../../core/copy/he';
+import { Device, PHONE_QUERY } from '../../../layout/shell/device';
 import { ShellBack, ShellState } from '../../../layout/shell/shell-state';
 import { DocumentViewer } from '../../../shared/components/document-viewer/document-viewer';
 import {
@@ -20,7 +21,7 @@ import {
 } from '../../../shared/data-access/invoices/invoice.model';
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { WaitingRef } from '../data-access/next-document';
-import { InvoicePage } from './invoice-page';
+import { InvoicePage, SHEET_QUERY, SHORT_QUERY } from './invoice-page';
 
 @Component({
   selector: 'app-document-viewer',
@@ -87,11 +88,31 @@ const SUPPLIERS = [{ id: 1, name: 'ספק לדוגמה', taxId: '517654323' }];
 describe('InvoicePage', () => {
   let http: HttpTestingController;
   let shell: FakeShell;
+  // Karma's frame decides by default, as the real Device does; a test can switch it.
+  const phone = signal(false);
+  // Karma's frame is short (below 560px); the page is tested at a tall one unless a test says so.
+  let short = false;
   let harness: RouterTestingHarness;
   let toasts: jasmine.SpyObj<ToastService>;
 
   beforeEach(async () => {
     shell = new FakeShell();
+    phone.set(matchMedia(PHONE_QUERY).matches);
+    short = false;
+    const realMatchMedia = window.matchMedia.bind(window);
+    const stub = (matches: boolean) =>
+      ({
+        matches,
+        addEventListener: () => undefined,
+        removeEventListener: () => undefined,
+      }) as unknown as MediaQueryList;
+    spyOn(window, 'matchMedia').and.callFake((query: string) =>
+      query === SHORT_QUERY
+        ? stub(short)
+        : query === SHEET_QUERY
+          ? stub(phone() || short)
+          : realMatchMedia(query),
+    );
     toasts = jasmine.createSpyObj<ToastService>('ToastService', ['show']);
     TestBed.configureTestingModule({
       providers: [
@@ -107,6 +128,7 @@ describe('InvoicePage', () => {
         ]),
         { provide: ShellState, useValue: shell },
         { provide: ToastService, useValue: toasts },
+        { provide: Device, useValue: { phone } },
       ],
     });
     TestBed.overrideComponent(InvoicePage, {
@@ -414,6 +436,102 @@ describe('InvoicePage', () => {
       await openSaved({ ...DETAIL, hasFile: false, uploadedDocumentId: null });
       expect(text()).toContain(copy.noFile);
       expect(el().querySelector('app-document-viewer')).toBeNull();
+    });
+  });
+
+  describe('the phone sheet (R5.3)', () => {
+    const sheet = () => el().querySelector('app-fields-sheet');
+    const handle = () => el().querySelector('.fs-handle') as HTMLButtonElement;
+
+    it('puts the checks, the fields and the actions in a sheet under the original', async () => {
+      phone.set(true);
+      await openReview();
+      expect(el().querySelector('app-invoice-page')!.classList).toContain('is-sheet');
+      const body = sheet()!.querySelector('.fs-body')!;
+      expect(body.querySelector('.ip-allmatch')).not.toBeNull();
+      expect(body.querySelector('app-invoice-fields')).not.toBeNull();
+      const bar = sheet()!.querySelector('.ip-sheet-bar')!;
+      expect(bar.querySelector('.ip-primary')).not.toBeNull();
+      expect(bar.textContent).toContain(copy.actions.delete);
+      expect(el().querySelector('.ip-fields')).toBeNull();
+      // The original comes first, above the sheet.
+      expect(el().querySelector('.ip-body')!.firstElementChild!.matches('.ip-original')).toBeTrue();
+    });
+
+    it('switches between half and full with the handle', async () => {
+      phone.set(true);
+      await openReview();
+      expect(handle().getAttribute('aria-expanded')).toBe('false');
+      expect(handle().getAttribute('aria-label')).toBe(copy.sheet.expand);
+      handle().click();
+      await settle();
+      expect(handle().getAttribute('aria-expanded')).toBe('true');
+      expect(handle().getAttribute('aria-label')).toBe(copy.sheet.collapse);
+    });
+
+    it('a saved invoice: "שמור" in the bar only after a change', async () => {
+      phone.set(true);
+      await openSaved();
+      const bar = () => sheet()!.querySelector('.ip-sheet-bar')!;
+      expect(bar().textContent?.trim()).toBe('');
+      const number = el().querySelector('#inv-number') as HTMLInputElement;
+      number.value = 'A-2';
+      number.dispatchEvent(new Event('input'));
+      await settle();
+      expect(bar().textContent).toContain(copy.actions.save);
+    });
+
+    it('no file: no sheet, one column', async () => {
+      phone.set(true);
+      await openSaved({ ...DETAIL, hasFile: false, uploadedDocumentId: null });
+      expect(sheet()).toBeNull();
+      expect(el().querySelector('.ip-body-single .ip-fields')).not.toBeNull();
+    });
+
+    it('a short screen: opens full, with the original folded to its strip', async () => {
+      phone.set(false);
+      short = true;
+      await openReview();
+      expect(handle().getAttribute('aria-expanded')).toBe('true');
+      const toggle = el().querySelector('.ip-original-toggle') as HTMLButtonElement;
+      expect(toggle.getAttribute('aria-expanded')).toBe('false');
+      expect(toggle.textContent).toContain(copy.showOriginal);
+    });
+
+    it('from 768px: no sheet', async () => {
+      phone.set(false);
+      await openReview();
+      expect(sheet()).toBeNull();
+      expect(el().querySelector('.ip-fields .ip-actions-bottom')).not.toBeNull();
+    });
+
+    // The query itself, at real sizes: an iframe's media queries see its own viewport.
+    it('SHEET_QUERY: phones, a phone on its side, short windows; not a tablet or desktop', () => {
+      const matchesAt = (width: number, height: number) => {
+        const frame = document.createElement('iframe');
+        frame.style.cssText = `position: fixed; border: 0; width: ${width}px; height: ${height}px`;
+        document.body.appendChild(frame);
+        try {
+          return frame.contentWindow!.matchMedia(SHEET_QUERY).matches;
+        } finally {
+          frame.remove();
+        }
+      };
+      // The phone, upright and on its side.
+      expect(matchesAt(360, 740)).toBeTrue();
+      expect(matchesAt(390, 844)).toBeTrue();
+      expect(matchesAt(844, 390)).toBeTrue();
+      expect(matchesAt(932, 430)).toBeTrue();
+      // Narrow but tall, and short below desktop width.
+      expect(matchesAt(767, 1024)).toBeTrue();
+      expect(matchesAt(1023, 559)).toBeTrue();
+      // Tablets, upright and on their side, and desktop: the column layout.
+      expect(matchesAt(768, 1024)).toBeFalse();
+      expect(matchesAt(1024, 600)).toBeFalse();
+      expect(matchesAt(1024, 768)).toBeFalse();
+      expect(matchesAt(1023, 560)).toBeFalse();
+      expect(matchesAt(1180, 820)).toBeFalse();
+      expect(matchesAt(1440, 900)).toBeFalse();
     });
   });
 

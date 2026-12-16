@@ -31,8 +31,8 @@
   margin-inline-start: auto;
 }
 
-/* In a narrow field (two side by side on a phone) the mark is its icon, so the label row stays one
-   line and the controls of a row line up; the words stay for screen readers and as a tooltip. */
+/* In a narrow field (two side by side) the mark is its icon, so the label row stays one line and
+   the controls of a row line up; the words stay for screen readers and as a tooltip. */
 @container (max-width: 219.98px) {
   .field-mark-text {
     position: absolute;
@@ -41,6 +41,39 @@
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+
+  /* The phone's layout (spec §4.3, R5.3): the mark, with its words, moves under the control
+     instead. Only the boxes move: the head's children join the field's column and the mark is
+     ordered after the control, so the DOM, and what a screen reader reads with the field
+     (aria-describedby), stay the same. The viewport condition is SHEET_QUERY's twin
+     (features/invoice/pages/invoice-page.ts; CSS can't read the constant): keep the two equal,
+     so a phone on its side gets these marks with its sheet. */
+  @media (max-width: 767.98px), (max-width: 1023.98px) and (max-height: 559.98px) {
+    .field-head {
+      display: contents;
+    }
+
+    .field-mark {
+      order: 1;
+      align-self: flex-start;
+      margin-inline-start: 0;
+    }
+
+    .field-mark-text {
+      position: static;
+      width: auto;
+      height: auto;
+      overflow: visible;
+      clip-path: none;
+      white-space: normal;
+    }
+
+    .field-help,
+    .field-error,
+    .field-warning {
+      order: 2;
+    }
   }
 }
 

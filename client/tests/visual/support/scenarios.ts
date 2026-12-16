@@ -480,6 +480,39 @@ async function clickRowAction(page: Page, name: string): Promise<void> {
   await item.click();
 }
 
+/** Waits until the animations under `selector` (a menu sliding in, the sheet moving) are done. */
+async function animationsDone(page: Page, selector: string): Promise<void> {
+  await page
+    .locator(selector)
+    .first()
+    .evaluate(async (el) => {
+      await Promise.all(
+        el.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => undefined)),
+      );
+    });
+}
+
+/** The phone's sheet of fields, switched to full by its handle (R5.3). */
+async function openSheetFull(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'הרחב שדות' }).click();
+  await expect(page.getByRole('button', { name: 'צמצם שדות' })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
+  await animationsDone(page, 'app-fields-sheet .fs');
+}
+
+/** A PDF as the invoice's original: the mock serves PNGs, so this one route answers with a PDF. */
+async function servePdfOriginal(page: Page): Promise<void> {
+  await page.route(`**/api/documents/by-invoice/${meta.invoiceWithFile}/file`, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/pdf',
+      body: Buffer.from('%PDF-1.4\n%%EOF\n'),
+    }),
+  );
+}
+
 export const SCENARIOS: Scenario[] = [
   // ---- Public pages ----
   {
@@ -982,6 +1015,42 @@ export const SCENARIOS: Scenario[] = [
     name: 'invoice-new',
     path: '/invoices/new',
     ready: (page) => expect(page.locator('#inv-number')).toBeVisible(),
+  },
+
+  // ---- The phone: the fields in a sheet, the viewer's "⋯" and a PDF (R5.3–R5.4) ----
+  // The half-open sheet is `invoice-review` and `invoice-review-warnings` at mobile.
+  {
+    name: 'invoice-review-sheet-full',
+    path: `/review/${meta.reviewDocuments.attention}`,
+    overrides: { [`GET ${url.draftAttention}`]: { body: fourWarnings } },
+    ready: invoiceReady,
+    open: openSheetFull,
+    only: phone,
+  },
+  {
+    // The viewer's "⋯" on a phone: rotate and download; zoom is by pinch.
+    name: 'invoice-viewer-menu',
+    path: `/invoices/${meta.invoiceWithFile}`,
+    ready: savedReady,
+    open: async (page) => {
+      await page.getByRole('button', { name: 'פעולות על הקובץ' }).click();
+      await expect(page.getByRole('menuitem', { name: 'סובב' })).toBeVisible();
+      await animationsDone(page, 'app-document-viewer .wf-menu-panel');
+    },
+    only: phone,
+  },
+  {
+    // A PDF on a phone: a card with "פתח את הקובץ" and "הורד" instead of the browser's viewer.
+    name: 'invoice-viewer-pdf',
+    path: `/invoices/${meta.invoiceWithFile}`,
+    ready: (page) => expect(page.locator('#inv-number')).not.toHaveValue(''),
+    open: async (page) => {
+      await servePdfOriginal(page);
+      await page.reload();
+      await expect(page.getByRole('link', { name: 'פתח את הקובץ' })).toBeVisible();
+      await expect(page.getByRole('link', { name: 'הורד' })).toBeVisible();
+    },
+    only: phone,
   },
 
   // ---- Settings ----
