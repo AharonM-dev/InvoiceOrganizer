@@ -12,9 +12,10 @@ public class AllocationNumberCheckTests
     private static readonly DateOnly Today = new(2026, 12, 15);
 
     private static ExtractedData Draft(DateOnly date, decimal? subtotal, decimal? vat = null, decimal? total = null,
-        string? allocationNumber = null, DocumentType? type = DocumentType.TaxInvoice) => new()
+        string? allocationNumber = null, DocumentType? type = DocumentType.TaxInvoice, string? currency = "ILS") => new()
     {
         InvoiceDate = date,
+        Currency = currency,
         Subtotal = subtotal,
         VatAmount = vat,
         Total = total,
@@ -89,6 +90,50 @@ public class AllocationNumberCheckTests
         Assert.Null(Finding(Draft(july, 6_000m, type: DocumentType.Receipt)));
         Assert.NotNull(Finding(Draft(july, 6_000m, type: DocumentType.TaxInvoiceReceipt)));
         Assert.NotNull(Finding(Draft(july, 6_000m, type: null)));
+    }
+
+    [Theory]
+    [InlineData("ILS")]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("  ")]
+    [InlineData("ils")]
+    [InlineData(" ILS ")]
+    [InlineData("₪")]
+    [InlineData("NIS")]
+    [InlineData("nis")]
+    [InlineData("ש״ח")]
+    public void A_draft_in_shekels_or_with_no_currency_is_checked(string? currency)
+    {
+        var finding = Finding(Draft(new DateOnly(2026, 7, 1), 6_000m, currency: currency));
+
+        Assert.NotNull(finding);
+        Assert.Equal(5_000m, finding.Threshold);
+    }
+
+    [Theory]
+    [InlineData("USD", 6_000)]
+    [InlineData("$", 6_000)]
+    [InlineData("EUR", 1_000_000)] // far above the threshold in shekels at any rate: still not checked (T-8 x)
+    [InlineData("eur", 2_000)]
+    public void A_draft_in_another_currency_is_never_checked(string currency, decimal preVat)
+    {
+        Assert.Null(Finding(Draft(new DateOnly(2026, 7, 1), preVat, currency: currency)));
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("  ", null)]
+    [InlineData("₪", "ILS")]
+    [InlineData("Nis", "ILS")]
+    [InlineData("ש\"ח", "ILS")]
+    [InlineData("שח", "ILS")]
+    [InlineData("$", "USD")]
+    [InlineData("€", "EUR")]
+    [InlineData(" gbp ", "GBP")]
+    public void Currencies_are_read_as_codes(string? currency, string? expected)
+    {
+        Assert.Equal(expected, ExtractedDataValidator.NormalizeCurrency(currency));
     }
 
     [Fact]

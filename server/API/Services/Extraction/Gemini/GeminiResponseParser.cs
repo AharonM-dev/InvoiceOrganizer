@@ -107,7 +107,7 @@ public static class GeminiResponseParser
             InvoiceNumber = NullIfBlank(p.InvoiceNumber),
             SupplierName = NullIfBlank(p.SupplierName),
             SupplierTaxId = DigitsOrNull(p.SupplierTaxId),
-            Currency = NormalizeCurrency(p.Currency),
+            Currency = ExtractedDataValidator.NormalizeCurrency(p.Currency),
             Subtotal = p.Subtotal,
             VatAmount = p.VatAmount,
             Total = p.Total,
@@ -179,19 +179,6 @@ public static class GeminiResponseParser
         if (value is null) return null;
         var digits = new string(value.Where(char.IsAsciiDigit).ToArray());
         return digits.Length == 0 ? null : digits;
-    }
-
-    private static string? NormalizeCurrency(string? value)
-    {
-        var v = NullIfBlank(value);
-        return v switch
-        {
-            null => null,
-            "₪" or "NIS" or "nis" or "ש\"ח" or "ש״ח" or "שח" => "ILS",
-            "$" => "USD",
-            "€" => "EUR",
-            _ => v.ToUpperInvariant()
-        };
     }
 
     // Shape requested via GeminiRequestFactory.ResponseSchema().
