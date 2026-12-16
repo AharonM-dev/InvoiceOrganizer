@@ -11,6 +11,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Subject } from 'rxjs';
+import { AuthService } from '../../../core/auth/auth.service';
 import { COPY } from '../../../core/copy/he';
 import { Device, PHONE_QUERY } from '../../../layout/shell/device';
 import { ShellBack, ShellState } from '../../../layout/shell/shell-state';
@@ -22,6 +23,7 @@ import {
 import { ToastService } from '../../../shared/ui/toast/toast.service';
 import { WaitingRef } from '../data-access/next-document';
 import { InvoicePage, SHEET_QUERY, SHORT_QUERY } from './invoice-page';
+import { unsavedChangesGuard } from './unsaved-changes.guard';
 
 @Component({
   selector: 'app-document-viewer',
@@ -39,6 +41,7 @@ class Blank {}
 
 class FakeShell {
   readonly waitingItems = signal<readonly WaitingRef[]>([]);
+  readonly waitingLoad = signal<'loading' | 'ready' | 'error'>('ready');
   readonly back = signal<ShellBack | null>({ route: '/home', label: COPY.shell.backToHome });
   readonly documentsChanged$ = new Subject<unknown>();
 }
@@ -94,9 +97,11 @@ describe('InvoicePage', () => {
   let short = false;
   let harness: RouterTestingHarness;
   let toasts: jasmine.SpyObj<ToastService>;
+  let signedIn: object | null;
 
   beforeEach(async () => {
     shell = new FakeShell();
+    signedIn = { username: 'demo' };
     phone.set(matchMedia(PHONE_QUERY).matches);
     short = false;
     const realMatchMedia = window.matchMedia.bind(window);
@@ -120,14 +125,30 @@ describe('InvoicePage', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         provideRouter([
-          { path: 'review/:documentId', component: InvoicePage, data: { entry: 'review' } },
-          { path: 'invoices/new', component: InvoicePage, data: { entry: 'new' } },
-          { path: 'invoices/:id', component: InvoicePage, data: { entry: 'saved' } },
+          {
+            path: 'review/:documentId',
+            component: InvoicePage,
+            data: { entry: 'review' },
+            canDeactivate: [unsavedChangesGuard],
+          },
+          {
+            path: 'invoices/new',
+            component: InvoicePage,
+            data: { entry: 'new' },
+            canDeactivate: [unsavedChangesGuard],
+          },
+          {
+            path: 'invoices/:id',
+            component: InvoicePage,
+            data: { entry: 'saved' },
+            canDeactivate: [unsavedChangesGuard],
+          },
           { path: 'home', component: Blank },
           { path: 'invoices', component: Blank },
         ]),
         { provide: ShellState, useValue: shell },
         { provide: ToastService, useValue: toasts },
+        { provide: AuthService, useValue: { getCurrentUser: () => signedIn } },
         { provide: Device, useValue: { phone } },
       ],
     });
@@ -204,6 +225,26 @@ describe('InvoicePage', () => {
       expect(primary().textContent).toContain(copy.actions.approveNextShort);
     });
 
+    it('never reads "אשר" while the waiting list is still loading (T-8 qq)', async () => {
+      shell.waitingLoad.set('loading');
+      await openReview();
+      expect(primary().textContent).toContain(copy.actions.approveNextShort);
+    });
+
+    it('shows the amounts with two decimals (B6)', async () => {
+      await openReview(4, { ...DRAFT, subtotal: 847.37, vatAmount: 152.53, total: 999.9 });
+      const total = el().querySelector('#inv-total') as HTMLInputElement;
+      expect(total.value).toBe('999.90');
+
+      total.focus();
+      total.value = '12.5';
+      total.dispatchEvent(new Event('input'));
+      await settle();
+      expect(total.value).toBe('12.5');
+      total.dispatchEvent(new Event('blur'));
+      expect(total.value).toBe('12.50');
+    });
+
     it('approves once on a double click, then opens the next one waiting', async () => {
       shell.waitingItems.set([
         { id: 5, status: 'to-review' },
@@ -230,10 +271,75 @@ describe('InvoicePage', () => {
       await settle();
 
       expect(url()).toBe('/review/3');
+      expect(toasts.show).toHaveBeenCalledWith({ text: copy.approvedMore(2) });
       http.expectOne('/api/ocr/draft/3').flush({ ...DRAFT, uploadedDocumentId: 3 });
       flushLists();
       flushThresholds();
       await settle();
+    });
+
+    it('a failed re-read of the waiting list is not "the last one" (T-8 pp)', async () => {
+      shell.waitingItems.set([
+        { id: 4, status: 'to-review' },
+        { id: 3, status: 'to-review' },
+      ]);
+      await openReview();
+
+      primary().click();
+      await settle();
+      http.expectOne('/api/ocr/validate').flush({ invoiceId: 20 });
+      await settle();
+      http.expectOne('/api/documents/waiting').flush(null, { status: 500, statusText: 'Error' });
+      await settle();
+
+      expect(toasts.show).not.toHaveBeenCalledWith({ text: copy.lastApproved });
+      expect(url()).toBe('/review/3');
+      http.expectOne('/api/ocr/draft/3').flush({ ...DRAFT, uploadedDocumentId: 3 });
+      flushLists();
+      flushThresholds();
+      await settle();
+    });
+
+    it('asks before leaving with edits: "הישאר" keeps them, "צא" leaves (B2)', async () => {
+      await openReview();
+      const router = TestBed.inject(Router);
+      const date = el().querySelector('#inv-date') as HTMLInputElement;
+      date.value = '2026-12-11';
+      date.dispatchEvent(new Event('input'));
+      await settle();
+
+      const dialogButton = (label: string) =>
+        Array.from(el().querySelectorAll('dialog[open] button')).find(
+          (b) => b.textContent?.trim() === label,
+        ) as HTMLButtonElement;
+      // Not settle(): the app isn't stable while a navigation waits for the answer.
+      const render = () => new Promise((resolve) => setTimeout(resolve, 20));
+
+      const stay = router.navigateByUrl('/home');
+      await render();
+      expect(text()).toContain(copy.leave.title);
+      dialogButton(copy.leave.stay).click();
+      expect(await stay).toBeFalse();
+      await settle();
+      expect(url()).toBe('/review/4');
+      expect((el().querySelector('#inv-date') as HTMLInputElement).value).toBe('2026-12-11');
+
+      const leave = router.navigateByUrl('/home');
+      await render();
+      dialogButton(copy.leave.confirm).click();
+      expect(await leave).toBeTrue();
+      expect(url()).toBe('/home');
+    });
+
+    it('signed out with edits, leaves without asking', async () => {
+      await openReview();
+      const number = el().querySelector('#inv-number') as HTMLInputElement;
+      number.value = 'A-2';
+      number.dispatchEvent(new Event('input'));
+      await settle();
+
+      signedIn = null;
+      expect(await TestBed.inject(Router).navigateByUrl('/home')).toBeTrue();
     });
 
     it('goes back with "the last one" toast after the last one', async () => {
@@ -420,6 +526,9 @@ describe('InvoicePage', () => {
       expect(url()).toBe('/invoices/13');
       expect(buttons(copy.actions.save).length).toBe(0);
       expect(toasts.show).toHaveBeenCalledWith({ text: copy.changesSaved });
+
+      // Saved: leaving doesn't ask.
+      expect(await TestBed.inject(Router).navigateByUrl('/invoices')).toBeTrue();
     });
 
     it('says when the period was already exported', async () => {
@@ -558,6 +667,8 @@ describe('InvoicePage', () => {
       set('inv-number', '77');
       set('inv-total', '50');
       await settle();
+      // The button is "שמור", so the hint says "כשתשמור" (T-8 rr).
+      expect(text()).toContain(copy.fields.newSupplierOnSave);
 
       buttons(copy.actions.save)[0].click();
       await settle();

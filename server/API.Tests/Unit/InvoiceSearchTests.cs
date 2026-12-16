@@ -23,6 +23,21 @@ public class InvoiceSearchTests
     }
 
     [Theory]
+    [InlineData("464", "463.995", "464.995")]      // a whole number: its shekel (B9)
+    [InlineData("1,179", "1178.995", "1179.995")]
+    [InlineData("0", "-0.005", "0.995")]
+    [InlineData("-50", "-50.995", "-49.995")]      // a credit note: down to −50.99
+    [InlineData("464.5", "464.495", "464.505")]    // a decimal point: exact to the agora
+    [InlineData("450.", "449.995", "450.005")]
+    public void A_number_finds_its_shekel_when_whole_and_its_agora_otherwise(string text, string low, string high)
+    {
+        var range = InvoiceSearch.ParseAmountRange(text);
+        Assert.NotNull(range);
+        Assert.Equal(decimal.Parse(low, System.Globalization.CultureInfo.InvariantCulture), range.Low);
+        Assert.Equal(decimal.Parse(high, System.Globalization.CultureInfo.InvariantCulture), range.High);
+    }
+
+    [Theory]
     [InlineData("INV-100")]
     [InlineData("ספק")]
     [InlineData("1.2.3")]
@@ -35,5 +50,6 @@ public class InvoiceSearchTests
     public void Text_is_not_an_amount(string text)
     {
         Assert.Null(InvoiceSearch.ParseAmount(text));
+        Assert.Null(InvoiceSearch.ParseAmountRange(text));
     }
 }

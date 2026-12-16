@@ -27,6 +27,7 @@ import {
   of,
   switchMap,
 } from 'rxjs';
+import { AuthService } from '../../../core/auth/auth.service';
 import { COPY } from '../../../core/copy/he';
 import { parseHttpError } from '../../../core/http/problem-details';
 import { Category } from '../../../shared/data-access/categories/category.model';
@@ -171,6 +172,7 @@ function problemCode(err: unknown): { code?: string; failureCode?: string; invoi
   host: {
     '[class.is-sheet]': 'sheetMode()',
     '[class.is-short]': 'short()',
+    '(window:beforeunload)': 'onBeforeUnload($event)',
   },
 })
 export class InvoicePage {
@@ -182,6 +184,7 @@ export class InvoicePage {
   private readonly categoryService = inject(CategoryService);
   private readonly toasts = inject(ToastService);
   private readonly shell = inject(ShellState);
+  private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   protected readonly device = inject(Device);
@@ -215,6 +218,8 @@ export class InvoicePage {
   readonly inExportedPeriod = signal(false);
   /** Set for one load: the next document slides in (R5.2). */
   readonly sliding = signal(false);
+  /** "לצאת בלי לשמור?" is open (B2). */
+  readonly confirmLeave = signal(false);
 
   /** A short screen below desktop width (a phone on its side). */
   readonly short = matchMediaSignal(SHORT_QUERY);
@@ -227,6 +232,13 @@ export class InvoicePage {
   private readingSub?: Subscription;
   /** The waiting list as it was when this document opened: the next one is chosen by its order. */
   private waitingBefore: readonly { id: number; status: string }[] = [];
+  /**
+   * Set just before the page itself navigates after a save, an approval or a delete: nothing is
+   * lost, so the leave guard lets it through. Cleared on the next load.
+   */
+  private leaving = false;
+  /** Answers the guard's pending question, while "לצאת בלי לשמור?" is open. */
+  private answerLeave?: (leave: boolean) => void;
 
   // ---- Derived -------------------------------------------------------------------------------
 
@@ -274,7 +286,11 @@ export class InvoicePage {
     if (!this.approving()) return this.copy.actions.save;
     const view = this.view();
     const documentId = view.kind === 'edit' ? view.documentId : null;
-    if (!othersToReview(this.shell.waitingItems(), documentId)) return this.copy.actions.approve;
+    // Until the shell's waiting list loads (a direct link, a reload), assume others wait: "אשר"
+    // would otherwise show for a moment and change (T-8 qq).
+    const known = this.shell.waitingLoad() !== 'loading';
+    if (known && !othersToReview(this.shell.waitingItems(), documentId))
+      return this.copy.actions.approve;
     return this.device.phone() ? this.copy.actions.approveNextShort : this.copy.actions.approveNext;
   });
 
@@ -284,6 +300,9 @@ export class InvoicePage {
     if (!editor) return false;
     return editor.kind !== 'saved' || editor.changed();
   });
+
+  /** Edits that would be lost by leaving: the form differs from what was loaded or last saved. */
+  readonly dirty = computed(() => !!this.editor()?.changed());
 
   readonly modeLabel = computed(() =>
     this.editor()?.kind === 'saved' ? this.copy.approved : this.copy.toReview,
@@ -297,16 +316,58 @@ export class InvoicePage {
     this.destroyRef.onDestroy(() => {
       this.loadSub?.unsubscribe();
       this.readingSub?.unsubscribe();
+      this.answerLeave?.(true);
     });
+  }
+
+  // ---- Leaving with changes (B2) -------------------------------------------------------------
+
+  /**
+   * The route guard's question (`canDeactivate`, app.routes.ts): leave at once when nothing would
+   * be lost, else ask "לצאת בלי לשמור?" and leave on "צא".
+   */
+  canLeave(): boolean | Promise<boolean> {
+    // Signed out (sign-out, an expired session): the edits can't be saved anyway, so never ask.
+    if (this.leaving || !this.dirty() || !this.auth.getCurrentUser()) return true;
+    // Another navigation while asking: the earlier one is answered "הישאר", the question stays.
+    this.answerLeave?.(false);
+    this.confirmLeave.set(true);
+    return new Promise<boolean>((resolve) => (this.answerLeave = resolve));
+  }
+
+  /** "צא" (true) or "הישאר" (false). */
+  leaveAnswered(leave: boolean): void {
+    this.confirmLeave.set(false);
+    // "צא" holds for a redirect that follows (a guard sending "/" on to "/home"): ask once.
+    if (leave) this.leaving = true;
+    const answer = this.answerLeave;
+    this.answerLeave = undefined;
+    answer?.(leave);
+  }
+
+  /** Closing or reloading the tab with edits: the browser's own prompt. */
+  onBeforeUnload(event: BeforeUnloadEvent): void {
+    if (!this.leaving && this.dirty()) event.preventDefault();
+  }
+
+  /** Navigates after a save, an approval or a delete, past the leave guard. */
+  private leaveTo(commands: unknown[], extras?: { replaceUrl: boolean }): void {
+    this.leaving = true;
+    this.router.navigate(commands, extras);
   }
 
   // ---- Load ----------------------------------------------------------------------------------
 
   /** Loads what the URL names. `quiet` keeps the current view until the answer arrives. */
   load(quiet = false): void {
+    this.leaving = false;
     this.loadSub?.unsubscribe();
     this.readingSub?.unsubscribe();
     this.confirmDelete.set(false);
+    // A question left open by a navigation that was replaced (an approval landing meanwhile).
+    this.answerLeave?.(false);
+    this.answerLeave = undefined;
+    this.confirmLeave.set(false);
     this.fieldErrors.set({});
     this.warningIndex.set(0);
     this.inExportedPeriod.set(false);
@@ -592,7 +653,9 @@ export class InvoicePage {
     this.api
       .approve(toValidatePayload(editor.draft(), documentId))
       .pipe(
-        switchMap(() => this.api.waiting().pipe(catchError(() => of([])))),
+        // If the list can't be read again, the one from before stands in: a failed read is not
+        // "nothing else waits" (T-8 pp). One approved meanwhile elsewhere then shows as saved.
+        switchMap(() => this.api.waiting().pipe(catchError(() => of(before)))),
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe({
@@ -600,11 +663,13 @@ export class InvoicePage {
           this.saving.set(false);
           const next = nextToReview(before, after, documentId);
           if (next != null) {
+            const left = after.filter((d) => d.status === 'to-review' && d.id !== documentId);
+            this.toasts.show({ text: this.copy.approvedMore(left.length) });
             this.sliding.set(true);
-            this.router.navigate(['/review', next]);
+            this.leaveTo(['/review', next]);
           } else {
             this.toasts.show({ text: this.copy.lastApproved });
-            this.router.navigate([this.backRoute()]);
+            this.leaveTo([this.backRoute()]);
           }
         },
         error: (err) => this.onSaveError(err),
@@ -621,7 +686,7 @@ export class InvoicePage {
         this.toasts.show({ text: this.copy.changesSaved });
         if (invoiceId == null) {
           // Created: the screen becomes the saved invoice.
-          this.router.navigate(['/invoices', saved.id], { replaceUrl: true });
+          this.leaveTo(['/invoices', saved.id], { replaceUrl: true });
           return;
         }
         editor.markSaved(draftFromDetail(saved), saved.fieldSources ?? null);
@@ -696,7 +761,7 @@ export class InvoicePage {
         this.deleting.set(false);
         this.confirmDelete.set(false);
         this.toasts.show({ text: this.copy.deleted });
-        this.router.navigate([this.backRoute()]);
+        this.leaveTo([this.backRoute()]);
       },
       error: (err) => {
         this.deleting.set(false);

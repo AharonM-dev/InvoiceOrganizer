@@ -343,6 +343,14 @@
   display: none;
 }
 
+/* A short phone standing up (390×664 with Safari's toolbar shown): the original gets 30% of the
+   height instead of 40%, so the half-open sheet shows the whole warnings card above its bar. */
+@media (orientation: portrait) and (height <= 700px) {
+  :host(.is-sheet) .ip-original-body {
+    height: 30dvh;
+  }
+}
+
 .ip-sheet-content {
   display: flex;
   flex-direction: column;

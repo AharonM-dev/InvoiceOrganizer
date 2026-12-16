@@ -41,7 +41,7 @@ public static partial class InvoiceSearch
 
     /// <summary>
     /// The supplier's name or the invoice number contains <paramref name="text"/>, or, when it reads as a number,
-    /// the invoice's amount (<see cref="InvoiceAmounts.Total"/>) is that number to the agorot.
+    /// the invoice's amount (<see cref="InvoiceAmounts.Total"/>) is in that number's range (<see cref="ParseAmountRange"/>).
     /// </summary>
     /// <remarks>
     /// Both sides are lower-cased, because <c>Contains</c> on SQLite is case-sensitive for Latin letters. The
@@ -55,13 +55,13 @@ public static partial class InvoiceSearch
         Expression<Func<Invoice, bool>> byText = i =>
             i.Supplier.Name.ToLower().Contains(term) || i.InvoiceNumber.ToLower().Contains(term);
 
-        if (ParseAmount(text) is not { } amount)
+        if (ParseAmountRange(text) is not { } amountRange)
             return byText;
 
         // i => byText(i) || (low <= Total(i) && Total(i) < high), with the amount rule invoked, not written again.
         var invoice = byText.Parameters[0];
         var total = Expression.Invoke(InvoiceAmounts.Total, invoice);
-        var range = Expression.Constant(new AmountRange(amount - HalfAgora, amount + HalfAgora));
+        var range = Expression.Constant(amountRange);
         var inRange = Expression.AndAlso(
             Expression.GreaterThanOrEqual(total, Expression.Property(range, nameof(AmountRange.Low))),
             Expression.LessThan(total, Expression.Property(range, nameof(AmountRange.High))));
@@ -70,9 +70,8 @@ public static partial class InvoiceSearch
 
     /// <summary>
     /// The amount <paramref name="text"/> stands for, rounded to agorot (<c>1,234.5</c> → 1234.50), or null when
-    /// it isn't a number. A whole number is a whole amount: "450" is 450.00, never part of 4,500.00. A comma is read
-    /// only as a thousands separator between groups of three digits, so "1,23" is not an amount (it is searched as
-    /// text only).
+    /// it isn't a number. A comma is read only as a thousands separator between groups of three digits, so "1,23" is
+    /// not an amount (it is searched as text only).
     /// </summary>
     public static decimal? ParseAmount(string text)
     {
@@ -90,8 +89,30 @@ public static partial class InvoiceSearch
     [GeneratedRegex(@"^(?=\D*\d)[-+]?(?:\d{1,3}(?:,\d{3})+|\d*)(?:\.\d*)?$")]
     private static partial Regex AmountPattern();
 
+    /// <summary>
+    /// The totals <paramref name="text"/> finds, from <see cref="AmountRange.Low"/> up to but not including
+    /// <see cref="AmountRange.High"/>, or null when it isn't a number (<see cref="ParseAmount"/>).
+    /// <list type="bullet">
+    /// <item>A number with a decimal point is exact to the agora: "464.5" finds 464.50, not 464.57.</item>
+    /// <item>A whole number stands for its shekel: "464" finds 464.00 to 464.99, and "1179" finds 1,179.88. It is
+    /// never part of a larger amount: "450" doesn't find 4,500.00. A negative one (a credit note) reaches down:
+    /// "-50" finds −50.99 to −50.00.</item>
+    /// </list>
+    /// The half-agora margins keep a total that isn't rounded to agorot on the right side of each bound.
+    /// </summary>
+    public static AmountRange? ParseAmountRange(string text)
+    {
+        if (ParseAmount(text) is not { } amount)
+            return null;
+        if (text.Contains('.'))
+            return new AmountRange(amount - HalfAgora, amount + HalfAgora);
+        return amount >= 0
+            ? new AmountRange(amount - HalfAgora, amount + 1 - HalfAgora)
+            : new AmountRange(amount - 1 + HalfAgora, amount + HalfAgora);
+    }
+
     private const decimal HalfAgora = 0.005m;
 
-    /// <summary>Read through a property, so EF sends the bounds as parameters.</summary>
-    private sealed record AmountRange(decimal Low, decimal High);
+    /// <summary>A span of totals, low inclusive and high exclusive. Read through a property, so EF sends the bounds as parameters.</summary>
+    public sealed record AmountRange(decimal Low, decimal High);
 }

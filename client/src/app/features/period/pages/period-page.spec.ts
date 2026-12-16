@@ -296,7 +296,7 @@ describe('PeriodPage (home)', () => {
       await open('/home');
       button('ייצוא לרו״ח').click();
       await stable();
-      const message = document.querySelector('dialog[open] .confirm-message')?.textContent;
+      const message = document.querySelector('dialog[open] .period-export-message')?.textContent;
       expect(message).toContain('"חשבוניות דצמבר 2026.xlsx"');
       expect(message).toContain('Excel');
       expect(message).toContain('4 שורות');

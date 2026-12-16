@@ -289,6 +289,17 @@
 }
 
 <app-confirm-dialog
+  [open]="confirmLeave()"
+  [header]="copy.leave.title"
+  [message]="copy.leave.message"
+  [confirmLabel]="copy.leave.confirm"
+  confirmIcon="pi pi-sign-out"
+  [cancelLabel]="copy.leave.stay"
+  (confirmed)="leaveAnswered(true)"
+  (cancelled)="leaveAnswered(false)"
+/>
+
+<app-confirm-dialog
   [open]="confirmDelete()"
   [header]="copy.deleteConfirm.title"
   [message]="copy.deleteConfirm.message"

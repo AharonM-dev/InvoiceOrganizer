@@ -74,6 +74,25 @@ p {
   font-weight: var(--wf-weight-medium);
 }
 
+/* "N לבדיקה לא נכללו" in the sentence: it opens the first one waiting (ff). */
+.period-line-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--wf-border-control);
+  text-underline-offset: 3px;
+}
+
+.period-line-link:hover {
+  text-decoration-color: currentcolor;
+}
+
+/* As the confirmation's own message (confirm-dialog.css), with the file name isolated. */
+.period-export-message {
+  margin: 0;
+  font-size: var(--wf-font-size-body);
+  line-height: 1.6;
+}
+
 .period-line-note {
   font-size: var(--wf-font-size-md);
   color: var(--wf-text-muted);

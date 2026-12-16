@@ -72,10 +72,20 @@ export class PeriodArea {
     const p = this.store.period();
     return p ? this.copy.export.fileName(periodLabel(p.start, p.end)) : '';
   });
+  /** The export's confirmation, split around the file name so it can be isolated (B5). */
   protected readonly exportMessage = computed(() => {
     const rows = this.store.period()?.invoiceCount ?? 0;
-    const text = this.copy.export.summary(this.fileName(), rows);
-    return this.leftOut() > 0 ? `${text} ${this.copy.export.leftOut(this.leftOut())}` : text;
+    const name = this.fileName();
+    const summary = this.copy.export.summary(name, rows);
+    const text =
+      this.leftOut() > 0 ? `${summary} ${this.copy.export.leftOut(this.leftOut())}` : summary;
+    const at = text.indexOf(name);
+    const lastSpace = name.lastIndexOf(' ');
+    return {
+      before: text.slice(0, at),
+      name: { head: name.slice(0, lastSpace + 1), tail: name.slice(lastSpace + 1) },
+      after: text.slice(at + name.length),
+    };
   });
 
   /** "סמן כנשלח": the date, today by default, never in the future. */

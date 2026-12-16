@@ -59,6 +59,20 @@ describe('stateLine (spec §5.2)', () => {
       pendingCount: 3,
     });
     expect(stateLine(p, [], TODAY).sentence).toBe('הקובץ הורד ב־12/11 · 3 לבדיקה לא נכללו');
+    expect(stateLine(p, [], TODAY).sentenceLink).toBeNull();
+  });
+
+  it('awaiting-send: the left-out count opens the first one waiting in the period (ff)', () => {
+    const p = period({
+      state: 'awaiting-send',
+      exportedAt: '2026-12-16T10:00:00Z',
+      pendingCount: 1,
+    });
+    const waiting = [waitingItem({ id: 9, date: '2027-01-02' }), waitingItem({ id: 7 })];
+    const line = stateLine(p, waiting, TODAY);
+    expect(line.sentence).toBe('הקובץ הורד ב־16/12');
+    expect(line.sentenceLink).toEqual({ label: '1 לבדיקה לא נכללו', documentId: 7 });
+    expect(line.primary).toEqual({ kind: 'mark-sent', label: 'סמן כנשלח' });
   });
 
   it('sent: the date it was marked; the only action is "ביטול סימון"', () => {

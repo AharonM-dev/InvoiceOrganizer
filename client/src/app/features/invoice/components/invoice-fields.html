@@ -40,7 +40,7 @@
     @if (d.supplierId === null) {
       <div class="if-new-supplier">
         @if (showNewSupplier()) {
-          <app-chip class="if-new-chip" icon="pi-plus">{{ copy.newSupplier }}</app-chip>
+          <app-chip class="if-new-chip" icon="pi-plus">{{ newSupplierText() }}</app-chip>
         }
         <div class="if-pair">
           <div class="if-sub">
@@ -169,6 +169,7 @@
     >
       <input
         appFieldControl
+        appAmountInput
         class="wf-input wf-num if-ltr"
         type="number"
         step="0.01"
@@ -189,6 +190,7 @@
     >
       <input
         appFieldControl
+        appAmountInput
         class="wf-input wf-num if-ltr"
         type="number"
         step="0.01"
@@ -210,6 +212,7 @@
     >
       <input
         appFieldControl
+        appAmountInput
         class="wf-input wf-num if-ltr"
         type="number"
         step="0.01"

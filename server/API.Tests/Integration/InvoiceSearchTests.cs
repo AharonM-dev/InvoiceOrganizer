@@ -89,20 +89,23 @@ public class InvoiceSearchTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task A_number_matches_the_amount_to_the_agorot_and_never_part_of_it()
+    public async Task A_whole_number_matches_its_shekel_and_a_decimal_matches_to_the_agora_never_part_of_an_amount()
     {
         var (user, supplierId, categoryId) = await NewUserAsync();
         var exact = await AddAsync(user, supplierId, categoryId, March, total: 1234.50m, subtotal: null, vat: null);
         var large = await AddAsync(user, supplierId, categoryId, March, total: 4500m, subtotal: null, vat: null);
-        await AddAsync(user, supplierId, categoryId, March, total: 450.01m, subtotal: null, vat: null);
+        var cents = await AddAsync(user, supplierId, categoryId, March, total: 450.01m, subtotal: null, vat: null);
+        var odd = await AddAsync(user, supplierId, categoryId, March, total: 464.57m, subtotal: null, vat: null);
         await AddAsync(user, supplierId, categoryId, March, total: 123m, subtotal: null, vat: null);
 
         Assert.Equal(new[] { exact }, Ids(await SearchAsync(user, Q("1,234.50"))));
         Assert.Equal(new[] { exact }, Ids(await SearchAsync(user, Q("₪1234.5"))));
+        Assert.Equal(new[] { exact }, Ids(await SearchAsync(user, Q("1234"))));   // 1,234.00 to 1,234.99 (B9)
+        Assert.Equal(new[] { odd }, Ids(await SearchAsync(user, Q("464"))));
         Assert.Equal(new[] { large }, Ids(await SearchAsync(user, Q("4500"))));
-        Assert.Empty((await SearchAsync(user, Q("450"))).Items);   // not 4,500.00, not 450.01
-        Assert.Empty((await SearchAsync(user, Q("1234"))).Items);  // not 1,234.50
-        Assert.Empty((await SearchAsync(user, Q("1,23"))).Items);  // not an amount, so not 123.00 (T-8 b)
+        Assert.Equal(new[] { cents }, Ids(await SearchAsync(user, Q("450")))); // 450.01, never 4,500.00
+        Assert.Empty((await SearchAsync(user, Q("464.5"))).Items);              // exact: 464.50 only
+        Assert.Empty((await SearchAsync(user, Q("1,23"))).Items);               // not an amount, so not 123.00 (T-8 b)
     }
 
     [Fact]
