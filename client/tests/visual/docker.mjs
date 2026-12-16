@@ -13,8 +13,12 @@
 // Docker volume before it builds and runs. A run that finds the lock taken says whose run it waits
 // for, prints a line every 30s, and gives up after VISUAL_LOCK_WAIT_MINUTES (default 20) with exit
 // code 75, so "did not run" never looks like a failed test. The lock is a flock held by the
-// container, so it is released when the container ends, even if the caller was killed.
-// Locally the container gets half the logical cores (VISUAL_DOCKER_CPUS overrides; 0 = no cap).
+// container, so it is released when the container ends, never left behind. Ctrl+C stops the
+// container, but a caller killed hard (a closed terminal, taskkill /F) leaves it running to the
+// end of the suite, and a waiting one runs it unwatched. Each container is named
+// invoice-organizer-visual-<folder>-<pid>, and the waiting message names the holder's, for
+// `docker stop`.
+// Locally the container gets half of Docker's CPUs (VISUAL_DOCKER_CPUS overrides; 0 = no cap).
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -67,9 +71,14 @@ if (!Number.isFinite(waitMinutes) || waitMinutes < 0) {
   console.error('VISUAL_LOCK_WAIT_MINUTES must be a number of minutes, 0 or more');
   process.exit(1);
 }
-const cpus =
-  process.env['VISUAL_DOCKER_CPUS'] ??
-  (process.env['CI'] ? '0' : `${Math.max(1, Math.floor(availableParallelism() / 2))}`);
+// Half of the CPUs Docker has (its VM can have fewer than the host), else half the host's.
+function defaultCpus() {
+  const info = spawnSync('docker', ['info', '--format', '{{.NCPU}}'], { encoding: 'utf8' });
+  const dockerCpus = Number.parseInt(info.stdout ?? '', 10);
+  const total = dockerCpus > 0 ? dockerCpus : availableParallelism();
+  return `${Math.max(1, Math.floor(total / 2))}`;
+}
+const cpus = process.env['VISUAL_DOCKER_CPUS'] ?? (process.env['CI'] ? '0' : defaultCpus());
 if (!/^\d+(\.\d+)?$/.test(cpus)) {
   console.error('VISUAL_DOCKER_CPUS must be a number of CPUs (0 = no cap)');
   process.exit(1);
@@ -79,7 +88,8 @@ if (!/^\d+(\.\d+)?$/.test(cpus)) {
 // with that node_modules mounted over the host's client/node_modules. The app is built once into
 // the container's /tmp and served as static files (VISUAL_STATIC_BUILD, see playwright.config.ts):
 // the same development bundles as `ng serve`, quicker to start and to load.
-// /lock/holder: line 1 the holder's start (epoch seconds), line 2 its checkout's folder name.
+// /lock/holder: line 1 the holder's start (epoch seconds), line 2 its checkout's folder name,
+// line 3 its container's name.
 const tests = [
   'holder() {',
   '  since=$(sed -n 1p /lock/holder 2>/dev/null || true)',
@@ -90,6 +100,8 @@ const tests = [
   'exec 8>/lock/run.lock',
   'if ! flock -n 8; then',
   '  echo "Waiting for $(holder): one visual run at a time on this machine."',
+  '  container=$(sed -n 3p /lock/holder 2>/dev/null || true)',
+  '  if [ -n "$container" ]; then echo "Its container is $container. If nobody runs it any more: docker stop $container"; fi',
   '  waited=0',
   '  until flock -n 8; do',
   '    if [ "$waited" -ge "$VISUAL_LOCK_WAIT_SECONDS" ]; then',
@@ -101,15 +113,26 @@ const tests = [
   '    if [ $((waited % 30)) -eq 0 ]; then echo "Still waiting ($((waited / 60)) min $((waited % 60))s) for $(holder)"; fi',
   '  done',
   'fi',
-  'printf "%s\\n%s\\n" "$(date +%s)" "$VISUAL_LOCK_HOLDER" > /lock/holder',
+  'printf "%s\\n%s\\n%s\\n" "$(date +%s)" "$VISUAL_LOCK_HOLDER" "$VISUAL_LOCK_CONTAINER" > /lock/holder',
+  'echo "Took the visual run lock as $VISUAL_LOCK_CONTAINER."',
   `exec node_modules/.bin/playwright test --project=visual ${args}`,
 ].join('\n');
+
+// A name to find this run's container by, e.g. to stop it after its caller was killed.
+const folderSlug =
+  basename(repoDir)
+    .toLowerCase()
+    .replace(/[^a-z0-9_.-]+/g, '-')
+    .replace(/^[-_.]+|-+$/g, '') || 'checkout';
+const containerName = `invoice-organizer-visual-${folderSlug}-${process.pid}`;
 
 const docker = [
   'run',
   '--rm',
   '--init',
   '--ipc=host',
+  '--name',
+  containerName,
   ...(Number(cpus) > 0 ? ['--cpus', cpus] : []),
   '-v',
   `${repoDir}:/work`,
@@ -131,6 +154,8 @@ const docker = [
   'VISUAL_LOCK_HOLDER',
   '-e',
   'VISUAL_LOCK_WAIT_SECONDS',
+  '-e',
+  'VISUAL_LOCK_CONTAINER',
   image,
   'bash',
   '-c',
@@ -140,6 +165,7 @@ const testsEnv = {
   ...process.env,
   VISUAL_LOCK_HOLDER: basename(repoDir),
   VISUAL_LOCK_WAIT_SECONDS: `${Math.round(waitMinutes * 60)}`,
+  VISUAL_LOCK_CONTAINER: containerName,
 };
 
 console.log(`Visual tests in ${image}`);
