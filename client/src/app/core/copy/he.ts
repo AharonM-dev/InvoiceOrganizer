@@ -541,6 +541,11 @@ export const COPY = {
     noFile: 'הוזנה ידנית, אין קובץ',
     hideOriginal: 'הסתר מקור',
     showOriginal: 'הצג מקור',
+    /** The handle of the phone's sheet of fields (R5.3): a button, besides the drag. */
+    sheet: {
+      expand: 'הרחב שדות',
+      collapse: 'צמצם שדות',
+    },
     actions: {
       /** "לבדיקה" (spec §7): the next waiting invoice opens after it; on a phone the short one. */
       approveNext: 'אשר והמשך לבאה',
@@ -800,6 +805,14 @@ export const COPY = {
     resetZoom: 'איפוס זום',
     zoomIn: 'הגדלה',
     rotate: 'סיבוב 90°',
+    /** The phone's "⋯" menu (spec §4.3: rotate and download in ⋯). */
+    more: 'פעולות על הקובץ',
+    rotateShort: 'סובב',
+    download: 'הורד',
+    /** PDFs: from 768px beside the browser's viewer; on a phone, a card instead of it (R5.4). */
+    openInNewTab: 'פתח בלשונית חדשה',
+    openFile: 'פתח את הקובץ',
+    pdfOnPhone: 'קובץ PDF. אפשר לפתוח אותו בלשונית חדשה או להוריד אותו.',
     loading: 'טוען את המסמך…',
     notFound: 'הקובץ המקורי לא נמצא.',
     loadFailed: 'לא ניתן לטעון את המסמך.',

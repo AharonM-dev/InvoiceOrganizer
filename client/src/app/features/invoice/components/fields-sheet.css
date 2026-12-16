@@ -1,0 +1,69 @@
+/* The phone's sheet of fields (R5.3). The host takes no box: the sheet is placed against the
+   page's positioned body, from just below the original (half) or its top (full) to the bottom. */
+:host {
+  display: contents;
+}
+
+.fs {
+  position: absolute;
+  z-index: 1;
+  inset-block: var(--fs-half, 100%) 0;
+  inset-inline: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--wf-surface);
+  border-start-start-radius: var(--wf-radius-sheet);
+  border-start-end-radius: var(--wf-radius-sheet);
+  box-shadow: var(--wf-shadow-sheet);
+
+  /* The user's moves animate (a new measure doesn't, see FieldsSheet.measure); under reduced
+     motion base.css makes them a jump. */
+  transition: inset-block-start var(--wf-duration-medium) var(--wf-ease-out);
+}
+
+.fs.is-full {
+  inset-block-start: 0;
+}
+
+/* Not while a finger drags it. */
+.fs.is-dragging {
+  transition: none;
+}
+
+/* The whole width is the handle; the grip is its mark. */
+.fs-handle {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 100%;
+  block-size: 44px;
+  padding: 0;
+  border: 0;
+  border-start-start-radius: var(--wf-radius-sheet);
+  border-start-end-radius: var(--wf-radius-sheet);
+  background: transparent;
+  cursor: grab;
+  touch-action: none;
+}
+
+.fs.is-dragging .fs-handle {
+  cursor: grabbing;
+}
+
+.fs-grip {
+  inline-size: 40px;
+  block-size: 4px;
+  border-radius: var(--wf-radius-pill);
+  background: var(--wf-border-control);
+}
+
+/* The content scrolls here, not the page. */
+.fs-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px var(--wf-space-page-compact) var(--wf-space-page-compact);
+}

@@ -132,67 +132,41 @@
         <ng-container *ngTemplateOutlet="original; context: { $implicit: v.file }" />
       }
 
-      <section class="ip-fields" [attr.aria-label]="copy.fieldsRegion">
-        @if (currentWarning(); as w) {
-          <section class="ip-warnings" [attr.aria-label]="copy.warnings.region">
-            <p class="ip-warnings-head">
-              <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
-              <span class="ip-warnings-count">{{ status.toCheck(warnings().length) }}</span>
-              <span class="ip-warnings-ok">{{ copy.warnings.canApprove }}</span>
-            </p>
-            <p class="ip-warnings-text" aria-live="polite">{{ w.text }}</p>
-            <div class="ip-warnings-nav">
-              @if (warnings().length > 1) {
-                <button
-                  type="button"
-                  class="wf-btn wf-btn-ghost ip-icon-btn"
-                  [attr.aria-label]="copy.warnings.previous"
-                  (click)="stepWarning(-1)"
-                >
-                  <i class="pi pi-chevron-right" aria-hidden="true"></i>
-                </button>
-                <span class="ip-warnings-pos">{{
-                  copy.warnings.position(warningPosition(), warnings().length)
-                }}</span>
-                <button
-                  type="button"
-                  class="wf-btn wf-btn-ghost ip-icon-btn"
-                  [attr.aria-label]="copy.warnings.next"
-                  (click)="stepWarning(1)"
-                >
-                  <i class="pi pi-chevron-left" aria-hidden="true"></i>
-                </button>
-              }
-              <button type="button" class="wf-btn ip-goto" (click)="goToWarning(w)">
-                {{ copy.warnings.goTo }}
-              </button>
-            </div>
-          </section>
-        } @else if (ed.kind === 'draft') {
-          <p class="ip-allmatch">
-            <i class="pi pi-check-circle" aria-hidden="true"></i>
-            <span>{{ status.allMatch }}</span>
-          </p>
-        }
+      @if (sheetMode()) {
+        <!-- A phone: the fields in a sheet docked under the original, the actions in its bar. -->
+        <app-fields-sheet
+          [anchor]="originalEl()?.nativeElement"
+          [label]="copy.fieldsRegion"
+          [startFull]="short()"
+        >
+          <div class="ip-sheet-content">
+            <ng-container *ngTemplateOutlet="fieldsBody; context: { $implicit: ed }" />
+          </div>
+          <div sheetBar class="ip-actions ip-sheet-bar">
+            <ng-container *ngTemplateOutlet="actions" />
+          </div>
+        </app-fields-sheet>
+      } @else {
+        <section class="ip-fields" [attr.aria-label]="copy.fieldsRegion">
+          <ng-container *ngTemplateOutlet="fieldsBody; context: { $implicit: ed }" />
 
-        <app-invoice-fields
-          [editor]="ed"
-          [errors]="fieldErrors()"
-          [disabled]="saving()"
-          [(moreOpen)]="moreOpen"
-        />
-
-        <div class="ip-actions ip-actions-bottom">
-          <ng-container *ngTemplateOutlet="actions" />
-        </div>
-      </section>
+          <div class="ip-actions ip-actions-bottom">
+            <ng-container *ngTemplateOutlet="actions" />
+          </div>
+        </section>
+      }
     </div>
   }
 </div>
 
 <!-- The original, beside the fields (desktop) or above them (tablet, phone). -->
 <ng-template #original let-file>
-  <aside class="ip-original" [class.is-hidden]="originalHidden()" [attr.aria-label]="copy.original">
+  <aside
+    #originalEl
+    class="ip-original"
+    [class.is-hidden]="originalHidden()"
+    [attr.aria-label]="copy.original"
+  >
     <button
       type="button"
       class="wf-btn wf-btn-ghost ip-original-toggle"
@@ -213,8 +187,60 @@
   </aside>
 </ng-template>
 
+<!-- The warnings and the fields: in the column (desktop, tablet) or in the phone's sheet. -->
+<ng-template #fieldsBody let-ed>
+  @if (currentWarning(); as w) {
+    <section class="ip-warnings" [attr.aria-label]="copy.warnings.region">
+      <p class="ip-warnings-head">
+        <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+        <span class="ip-warnings-count">{{ status.toCheck(warnings().length) }}</span>
+        <span class="ip-warnings-ok">{{ copy.warnings.canApprove }}</span>
+      </p>
+      <p class="ip-warnings-text" aria-live="polite">{{ w.text }}</p>
+      <div class="ip-warnings-nav">
+        @if (warnings().length > 1) {
+          <button
+            type="button"
+            class="wf-btn wf-btn-ghost ip-icon-btn"
+            [attr.aria-label]="copy.warnings.previous"
+            (click)="stepWarning(-1)"
+          >
+            <i class="pi pi-chevron-right" aria-hidden="true"></i>
+          </button>
+          <span class="ip-warnings-pos">{{
+            copy.warnings.position(warningPosition(), warnings().length)
+          }}</span>
+          <button
+            type="button"
+            class="wf-btn wf-btn-ghost ip-icon-btn"
+            [attr.aria-label]="copy.warnings.next"
+            (click)="stepWarning(1)"
+          >
+            <i class="pi pi-chevron-left" aria-hidden="true"></i>
+          </button>
+        }
+        <button type="button" class="wf-btn ip-goto" (click)="goToWarning(w)">
+          {{ copy.warnings.goTo }}
+        </button>
+      </div>
+    </section>
+  } @else if (ed.kind === 'draft') {
+    <p class="ip-allmatch">
+      <i class="pi pi-check-circle" aria-hidden="true"></i>
+      <span>{{ status.allMatch }}</span>
+    </p>
+  }
+
+  <app-invoice-fields
+    [editor]="ed"
+    [errors]="fieldErrors()"
+    [disabled]="saving()"
+    [(moreOpen)]="moreOpen"
+  />
+</ng-template>
+
 <!-- "אשר והמשך לבאה" / "שמור", and "מחק מסמך" while reviewing. At the top on desktop; at the bottom,
-     fixed above the safe area, on tablet and phone. -->
+     fixed above the safe area, on tablet; in the sheet's bar on a phone. -->
 <ng-template #actions>
   @if (showPrimary()) {
     <button

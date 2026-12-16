@@ -1,6 +1,8 @@
 /* The invoice screen (spec §4.3). Desktop: the fields and the original side by side, the original
-   sticky. Tablet and phone: the original on top (40dvh, can be hidden), the fields below and the
-   actions in a bar fixed to the bottom, above the safe area. */
+   sticky. Tablet: the original on top (40dvh, can be hidden), the fields below and the actions in a
+   bar fixed to the bottom, above the safe area. Phone (and a phone on its side): the original on
+   top and the fields in a sheet docked under it, with the actions in its bar (`:host(.is-sheet)`,
+   at the end). */
 
 :host {
   display: block;
@@ -300,4 +302,67 @@
   .ip-body-single {
     grid-template-columns: minmax(0, 720px);
   }
+}
+
+/* ---- Phone: the fields in a sheet (R5.3) --------------------------------------------------- */
+
+/* The page fills the shell's main exactly: the sheet's content scrolls, not the page. */
+:host(.is-sheet) {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+:host(.is-sheet) .ip {
+  flex: 1;
+  min-height: 0;
+
+  /* clip, not hidden: a field scrolled into view must never scroll the page under the sheet. */
+  overflow: clip;
+}
+
+/* The sheet's container: from under the head to the bottom of the screen, edge to edge. */
+:host(.is-sheet) .ip-body {
+  position: relative;
+  display: block;
+  flex: 1;
+  min-height: 0;
+  margin-inline: calc(-1 * var(--wf-space-page-compact));
+  margin-block-end: calc(-1 * var(--wf-space-page-compact));
+}
+
+:host(.is-sheet) .ip-original {
+  margin-inline: var(--wf-space-page-compact);
+}
+
+/* Standing up, the original is always shown: the sheet's full state is the way to hide it. On a
+   short screen it starts folded to its "הצג מקור" strip. */
+:host(.is-sheet:not(.is-short)) .ip-original-toggle {
+  display: none;
+}
+
+.ip-sheet-content {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* The actions stay at the bottom of the screen, under the sheet's content: never over a field. */
+.ip-sheet-bar {
+  flex-shrink: 0;
+  flex-wrap: nowrap;
+  padding: 8px var(--wf-space-page-compact) calc(8px + env(safe-area-inset-bottom));
+  background: var(--wf-surface);
+  box-shadow: 0 -1px 0 var(--wf-border);
+}
+
+/* The phone's action bar buttons are 50 (spec §6). */
+.ip-sheet-bar .wf-btn {
+  min-height: 50px;
+}
+
+.ip-sheet-bar .ip-primary {
+  flex: 1;
+  justify-content: center;
 }

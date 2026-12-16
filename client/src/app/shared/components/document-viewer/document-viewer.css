@@ -70,6 +70,24 @@
 .dv-tool .pi {
   font-size: var(--wf-font-size-md);
 }
+.dv-more {
+  position: relative;
+  flex-shrink: 0;
+}
+
+/* The phone's "⋯": a 44px target (spec §6). */
+.dv-more-trigger {
+  min-width: 44px;
+  height: 44px;
+}
+
+.dv-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
 .dv-zoom-value {
   min-width: 52px;
   font-family: var(--wf-sans);
@@ -99,10 +117,12 @@
   background: var(--wf-surface-3);
 }
 
-/* Image: fit to width at 100%, scroll when zoomed in */
+/* Image: fit to width at 100%, scroll when zoomed in. One finger scrolls; two pinch into the
+   viewer's own zoom, never the page's (R5.4). */
 .dv-image-scroll {
   flex: 1;
   overflow: auto;
+  touch-action: pan-x pan-y;
   padding: 16px;
   box-sizing: border-box;
   display: flex;
