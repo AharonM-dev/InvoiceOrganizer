@@ -1,0 +1,393 @@
+/* The invoice's fields, in one column of rows (spec §4.3). */
+.if {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+/* Pairs share a row; the three amounts share one from 768. */
+.if-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 14px;
+}
+
+.if-amounts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* Desktop review fields are 44 tall (spec §6). */
+@media (min-width: 1024px) {
+  .if .wf-input {
+    min-height: var(--wf-control-h-compact);
+  }
+}
+
+/* A phone: the total gets a row of its own, so a 7-digit amount is never cut (Q-04). */
+@media (max-width: 767.98px) {
+  .if-amounts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .if-total {
+    grid-column: 1 / -1;
+  }
+}
+
+.if-select {
+  /* A long supplier name ends in an ellipsis inside the closed select; the list shows it whole. */
+  text-overflow: ellipsis;
+  appearance: auto;
+}
+
+/* Numbers and ids read left to right, aligned to the start of the RTL field (Q-07): the end of
+   the LTR text box. */
+.if-ltr {
+  direction: ltr;
+  text-align: end;
+}
+
+/* ---- Supplier ---- */
+
+.if-supplier-select {
+  display: flex;
+  inline-size: 100%;
+}
+
+/* The amber ring of a warned field (primitives.css .wf-input.is-warned), on PrimeNG's select. */
+.if-supplier-select.is-warned {
+  border-color: var(--wf-warn-ring);
+  background: var(--wf-warn-field);
+}
+
+.if-new-supplier {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--wf-radius-md);
+  background: var(--wf-surface-2);
+}
+
+.if-new-supplier .if-pair {
+  align-self: stretch;
+}
+
+.if-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 10px;
+}
+
+@media (max-width: 479.98px) {
+  .if-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.if-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.if-sub-label {
+  font-size: var(--wf-font-size-sm);
+  color: var(--wf-text-muted);
+}
+
+.if-sub-error {
+  margin: 0;
+  font-size: var(--wf-font-size-md);
+  color: var(--wf-danger);
+}
+
+.if-in-doc {
+  margin: 0;
+  font-size: var(--wf-font-size-md);
+  color: var(--wf-text-muted);
+  overflow-wrap: anywhere;
+}
+
+/* ---- Lines ---- */
+
+.if-line {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: var(--wf-radius-md);
+  background: var(--wf-surface-2);
+}
+
+.if-line.is-warned {
+  box-shadow: inset 0 0 0 1px var(--wf-warn-ring);
+}
+
+.if-line-top {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.if-line-index {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 24px;
+  block-size: 24px;
+  margin-block-end: 12px;
+  border-radius: var(--wf-radius-pill);
+  background: var(--wf-surface);
+  font-size: var(--wf-font-size-sm);
+  color: var(--wf-text-secondary);
+}
+
+.if-line-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.if-line-name {
+  flex: 1;
+}
+
+.if-line .wf-input {
+  background: var(--wf-surface);
+}
+
+.if-line .wf-input.is-warned {
+  background: var(--wf-warn-field);
+}
+
+.if-icon-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--wf-radius-sm);
+  background: transparent;
+  color: var(--wf-text-muted);
+  cursor: pointer;
+}
+
+.if-icon-btn:hover {
+  background: var(--wf-surface);
+  color: var(--wf-danger);
+}
+
+/* Price × quantity = amount, then the line's category. */
+.if-line-amounts {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) auto minmax(0, 3fr) auto minmax(0, 4fr);
+  align-items: end;
+  gap: 10px 8px;
+}
+
+.if-line-category {
+  grid-column: 1 / -1;
+}
+
+/* A narrow phone: price × quantity on one row, the amount on the next, never cut (Q-04). */
+@media (max-width: 479.98px) {
+  .if-line-amounts {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+
+  .if-line-amounts > .if-op:nth-of-type(2) {
+    display: none;
+  }
+
+  .if-line-amount {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+
+  .if-line-amount .if-line-total {
+    min-height: 0;
+  }
+}
+
+@media (min-width: 1280px) {
+  .if-line-amounts {
+    grid-template-columns:
+      minmax(0, 4fr) auto minmax(0, 3fr) auto minmax(0, 4fr)
+      minmax(0, 5fr);
+  }
+
+  .if-line-category {
+    grid-column: auto;
+  }
+}
+
+.if-op {
+  padding-block-end: 12px;
+  color: var(--wf-text-muted);
+}
+
+.if-line-total {
+  display: flex;
+  align-items: center;
+  min-height: var(--wf-control-h);
+  font-weight: var(--wf-weight-semibold);
+  white-space: nowrap;
+  direction: ltr;
+  justify-content: flex-end;
+}
+
+@media (min-width: 1024px) {
+  .if-line-total {
+    min-height: var(--wf-control-h-compact);
+  }
+}
+
+.if-line-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--wf-font-size-md);
+  line-height: 1.45;
+  color: var(--wf-warn);
+}
+
+.if-line-warning .pi {
+  flex-shrink: 0;
+  margin-block-start: 2px;
+  font-size: var(--wf-font-size-md);
+}
+
+.if-no-lines {
+  margin: 0;
+  font-size: var(--wf-font-size-md);
+  color: var(--wf-text-muted);
+}
+
+.if-add-line {
+  align-self: flex-start;
+}
+
+/* ---- "סכום הפריטים" ---- */
+
+.if-sum {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-block: 14px;
+  border-block: 1px solid var(--wf-border);
+}
+
+.if-sum-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.if-sum-label {
+  font-weight: var(--wf-weight-medium);
+}
+
+.if-sum-value {
+  font-size: var(--wf-font-size-xl);
+  font-weight: var(--wf-weight-semibold);
+  white-space: nowrap;
+}
+
+.if-sum-against {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0;
+  font-size: var(--wf-font-size-md);
+  color: var(--wf-text-muted);
+}
+
+.if-sum-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--wf-success);
+}
+
+/* ---- "פרטים נוספים" ---- */
+
+.if-more {
+  border-radius: var(--wf-radius-md);
+}
+
+.if-more-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 10px;
+  min-height: 56px;
+  padding-inline: 4px;
+  list-style: none;
+  cursor: pointer;
+  border-radius: var(--wf-radius-sm);
+}
+
+.if-more-summary::-webkit-details-marker {
+  display: none;
+}
+
+.if-more-summary:hover {
+  background: var(--wf-surface-2);
+}
+
+.if-more-title {
+  font-weight: var(--wf-weight-medium);
+}
+
+.if-more-sub {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--wf-font-size-md);
+  color: var(--wf-text-muted);
+}
+
+.if-more-chevron {
+  transition: transform var(--wf-duration-medium) var(--wf-ease-out);
+}
+
+.if-more[open] .if-more-chevron {
+  transform: rotate(180deg);
+}
+
+.if-more-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-block: 8px 4px;
+}
+
+.if-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.if-check input {
+  inline-size: 20px;
+  block-size: 20px;
+  accent-color: var(--wf-accent);
+}

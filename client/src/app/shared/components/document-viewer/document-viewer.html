@@ -19,7 +19,7 @@
             type="button"
             class="dv-tool dv-zoom-value wf-num"
             (click)="resetZoom()"
-            [attr.aria-label]="copy.resetZoom"
+            [attr.aria-label]="zoom() + '% · ' + copy.resetZoom"
             [title]="copy.resetZoom"
           >
             {{ zoom() }}%
@@ -89,7 +89,12 @@
             ></iframe>
           }
           @case ('image') {
-            <div class="dv-image-scroll">
+            <div
+              class="dv-image-scroll"
+              tabindex="0"
+              role="region"
+              [attr.aria-label]="label() || copy.document"
+            >
               <div
                 class="dv-image-box"
                 [style.width.%]="zoom()"

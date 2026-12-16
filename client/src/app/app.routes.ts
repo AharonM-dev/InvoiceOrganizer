@@ -43,8 +43,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/upload/pages/upload').then((m) => m.Upload),
       },
       {
+        // The invoice screen (spec §4.3): "לבדיקה" for a document's draft.
         path: 'review/:documentId',
-        loadComponent: () => import('./features/review/pages/review').then((m) => m.Review),
+        loadComponent: () =>
+          import('./features/invoice/pages/invoice-page').then((m) => m.InvoicePage),
+        data: { entry: 'review' },
       },
       {
         path: 'invoices',
@@ -54,16 +57,15 @@ export const routes: Routes = [
         // Manual entry, without a file. Declared before :id so "new" is not read as an id.
         path: 'invoices/new',
         loadComponent: () =>
-          import('./features/invoices/pages/invoice-form/invoice-form').then(
-            (m) => m.InvoiceFormPage,
-          ),
+          import('./features/invoice/pages/invoice-page').then((m) => m.InvoicePage),
+        data: { entry: 'new' },
       },
       {
+        // "שמורה": an approved invoice.
         path: 'invoices/:id',
         loadComponent: () =>
-          import('./features/invoices/pages/invoice-form/invoice-form').then(
-            (m) => m.InvoiceFormPage,
-          ),
+          import('./features/invoice/pages/invoice-page').then((m) => m.InvoicePage),
+        data: { entry: 'saved' },
       },
       {
         path: 'settings',

@@ -3,13 +3,13 @@ import { scenarioPng } from './support/png';
 import { loginAsSeedUser } from './support/seed-user';
 
 /**
- * Upload → "פתח לסקירה" → review screen shows the file → fix a quantity → save →
- * the invoice is in the list with the corrected total.
+ * Upload → "פתח לסקירה" → the invoice screen in "לבדיקה" shows the file → fix a quantity → approve
+ * → the invoice is in the list with the printed total.
  *
  * Needs the API running in Development with Extraction:Provider=Fake (the default),
  * so the dev seed user exists and has the supplier the Fake "clean" invoice is matched to.
  */
-test('upload, review, correct a quantity and save', async ({ page, seedApi }) => {
+test('upload, review, correct a quantity and approve', async ({ page, seedApi }) => {
   const invoiceNumber = `E2E-${Date.now()}`;
   seedApi.deleteAfterTest(invoiceNumber);
 
@@ -27,35 +27,89 @@ test('upload, review, correct a quantity and save', async ({ page, seedApi }) =>
   // The Fake extractor finishes in the background; SignalR then shows the review button.
   await page.getByRole('button', { name: 'פתח לסקירה' }).click({ timeout: 30_000 });
   await expect(page).toHaveURL(/\/review\/\d+/);
+  const reviewUrl = page.url();
 
-  // The original file is shown next to the fields.
+  // The original file is shown next to the fields, and the mode is "לבדיקה".
   const image = page.locator('app-document-viewer img');
   await expect(image).toBeVisible();
   expect(await image.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await expect(page.locator('app-status-pill', { hasText: 'לבדיקה' })).toBeVisible();
+  await expect(page.getByText('הכול תואם')).toBeVisible();
 
-  // Review: unique invoice number, quantity of the first line 1 → 3, a category for every line.
-  await page.locator('#rv-number').fill(invoiceNumber);
-  await page.locator('.rv-input-qty').first().fill('3');
-
-  const categorySelects = page.locator('.rv-item-cat p-select');
-  const lines = await categorySelects.count();
-  expect(lines).toBe(3);
-  for (let i = 0; i < lines; i++) {
-    await categorySelects.nth(i).click();
-    // Scoped to the p-select overlay: the native selects of the document details have options too.
-    await page.locator('.p-select-overlay').getByRole('option').first().click();
-  }
+  // A unique invoice number, and the first line's quantity 1 → 3. Categories are optional.
+  await page.locator('#inv-number').fill(invoiceNumber);
+  await expect(page.locator('app-field', { has: page.locator('#inv-number') })).toContainText(
+    'תוקן ידנית',
+  );
+  await page.getByLabel('כמות', { exact: true }).first().fill('3');
 
   // Fake "clean" invoice: 120 × 1 + 250 × 2 + 22.50 × 4 = 710; with the fix 120 × 3 → 950.
-  await expect(page.locator('.rv-total-main dd')).toContainText('950.00');
+  // It no longer matches the printed pre-VAT amount: a warning, never a block.
+  await expect(page.locator('.if-sum-value')).toContainText('950.00');
+  await expect(page.locator('.ip-warnings')).toContainText('אפשר לאשר גם כך');
 
-  await page.getByRole('button', { name: 'אשר ושמור' }).click();
+  const approved = page.waitForResponse(
+    (res) => res.request().method() === 'POST' && res.url().endsWith('/api/ocr/validate'),
+  );
+  await page.locator('.ip-primary').first().click();
+  expect((await approved).status()).toBe(200);
 
-  // Saved: the app moves to the invoices list.
-  await expect(page).toHaveURL(/\/invoices/, { timeout: 10_000 });
+  // Approved: the next document waiting opens, or home after the last one.
+  await expect(page).not.toHaveURL(reviewUrl);
+
+  await page.goto('/invoices');
   await page.getByRole('searchbox', { name: 'חיפוש חשבוניות' }).fill(invoiceNumber);
   const row = page.locator('tr.inv-row', { hasText: invoiceNumber });
   await expect(row).toHaveCount(1);
   // The list shows the document total including VAT (837.80), not the lines (spec §5.1).
   await expect(row.locator('.inv-cell-amount')).toHaveText('₪837.80');
+});
+
+/**
+ * "אשר והמשך לבאה" (R5.2), the demo flow: three documents waiting, approved from Home. The first two
+ * move on to the next one; the last reads "אשר" and goes home with "אושרה. זו הייתה האחרונה".
+ *
+ * The real waiting list is narrowed to this test's three documents, so others the seed user has
+ * waiting don't change where "next" goes.
+ */
+test('approve all three waiting from Home, then the last one goes home', async ({
+  page,
+  seedApi,
+}) => {
+  const stamp = Date.now();
+  const ids: number[] = [];
+  for (const letter of ['A', 'B', 'C']) {
+    ids.push((await seedApi.uploadDocument(`E2E-NEXT-${letter}-${stamp}`)).documentId);
+  }
+  for (const id of ids) seedApi.deleteAfterTest(`E2E-NEXT-${id}`);
+  await page.route(
+    (url) => url.pathname === '/api/documents/waiting',
+    async (route) => {
+      const res = await route.fetch();
+      const items: { id: number }[] = await res.json();
+      await route.fulfill({ response: res, json: items.filter((i) => ids.includes(i.id)) });
+    },
+  );
+
+  await loginAsSeedUser(page);
+  await page.goto('/home');
+  // Newest upload first: C, then B, then A.
+  const [a, b, c] = ids;
+  // Home's "מחכה לך" lists them; the newest is first.
+  await page.locator(`a[href="/review/${c}"]`).first().click();
+  await expect(page).toHaveURL(new RegExp(`/review/${c}$`));
+
+  for (const [current, next] of [
+    [c, b],
+    [b, a],
+  ]) {
+    await page.locator('#inv-number').fill(`E2E-NEXT-${current}`);
+    await page.getByRole('button', { name: 'אשר והמשך לבאה' }).first().click();
+    await expect(page).toHaveURL(new RegExp(`/review/${next}$`));
+  }
+
+  await page.locator('#inv-number').fill(`E2E-NEXT-${a}`);
+  await page.getByRole('button', { name: 'אשר', exact: true }).first().click();
+  await expect(page).toHaveURL(/\/home$/);
+  await expect(page.getByText('אושרה. זו הייתה האחרונה')).toBeVisible();
 });

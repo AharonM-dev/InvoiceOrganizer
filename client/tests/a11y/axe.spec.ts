@@ -20,10 +20,10 @@ const PAGES = [
   'register',
   'period',
   'upload',
-  'review',
+  'invoice-review',
   'invoices',
   'invoice-new',
-  'invoice-edit',
+  'invoice-saved',
   'settings',
 ];
 const OUT_DIR = __dirname;

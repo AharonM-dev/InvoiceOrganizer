@@ -1,0 +1,75 @@
+/* A form field: label row, the control, then help, error and warnings (spec §4.3, §6). */
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.field-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.field-label {
+  font-size: var(--wf-font-size-md);
+  font-weight: var(--wf-weight-medium);
+  color: var(--wf-text-secondary);
+}
+
+.field-hint {
+  font-size: var(--wf-font-size-sm);
+  color: var(--wf-text-muted);
+}
+
+/* The mark sits at the end of the label row. */
+.field-mark {
+  margin-inline-start: auto;
+}
+
+/* In a narrow field (two side by side on a phone) the mark is its icon, so the label row stays one
+   line and the controls of a row line up; the words stay for screen readers and as a tooltip. */
+@container (max-width: 219.98px) {
+  .field-mark-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+.field-help,
+.field-error,
+.field-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 0;
+  font-size: var(--wf-font-size-md);
+  line-height: 1.45;
+}
+
+.field-help {
+  color: var(--wf-text-muted);
+}
+
+.field-error {
+  color: var(--wf-danger);
+}
+
+.field-warning {
+  color: var(--wf-warn);
+}
+
+.field-error .pi,
+.field-warning .pi {
+  flex-shrink: 0;
+  margin-block-start: 2px;
+  font-size: var(--wf-font-size-md);
+}

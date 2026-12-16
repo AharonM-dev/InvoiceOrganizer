@@ -33,14 +33,10 @@ async function overlayMarginTop(
     });
 }
 
-test('the Review supplier select opens 2px below its field on mobile', async ({ page }) => {
+test('the invoice screen supplier select opens 2px below its field on desktop', async ({
+  page,
+}) => {
   expect(
-    await overlayMarginTop(page, 'review-supplier-select', 'mobile', '.p-select-overlay'),
+    await overlayMarginTop(page, 'invoice-supplier-select', 'desktop', '.p-select-overlay'),
   ).toBe('2px');
-});
-
-test('the Review supplier select opens 2px above its field on desktop', async ({ page }) => {
-  expect(
-    await overlayMarginTop(page, 'review-supplier-select', 'desktop', '.p-select-overlay'),
-  ).toBe('calc(-2px)');
 });

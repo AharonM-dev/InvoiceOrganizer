@@ -78,11 +78,12 @@ export function appUrls(meta: FixtureMeta) {
     pendingDocuments: '/api/documents?status=PendingValidation,Failed',
     // The shell: the waiting count beside בית, read on every signed-in page
     waiting: '/api/documents/waiting',
-    // Invoice form: editing the saved invoice that has a file
+    // The invoice screen: the saved invoice that has a file, the two drafts, and the
+    // allocation-number schedule its live check uses
     invoiceDetail: `/api/invoices/${meta.invoiceWithFile}`,
-    // Review
     draftClean: `/api/ocr/draft/${meta.reviewDocuments.clean}`,
     draftAttention: `/api/ocr/draft/${meta.reviewDocuments.attention}`,
+    allocationThresholds: '/api/rules/allocation-thresholds',
   };
 }
 
