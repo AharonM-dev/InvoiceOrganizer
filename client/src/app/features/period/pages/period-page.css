@@ -53,7 +53,7 @@
 }
 
 /* Desktop: 1 and 2 side by side (3:2), then 3 and 4 below (2:3), on 15 shared columns. */
-@media (min-width: 1024px) {
+@media (width >= 1024px) {
   .home-grid {
     grid-template-columns: repeat(15, minmax(0, 1fr));
     align-items: start;
@@ -78,7 +78,7 @@
 
 /* Phone: compact card padding; areas 3 and 4 are 56px rows, so their cards have no block
    padding of their own (the open panel adds it at the bottom). */
-@media (max-width: 767.98px) {
+@media (width <= 767.98px) {
   .home-area {
     padding: var(--wf-space-card-compact);
   }

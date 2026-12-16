@@ -1,34 +1,8 @@
 // Stylelint for the Angular client (FRONTEND_DESIGN_PLAN.md, PR 0.4).
 //
-// Severity policy (same as eslint.config.js): a rule that has violations in the codebase today is
-// downgraded to "warning" through BASELINE_WARN below, so CI stays green; every other rule is an
-// error and fails CI. Remove an entry once its count reaches 0. Stage 6.1 removes the list.
-import standard from 'stylelint-config-standard';
-
-/** Rules with violations today. Rules not in stylelint-config-standard carry their options here. */
-const BASELINE_WARN = [
-  // Plan rules.
-  'scale-unlimited/declaration-strict-value', // PRs 2.3 and 5.2
-  'declaration-property-value-disallowed-list', // raw colors, PR 2.3
-  'selector-pseudo-element-disallowed-list', // ::ng-deep, PR 3.2 and stage 4
-  'declaration-no-important',
-  // stylelint-config-standard / recommended rules.
-  'rule-empty-line-before',
-  'declaration-block-single-line-max-declarations',
-  'media-feature-range-notation',
-  'alpha-value-notation',
-  'color-function-alias-notation',
-  'color-function-notation',
-  'custom-property-empty-line-before',
-  'comment-empty-line-before',
-  'value-keyword-case',
-  'no-descending-specificity',
-  'declaration-block-no-redundant-longhand-properties',
-  'property-no-vendor-prefix',
-  'at-rule-empty-line-before',
-  'color-hex-length',
-  'block-no-empty',
-];
+// Severity policy (same as eslint.config.js): every rule is an error and fails CI; there are no
+// warnings. A declaration that has to break a rule carries its own
+// `stylelint-disable-next-line <rule> -- <reason>` (docs/design-system.md, "The lint rules").
 
 const planRules = {
   // No raw colors outside the tokens: hex, rgb() and hsl() are allowed only as the value of a
@@ -79,18 +53,6 @@ const planRules = {
   ],
 };
 
-/** Adds severity "warning" to a rule's setting, keeping its options. */
-function asWarning(setting) {
-  const hasSecondary =
-    Array.isArray(setting) &&
-    setting.length === 2 &&
-    setting[1] !== null &&
-    typeof setting[1] === 'object' &&
-    !Array.isArray(setting[1]);
-  if (hasSecondary) return [setting[0], { ...setting[1], severity: 'warning' }];
-  return [Array.isArray(setting) ? setting[0] : setting, { severity: 'warning' }];
-}
-
 const rules = {
   ...planRules,
   // Adaptations to the codebase.
@@ -99,11 +61,6 @@ const rules = {
   // Angular generates empty component stylesheets (app.css).
   'no-empty-source': null,
 };
-
-for (const rule of BASELINE_WARN) {
-  // Rules inherited from stylelint-config-recommended are all plain `true`.
-  rules[rule] = asWarning(rules[rule] ?? standard.rules[rule] ?? true);
-}
 
 /** @type {import('stylelint').Config} */
 export default {

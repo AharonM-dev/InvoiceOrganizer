@@ -8,7 +8,7 @@
   margin-inline: auto;
 }
 
-@media (min-width: 1024px) and (not (pointer: coarse)) {
+@media (width >= 1024px) and (not (pointer: coarse)) {
   .inv {
     --inv-chip-h: 40px;
   }
@@ -42,7 +42,7 @@
   min-width: 0;
 }
 
-@media (min-width: 768px) {
+@media (width >= 768px) {
   .inv-search {
     flex: 1 1 320px;
     max-width: 520px;
@@ -259,6 +259,7 @@ app-menu.inv-menu {
 /* The list total (spec §6: 30/600, phone 28). */
 .inv-summary-total {
   margin: 0;
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- the phone's list total (spec §6); 768 and up use --wf-font-size-total */
   font-size: 28px;
   font-weight: var(--wf-weight-semibold);
   line-height: 1.2;
@@ -289,12 +290,11 @@ app-menu.inv-menu {
   color: var(--wf-text-secondary);
 }
 
-@media (min-width: 768px) {
+@media (width >= 768px) {
   .inv-summary {
     flex-flow: row wrap;
     align-items: center;
-    column-gap: 32px;
-    row-gap: 8px;
+    gap: 8px 32px;
   }
 
   .inv-summary-main {
@@ -474,7 +474,7 @@ app-menu.inv-menu {
 }
 
 /* Tablet: tighter cells, so the category keeps room before it truncates. */
-@media (max-width: 1023.98px) {
+@media (width <= 1023.98px) {
   .wf-table.inv-table > thead > tr > th,
   .wf-table.inv-table > tbody > tr > td {
     padding-inline: 12px;

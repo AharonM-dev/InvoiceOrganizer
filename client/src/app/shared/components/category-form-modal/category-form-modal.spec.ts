@@ -1,7 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { SimpleChange } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { FormBuilder } from '@angular/forms';
 import { Subject, of, throwError } from 'rxjs';
 import { Category } from '../../data-access/categories/category.model';
 import { CategoryService } from '../../data-access/categories/category.service';
@@ -15,9 +14,10 @@ describe('CategoryFormModal busy guard', () => {
   beforeEach(() => {
     response = new Subject<Category>();
     create = jasmine.createSpy('create').and.returnValue(response);
-    modal = TestBed.runInInjectionContext(
-      () => new CategoryFormModal(new FormBuilder(), { create } as unknown as CategoryService),
-    );
+    TestBed.configureTestingModule({
+      providers: [{ provide: CategoryService, useValue: { create } }],
+    });
+    modal = TestBed.runInInjectionContext(() => new CategoryFormModal());
     modal.form.setValue({ name: 'Travel' });
   });
 
@@ -47,13 +47,10 @@ describe('CategoryFormModal rename', () => {
 
   function openRename(update: jasmine.Spy) {
     const create = jasmine.createSpy('create');
-    const modal = TestBed.runInInjectionContext(
-      () =>
-        new CategoryFormModal(new FormBuilder(), {
-          create,
-          update,
-        } as unknown as CategoryService),
-    );
+    TestBed.configureTestingModule({
+      providers: [{ provide: CategoryService, useValue: { create, update } }],
+    });
+    const modal = TestBed.runInInjectionContext(() => new CategoryFormModal());
     modal.category = category;
     modal.visible = true;
     modal.ngOnChanges({ visible: new SimpleChange(false, true, false) });

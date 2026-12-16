@@ -26,10 +26,10 @@
   transform: scale(0.93);
   /* stylelint-disable declaration-property-value-allowed-list -- the enter/exit motion is this component's own curve, kept local */
   transition:
-    opacity 300ms cubic-bezier(0.19, 1, 0.22, 1),
-    transform 300ms cubic-bezier(0.19, 1, 0.22, 1),
-    overlay 300ms allow-discrete,
-    display 300ms allow-discrete;
+    opacity var(--wf-duration-slow) cubic-bezier(0.19, 1, 0.22, 1),
+    transform var(--wf-duration-slow) cubic-bezier(0.19, 1, 0.22, 1),
+    overlay var(--wf-duration-slow) allow-discrete,
+    display var(--wf-duration-slow) allow-discrete;
   /* stylelint-enable declaration-property-value-allowed-list */
 }
 
@@ -43,6 +43,7 @@
   display: flex;
   flex-direction: column;
   opacity: 1;
+
   /* `none`, not scale(1): a transform would make the dialog the containing block of
      position:fixed descendants (a toast or overlay rendered inside it). */
   transform: none;
@@ -57,12 +58,12 @@
 
 .wf-dialog::backdrop {
   background: transparent;
-  /* stylelint-disable declaration-property-value-allowed-list -- same curve as the dialog; older engines do not inherit custom properties into ::backdrop */
+  /* stylelint-disable declaration-property-value-allowed-list, scale-unlimited/declaration-strict-value -- same motion as the dialog, as literals: older engines do not inherit custom properties into ::backdrop */
   transition:
     background-color 300ms cubic-bezier(0.19, 1, 0.22, 1),
     overlay 300ms allow-discrete,
     display 300ms allow-discrete;
-  /* stylelint-enable declaration-property-value-allowed-list */
+  /* stylelint-enable declaration-property-value-allowed-list, scale-unlimited/declaration-strict-value */
 }
 
 .wf-dialog[open]::backdrop {
@@ -110,16 +111,18 @@
     background-color var(--wf-duration-fast) var(--wf-ease),
     color var(--wf-duration-fast) var(--wf-ease);
 }
-.wf-dialog-close:hover:not(:disabled) {
-  background: var(--wf-surface-2);
-  color: var(--wf-text);
-}
+
 /* The one disabled look (primitives.css .wf-btn:disabled). */
 .wf-dialog-close:disabled {
   background: var(--wf-surface-2);
   color: var(--wf-text-muted);
   border-color: var(--wf-border-control);
   cursor: not-allowed;
+}
+
+.wf-dialog-close:hover:not(:disabled) {
+  background: var(--wf-surface-2);
+  color: var(--wf-text);
 }
 
 .wf-dialog-body {
@@ -140,11 +143,12 @@
   padding: 12px 20px;
   border-block-start: 1px solid var(--wf-border);
 }
+
 .wf-dialog-footer:empty {
   display: none;
 }
 
-@media (max-width: 480px) {
+@media (width <= 480px) {
   .wf-dialog-header,
   .wf-dialog-body,
   .wf-dialog-footer {
@@ -172,12 +176,12 @@
   /* exit state: off the inline-end edge, no fade */
   opacity: 1;
   transform: translateX(100%);
-  /* stylelint-disable declaration-property-value-allowed-list -- p-drawer's slide curve, kept local like the modal's */
+  /* stylelint-disable declaration-property-value-allowed-list, scale-unlimited/declaration-strict-value -- p-drawer's slide (500ms and its curve), kept local like the modal's curve */
   transition:
     transform 500ms cubic-bezier(0.32, 0.72, 0, 1),
     overlay 500ms allow-discrete,
     display 500ms allow-discrete;
-  /* stylelint-enable declaration-property-value-allowed-list */
+  /* stylelint-enable declaration-property-value-allowed-list, scale-unlimited/declaration-strict-value */
 }
 
 /* translateX is physical: the inline-end edge is the left one in RTL. */

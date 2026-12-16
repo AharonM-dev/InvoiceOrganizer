@@ -3,6 +3,7 @@ import * as path from 'node:path';
 import { APIRequestContext, expect, test } from '@playwright/test';
 import { readSeedUser } from '../../support/seed-user';
 import { scenarioPng } from '../../support/png';
+import type { ReviewDraft } from '../../support/api';
 import { FIXTURES_DIR, FixtureMeta, appGetUrls } from '../support/fixtures';
 
 /**
@@ -52,13 +53,13 @@ test('capture visual fixtures from the dev API', async ({ playwright }) => {
   );
   await waitForExtraction(api, [savedDoc, cleanDoc, attentionDoc]);
 
-  const categories = await getJson(api, '/api/categories');
-  const savedDraft = await getJson(api, `/api/ocr/draft/${savedDoc}`);
+  const categories = await getJson<{ id: number }[]>(api, '/api/categories');
+  const savedDraft = await getJson<ReviewDraft>(api, `/api/ocr/draft/${savedDoc}`);
   const saved = await api.post('/api/ocr/validate', {
     data: {
       ...savedDraft,
       invoiceNumber: 'VIS-0001',
-      items: savedDraft.items.map((item: any, i: number) => ({
+      items: savedDraft.items.map((item, i) => ({
         ...item,
         categoryId: categories[i % categories.length].id,
       })),
@@ -107,7 +108,7 @@ async function waitForExtraction(api: APIRequestContext, ids: number[]): Promise
   await expect
     .poll(
       async () => {
-        const docs: { id: number }[] = await getJson(
+        const docs = await getJson<{ id: number }[]>(
           api,
           '/api/documents?status=PendingValidation',
         );
@@ -118,7 +119,7 @@ async function waitForExtraction(api: APIRequestContext, ids: number[]): Promise
     .toBe(true);
 }
 
-async function getJson(api: APIRequestContext, url: string): Promise<any> {
+async function getJson<T = unknown>(api: APIRequestContext, url: string): Promise<T> {
   const res = await api.get(url);
   expect(res.ok(), `GET ${url}: ${res.status()}`).toBeTruthy();
   return res.json();

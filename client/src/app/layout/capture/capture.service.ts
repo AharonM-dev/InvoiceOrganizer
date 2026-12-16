@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { HttpErrorResponse, HttpEventType } from '@angular/common/http';
+import { HttpErrorResponse, HttpEventType, HttpResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import {
   Subject,
@@ -16,7 +16,7 @@ import {
 } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { COPY } from '../../core/copy/he';
-import { UploadService } from '../../shared/data-access/documents/upload.service';
+import { UploadResponse, UploadService } from '../../shared/data-access/documents/upload.service';
 import {
   OcrNotification,
   OcrNotificationService,
@@ -130,10 +130,16 @@ export class CaptureService {
   private async uploadOne(file: File, live: boolean, session: number): Promise<void> {
     try {
       const response = await firstValueFrom(
-        this.uploadService.upload(file).pipe(filter((e) => e.type === HttpEventType.Response)),
+        this.uploadService
+          .upload(file)
+          .pipe(
+            filter((e): e is HttpResponse<UploadResponse> => e.type === HttpEventType.Response),
+          ),
       );
       if (session !== this.session) return;
-      const documentId: number = response.body.uploadedDocumentId;
+      const body = response.body;
+      if (!body) throw new Error('Upload response had no body');
+      const documentId: number = body.uploadedDocumentId;
       this.uploadedSubject.next(documentId);
       void this.announce(file.name, documentId, live, session);
     } catch (err) {

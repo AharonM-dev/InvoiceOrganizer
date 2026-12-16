@@ -137,14 +137,13 @@
 
 /* ---- Phone: the brand · the avatar, and the tabs on a second row (B3 §1) ---- */
 
-@media (max-width: 767.98px) {
+@media (width <= 767.98px) {
   .shell-bar {
     display: grid;
-    grid-template-columns: auto 1fr auto;
-    grid-template-areas:
-      'brand . account'
-      'tabs tabs tabs';
-    grid-template-rows: var(--wf-topbar-h) auto;
+    grid-template:
+      'brand . account' var(--wf-topbar-h)
+      'tabs tabs tabs' auto
+      / auto 1fr auto;
     gap: 0;
     block-size: auto;
     padding-inline: calc(var(--wf-space-page-compact) + env(safe-area-inset-right))

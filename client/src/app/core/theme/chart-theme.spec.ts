@@ -37,7 +37,7 @@ describe('chart theme', () => {
       for (const [name, value] of Object.entries(colors)) {
         expect(value)
           .withContext(name)
-          .toMatch(/^#[0-9a-f]{6}$/i);
+          .toMatch(/^#(?:[0-9a-f]{3}){1,2}$/i);
       }
     });
 

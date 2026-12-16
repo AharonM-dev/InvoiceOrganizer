@@ -43,13 +43,13 @@
   background: var(--wf-surface-2);
 }
 
-@media (max-width: 1024px) {
+@media (width <= 1024px) {
   .wf-shell-back {
     margin-inline: calc(var(--wf-space-page-compact) - 8px);
   }
 }
 
-@media (max-width: 767.98px) {
+@media (width <= 767.98px) {
   /* The phone has the arrow in the bar. */
   .wf-shell-back {
     display: none;

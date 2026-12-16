@@ -2,6 +2,11 @@
   display: flex;
 }
 
+/* stack and row: the message takes the host's type (the hero sets its own below). */
+.page-state-message {
+  margin: 0;
+}
+
 /* ---- hero: full-page card (the placement adds .wf-surface) ---- */
 :host([data-layout='hero']) {
   flex-direction: column;
@@ -10,17 +15,20 @@
   padding: var(--app-page-state-padding, 64px 32px);
   text-align: center;
 }
+
 :host([data-layout='hero']) .page-state-icon {
   font-size: var(--app-page-state-icon-size, 36px);
   color: var(--wf-accent);
   margin-block-end: 4px;
 }
+
 .page-state-heading {
   margin: 0;
   font-size: var(--wf-font-size-xl);
   font-weight: var(--wf-weight-semibold);
   color: var(--wf-text);
 }
+
 :host([data-layout='hero']) .page-state-message {
   margin: 0 0 8px;
   color: var(--wf-text-muted);
@@ -37,6 +45,7 @@
   color: var(--wf-text-muted);
   font-size: var(--wf-font-size-body);
 }
+
 :host([data-layout='centered-row']) .page-state-icon {
   font-size: var(--app-page-state-icon-size, 22px);
   color: var(--wf-accent);
@@ -53,9 +62,11 @@
   color: var(--wf-text-muted);
   text-align: center;
 }
+
 :host([data-layout='stack']) .page-state-icon {
   font-size: var(--app-page-state-icon-size, 22px);
 }
+
 :host([data-layout='stack'][data-state='loading']) .page-state-icon {
   color: var(--wf-accent);
 }
@@ -74,9 +85,4 @@
 :host([data-layout='stack'][data-state='error']),
 :host([data-layout='row'][data-state='error']) {
   color: var(--wf-danger);
-}
-
-/* stack and row: the message takes the host's type (the hero sets its own above). */
-.page-state-message {
-  margin: 0;
 }

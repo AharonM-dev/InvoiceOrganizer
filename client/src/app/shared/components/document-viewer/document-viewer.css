@@ -56,10 +56,7 @@
     background-color var(--wf-duration-fast) var(--wf-ease),
     color var(--wf-duration-fast) var(--wf-ease);
 }
-.dv-tool:hover:not(:disabled) {
-  background: var(--wf-surface-2);
-  color: var(--wf-text);
-}
+
 /* The one disabled look (primitives.css .wf-btn:disabled). */
 .dv-tool:disabled {
   background: var(--wf-surface-2);
@@ -67,9 +64,16 @@
   border-color: var(--wf-border-control);
   cursor: not-allowed;
 }
+
+.dv-tool:hover:not(:disabled) {
+  background: var(--wf-surface-2);
+  color: var(--wf-text);
+}
+
 .dv-tool .pi {
   font-size: var(--wf-font-size-md);
 }
+
 .dv-more {
   position: relative;
   flex-shrink: 0;
@@ -104,6 +108,7 @@
 .dv-state {
   flex: 1;
 }
+
 .dv-state .wf-btn {
   text-decoration: none;
 }
@@ -133,6 +138,7 @@
   position: relative;
   flex-shrink: 0;
   margin-inline: auto;
+
   /* Lets the image size itself from this box (cqw / cqh), including when rotated 90°. */
   container-type: size;
 }
@@ -151,6 +157,7 @@
   box-shadow: var(--wf-shadow-card);
   transition: transform var(--wf-duration-fast) var(--wf-ease);
 }
+
 .dv-image-sideways {
   width: 100cqh;
   height: 100cqw;

@@ -34,26 +34,32 @@
 .p-button:not(:disabled, .p-button-text, .p-button-secondary):hover {
   background: var(--wf-accent-hover);
 }
+
 .p-button.p-button-text {
   background: transparent;
   color: var(--wf-text-muted);
   border-color: transparent;
 }
+
 .p-button.p-button-text:not(:disabled):hover {
   background: var(--wf-surface-2);
   color: var(--wf-text);
 }
+
 .p-button.p-button-secondary {
   background: transparent;
   color: var(--wf-text-muted);
   border-color: var(--wf-border-control);
 }
+
 .p-button .p-button-icon {
   color: inherit;
 }
+
 .p-button.p-button-rounded {
   border-radius: var(--wf-radius-pill);
 }
+
 .p-button.p-button-sm {
   padding: 5px 10px;
   font-size: var(--wf-font-size-md);
@@ -64,6 +70,7 @@
 .p-select .p-select-label {
   font-size: var(--wf-font-size-body);
 }
+
 .p-select-overlay .p-select-option {
   font-size: var(--wf-font-size-body);
 }

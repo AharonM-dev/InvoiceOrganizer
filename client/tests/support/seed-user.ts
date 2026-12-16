@@ -14,7 +14,7 @@ export interface SeedUser {
  */
 export function readSeedUser(): SeedUser {
   const file = path.resolve(__dirname, '../../../server/API/appsettings.Development.json');
-  const json = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^﻿/, ''));
+  const json = JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
   const user = json.SeedUser as SeedUser | undefined;
   if (!user?.Email || !user?.Password) {
     throw new Error(`SeedUser.Email / SeedUser.Password are missing in ${file}`);

@@ -14,19 +14,20 @@ p {
   white-space: nowrap;
 }
 
-@media (max-width: 400px) {
+@media (width <= 400px) {
   .period-lead {
     --period-lead-size: 38px;
   }
 }
 
-@media (max-width: 370px) {
+@media (width <= 370px) {
   .period-lead {
     --period-lead-size: 34px;
   }
 }
 
 .period-agorot {
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- relative: half the amount's size, not a step of the scale */
   font-size: 0.5em;
   color: var(--wf-text-muted);
   vertical-align: 0.6em;

@@ -60,6 +60,7 @@ export class MenuHeader {}
 @Component({
   selector: 'app-menu',
   template: `
+    <!-- eslint-disable-next-line @angular-eslint/template/interactive-supports-focus -- keydown bubbles up from the focused item (roving focus, WAI-ARIA menu); the panel itself takes no focus -->
     <div class="wf-menu-panel" [id]="id" [hidden]="!isOpen()" (keydown)="onKeydown($event)">
       <ng-content select="[appMenuHeader]" />
       <div class="wf-menu-list" role="menu" [attr.aria-label]="label() || null">

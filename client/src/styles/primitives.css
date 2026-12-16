@@ -8,15 +8,18 @@
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
+
 .wf-num {
   font-family: var(--wf-sans);
   font-variant-numeric: tabular-nums;
 }
+
 /* Page content wrapper — 24px padding rhythm shared across in-app screens */
 .wf-page {
   padding: var(--wf-space-page);
 }
-@media (max-width: 1024px) {
+
+@media (width <= 1024px) {
   .wf-page {
     padding: var(--wf-space-page-compact);
   }
@@ -40,17 +43,20 @@
   min-width: 0;
   margin-block-end: 12px;
 }
+
 .wf-card-title {
   margin: 0;
   font-size: var(--wf-font-size-xl);
   font-weight: var(--wf-weight-semibold);
   color: var(--wf-text);
 }
+
 .wf-card-sub {
   margin: 2px 0 0;
   font-size: var(--wf-font-size-sm);
   color: var(--wf-text-muted);
 }
+
 .wf-card-link {
   flex-shrink: 0;
   font-size: var(--wf-font-size-md);
@@ -58,6 +64,7 @@
   text-decoration: none;
   white-space: nowrap;
 }
+
 .wf-card-link:hover {
   color: var(--wf-text);
 }
@@ -84,6 +91,7 @@
     color var(--wf-duration-fast) var(--wf-ease);
   text-decoration: none;
 }
+
 .wf-btn-primary {
   background: var(--wf-accent);
   color: var(--wf-accent-on);
@@ -93,19 +101,23 @@
 .wf-btn-primary:hover {
   background: var(--wf-accent-hover);
 }
+
 .wf-btn-ghost {
   background: transparent;
   color: var(--wf-text);
   border-color: var(--wf-border-control);
 }
+
 .wf-btn-ghost:hover {
   background: var(--wf-surface-2);
 }
+
 .wf-btn-danger {
   background: transparent;
   color: var(--wf-danger);
   border-color: var(--wf-border-control);
 }
+
 .wf-btn-danger:hover {
   background: color-mix(in oklab, var(--wf-danger) 8%, transparent);
 }
@@ -128,23 +140,28 @@
   gap: 14px;
   padding-block-start: 4px;
 }
+
 .wf-modal-field {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
+
 .wf-modal-field label {
   display: block;
 }
+
 .wf-modal-required {
   color: var(--wf-danger);
   margin-inline-start: 2px;
 }
+
 .wf-modal-error {
   margin: 0;
   font-size: var(--wf-font-size-sm);
   color: var(--wf-danger);
 }
+
 .wf-modal-banner {
   margin: 4px 0 0;
   padding: 10px 12px;
@@ -154,6 +171,7 @@
   color: var(--wf-danger);
   font-size: var(--wf-font-size-md);
 }
+
 .wf-modal-actions {
   display: flex;
   gap: 8px;
@@ -162,7 +180,7 @@
 }
 
 /* Narrow screens: the actions take the footer's full width. */
-@media (max-width: 480px) {
+@media (width <= 480px) {
   .wf-modal-actions {
     width: 100%;
   }
@@ -183,12 +201,13 @@
   background: var(--wf-neutral-dim);
   white-space: nowrap;
 }
+
 .wf-tag::before {
   content: '';
   width: 5px;
   height: 5px;
   border-radius: var(--wf-radius-pill);
-  background: currentColor;
+  background: currentcolor;
   opacity: 0.9;
 }
 
@@ -196,14 +215,17 @@
 .wf-tag-accent {
   color: var(--wf-accent);
 }
+
 .wf-tag-success {
   color: var(--wf-success);
   background: var(--wf-success-dim);
 }
+
 .wf-tag-warn {
   color: var(--wf-warn);
   background: var(--wf-warn-dim);
 }
+
 .wf-tag-danger {
   color: var(--wf-danger);
   background: var(--wf-danger-dim);
@@ -222,16 +244,20 @@
   border-radius: var(--wf-radius-sm);
   transition: border-color var(--wf-duration-fast) var(--wf-ease);
 }
+
 .wf-input:focus {
   border-color: var(--wf-accent);
 }
+
 .wf-input::placeholder {
   color: var(--wf-text-muted);
 }
+
 /* Set aria-invalid only while the field's error message is shown. */
 .wf-input[aria-invalid='true'] {
   border-color: var(--wf-danger);
 }
+
 .wf-input[aria-invalid='true']::placeholder {
   color: var(--wf-danger);
 }
@@ -243,6 +269,7 @@
   border-collapse: separate;
   border-spacing: 0;
 }
+
 .wf-table > thead > tr > th {
   background: var(--wf-surface-2);
   color: var(--wf-text-muted);
@@ -255,12 +282,15 @@
   padding: 10px 16px;
   border-block-end: 1px solid var(--wf-border);
 }
+
 .wf-table > tbody > tr {
   transition: background-color var(--wf-duration-fast) var(--wf-ease);
 }
+
 .wf-table > tbody > tr:hover {
   background: var(--wf-surface-2);
 }
+
 .wf-table > tbody > tr > td {
   padding: 14px 16px;
   font-size: var(--wf-font-size-body);
@@ -268,6 +298,7 @@
   text-align: start;
   border-block-end: 1px solid var(--wf-border);
 }
+
 .wf-table > tbody > tr:last-child > td {
   border-block-end: none;
 }
@@ -295,6 +326,7 @@
   border-radius: var(--wf-radius-pill);
   background: var(--wf-surface);
 }
+
 .wf-segmented > legend,
 .wf-segmented-option > input {
   position: absolute;
@@ -306,6 +338,7 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
 .wf-segmented-option {
   position: relative;
   display: inline-flex;
@@ -326,6 +359,7 @@
     color var(--wf-duration-fast) var(--wf-ease),
     border-color var(--wf-duration-fast) var(--wf-ease);
 }
+
 .wf-segmented-option:hover {
   color: var(--wf-text);
 }
@@ -336,11 +370,13 @@
   color: var(--wf-accent-on);
   border-color: var(--wf-accent);
 }
+
 /* The radio is visually hidden, so the option draws the one focus ring (base.css) for it. */
 .wf-segmented-option:has(> input:focus-visible) {
   outline: var(--wf-focus-ring);
   outline-offset: var(--wf-focus-ring-offset);
 }
+
 .wf-segmented-inset {
   background: var(--wf-surface-2);
 }

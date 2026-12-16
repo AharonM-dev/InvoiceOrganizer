@@ -1,6 +1,5 @@
 import { SimpleChange, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { FormBuilder } from '@angular/forms';
 import { Subject } from 'rxjs';
 import { Supplier } from '../../data-access/suppliers/supplier.model';
 import { SupplierService } from '../../data-access/suppliers/supplier.service';
@@ -15,9 +14,10 @@ describe('SupplierFormModal busy guard', () => {
   beforeEach(() => {
     response = new Subject<Supplier>();
     create = jasmine.createSpy('create').and.returnValue(response);
-    modal = TestBed.runInInjectionContext(
-      () => new SupplierFormModal(new FormBuilder(), { create } as unknown as SupplierService),
-    );
+    TestBed.configureTestingModule({
+      providers: [{ provide: SupplierService, useValue: { create } }],
+    });
+    modal = TestBed.runInInjectionContext(() => new SupplierFormModal());
     modal.form.setValue({
       name: 'Acme',
       taxId: '512345678',
@@ -60,13 +60,10 @@ describe('SupplierFormModal edit', () => {
   function openModal(target: Supplier | null) {
     const create = jasmine.createSpy('create').and.returnValue(new Subject<Supplier>());
     const update = jasmine.createSpy('update').and.returnValue(new Subject<Supplier>());
-    const modal = TestBed.runInInjectionContext(
-      () =>
-        new SupplierFormModal(new FormBuilder(), {
-          create,
-          update,
-        } as unknown as SupplierService),
-    );
+    TestBed.configureTestingModule({
+      providers: [{ provide: SupplierService, useValue: { create, update } }],
+    });
+    const modal = TestBed.runInInjectionContext(() => new SupplierFormModal());
     modal.supplier = target;
     modal.visible = true;
     modal.ngOnChanges({ visible: new SimpleChange(false, true, false) });

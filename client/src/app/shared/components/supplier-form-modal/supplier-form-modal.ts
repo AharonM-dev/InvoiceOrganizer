@@ -8,7 +8,7 @@ import {
   SimpleChanges,
   signal,
 } from '@angular/core';
-import { CommonModule, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { CreateSupplierDto, Supplier } from '../../data-access/suppliers/supplier.model';
@@ -22,7 +22,7 @@ import { SupplierService } from '../../../shared/data-access/suppliers/supplier.
 @Component({
   selector: 'app-supplier-form-modal',
   standalone: true,
-  imports: [CommonModule, NgTemplateOutlet, ReactiveFormsModule, WfDialog, BottomSheet],
+  imports: [NgTemplateOutlet, ReactiveFormsModule, WfDialog, BottomSheet],
   templateUrl: './supplier-form-modal.html',
   styleUrl: './supplier-form-modal.css',
 })
@@ -44,6 +44,8 @@ export class SupplierFormModal implements OnChanges {
   @Input() sheetOnPhone = false;
 
   private readonly device = inject(Device);
+  private readonly fb = inject(FormBuilder);
+  private readonly supplierService = inject(SupplierService);
   @Output() saved = new EventEmitter<Supplier>();
   @Output() cancelled = new EventEmitter<void>();
   /**
@@ -58,25 +60,18 @@ export class SupplierFormModal implements OnChanges {
   /** The close button's name: "סגור" (D-25). */
   protected readonly closeLabel = COPY.common.dismiss;
 
-  form: FormGroup;
+  form: FormGroup = this.fb.group({
+    name: ['', [Validators.required, Validators.minLength(2)]],
+    // ח.פ / ע.מ: up to 9 digits, kept as text so leading zeros survive (the server pads to 9).
+    taxId: ['', [Validators.required, Validators.pattern(/^\d{1,9}$/)]],
+    defaultCategoryId: [null as number | null],
+    contactEmail: ['', [Validators.email]],
+    phoneNumber: [''],
+    address: [''],
+  });
   // Signals: set from HTTP callbacks, which don't trigger change detection in a zoneless app.
   readonly isSaving = signal(false);
   readonly errorMessage = signal('');
-
-  constructor(
-    private fb: FormBuilder,
-    private supplierService: SupplierService,
-  ) {
-    this.form = this.fb.group({
-      name: ['', [Validators.required, Validators.minLength(2)]],
-      // ח.פ / ע.מ: up to 9 digits, kept as text so leading zeros survive (the server pads to 9).
-      taxId: ['', [Validators.required, Validators.pattern(/^\d{1,9}$/)]],
-      defaultCategoryId: [null as number | null],
-      contactEmail: ['', [Validators.email]],
-      phoneNumber: [''],
-      address: [''],
-    });
-  }
 
   ngOnChanges(changes: SimpleChanges): void {
     // Reset the form every time the modal opens again.

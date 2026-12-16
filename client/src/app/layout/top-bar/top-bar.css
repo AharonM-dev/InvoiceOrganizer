@@ -12,7 +12,7 @@
   border-block-end: 1px solid var(--wf-border);
   position: sticky;
   inset-block-start: 0;
-  z-index: 10;
+  z-index: var(--wf-z-sticky);
 }
 
 .wf-topbar-title {
@@ -44,14 +44,14 @@
   justify-content: flex-start;
 }
 
-@media (max-width: 1024px) {
+@media (width <= 1024px) {
   .wf-topbar {
     padding-block: 12px;
     padding-inline: var(--wf-space-page-compact);
   }
 }
 
-@media (max-width: 640px) {
+@media (width <= 640px) {
   .wf-topbar {
     align-items: flex-start;
     flex-wrap: wrap;

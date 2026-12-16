@@ -99,7 +99,7 @@
 }
 
 /* Phone: the bottom edge, beside the floating capture button (16 + 56 + 12), not over it. */
-@media (max-width: 767.98px) {
+@media (width <= 767.98px) {
   .wf-toasts {
     inset-block-end: calc(16px + env(safe-area-inset-bottom));
     inset-inline: 16px 84px;

@@ -34,7 +34,7 @@
   pointer-events: none;
 }
 
-@media (max-width: 767.98px) {
+@media (width <= 767.98px) {
   .cap-fab {
     display: inline-flex;
   }

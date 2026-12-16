@@ -6,6 +6,7 @@
 
 .fs {
   position: absolute;
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- stacks above the viewer inside the page, not a shell layer */
   z-index: 1;
   inset-block: var(--fs-half, 100%) 0;
   inset-inline: 0;

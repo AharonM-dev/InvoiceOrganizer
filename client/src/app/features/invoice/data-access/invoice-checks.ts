@@ -162,6 +162,7 @@ function checkAllocationNumber(
 const SHEKEL = 'ILS';
 
 /** The shekel's sign and names, upper-cased (as the server's NormalizeCurrency reads them). */
+// eslint-disable-next-line local/no-hebrew-text -- data to match against, not text the user sees
 const SHEKEL_NAMES = new Set(['₪', 'NIS', 'ש"ח', 'ש״ח', 'שח']);
 
 /**

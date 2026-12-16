@@ -17,19 +17,19 @@
           nameControl?.invalid && nameControl?.touched ? 'category-name-error' : null
         "
       />
-      <p
-        *ngIf="nameControl?.invalid && nameControl?.touched"
-        id="category-name-error"
-        class="wf-modal-error"
-      >
-        {{ copy.nameRequired }}
-      </p>
+      @if (nameControl?.invalid && nameControl?.touched) {
+        <p id="category-name-error" class="wf-modal-error">
+          {{ copy.nameRequired }}
+        </p>
+      }
     </div>
 
     <!-- General error message -->
-    <p *ngIf="errorMessage()" class="wf-modal-banner">
-      {{ errorMessage() }}
-    </p>
+    @if (errorMessage()) {
+      <p class="wf-modal-banner">
+        {{ errorMessage() }}
+      </p>
+    }
   </form>
 </ng-template>
 

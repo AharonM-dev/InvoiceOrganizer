@@ -3,6 +3,15 @@ import { scenarioPng } from './png';
 import { readSeedUser } from './seed-user';
 
 /**
+ * A review draft as the API returns it. The helpers change only its items; the rest goes back to
+ * the API as it came.
+ */
+export interface ReviewDraft {
+  items: object[];
+  [field: string]: unknown;
+}
+
+/**
  * Direct API calls for test setup, through the client's dev-server proxy (/api → the API), as the
  * dev seed user. Keeps the UI steps of a test about the feature under test.
  */
@@ -92,7 +101,7 @@ export class SeedApi {
    * Returns the document id and its draft. cleanup() rejects it, unless the test saved or
    * rejected it already.
    */
-  async uploadDocument(name: string): Promise<{ documentId: number; draft: any }> {
+  async uploadDocument(name: string): Promise<{ documentId: number; draft: ReviewDraft }> {
     const upload = await this.request.post('/api/upload', {
       headers: this.headers,
       multipart: {
@@ -103,7 +112,7 @@ export class SeedApi {
     const { uploadedDocumentId } = await upload.json();
 
     // The Fake extractor runs in the background worker; the draft is ready when it stops 409-ing.
-    let draft: any;
+    let draft!: ReviewDraft; // set by the poll below, which passes only on a 200
     await expect
       .poll(
         async () => {

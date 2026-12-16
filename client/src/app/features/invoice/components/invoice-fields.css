@@ -21,14 +21,14 @@
 }
 
 /* Desktop review fields are 44 tall (spec §6). */
-@media (min-width: 1024px) {
+@media (width >= 1024px) {
   .if .wf-input {
     min-height: var(--wf-control-h-compact);
   }
 }
 
 /* A phone: the total gets a row of its own, so a 7-digit amount is never cut (Q-04). */
-@media (max-width: 767.98px) {
+@media (width <= 767.98px) {
   .if-amounts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -74,17 +74,17 @@
   background: var(--wf-surface-2);
 }
 
-.if-new-supplier .if-pair {
-  align-self: stretch;
-}
-
 .if-pair {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: 10px;
 }
 
-@media (max-width: 479.98px) {
+.if-new-supplier .if-pair {
+  align-self: stretch;
+}
+
+@media (width <= 479.98px) {
   .if-pair {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -127,6 +127,7 @@
 }
 
 .if-line.is-warned {
+  /* stylelint-disable-next-line scale-unlimited/declaration-strict-value -- a ring drawn as a shadow, not an elevation */
   box-shadow: inset 0 0 0 1px var(--wf-warn-ring);
 }
 
@@ -202,7 +203,7 @@
 }
 
 /* A narrow phone: price × quantity on one row, the amount on the next, never cut (Q-04). */
-@media (max-width: 479.98px) {
+@media (width <= 479.98px) {
   .if-line-amounts {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   }
@@ -223,7 +224,7 @@
   }
 }
 
-@media (min-width: 1280px) {
+@media (width >= 1280px) {
   .if-line-amounts {
     grid-template-columns:
       minmax(0, 4fr) auto minmax(0, 3fr) auto minmax(0, 4fr)
@@ -250,7 +251,7 @@
   justify-content: flex-end;
 }
 
-@media (min-width: 1024px) {
+@media (width >= 1024px) {
   .if-line-total {
     min-height: var(--wf-control-h-compact);
   }

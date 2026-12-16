@@ -12,7 +12,7 @@
   /* Soft palette (REDESIGN_SPEC §6, B4 Appendix A). Light only. Ink is the text and the accent:
      primary action, active tab, current bar. There is no brand colour (V-08). */
   --wf-bg: #f2f2ef; /* page */
-  --wf-surface: #ffffff; /* card */
+  --wf-surface: #fff; /* card */
   --wf-surface-2: #f2f2ef; /* sunken: initials, notes, meter track; hover on a card */
   --wf-surface-3: #ebeae6; /* document stage: the viewer behind a document */
   --wf-border: #eeeeea; /* hairline between rows and sections; cards have no border */
@@ -22,8 +22,10 @@
   --wf-text-secondary: #3d4047; /* table cells, secondary copy; the neutral pill's text */
   --wf-text-muted: #5d6168; /* labels and hints: 5.55 on the page, 6.22 on a card (Q-01) */
 
+  /* Accent */
   --wf-accent: #16181d; /* ink, the same as --wf-text */
   --wf-accent-on: #fff;
+
   /* Ink has no lighter brightness step that shows, so hover mixes in a little white. */
   --wf-accent-hover: color-mix(in oklab, var(--wf-accent), #fff 14%);
 
@@ -39,6 +41,7 @@
   --wf-danger: #a8261b;
   --wf-danger-dim: #fde9e7;
 
+  /* Charts */
   --wf-chart-bar: #e4e3de; /* chart bars; the lightest category colour */
   --wf-chart-other: #c9c9c4; /* the "other" share of a chart or meter; a category colour */
 
@@ -99,6 +102,7 @@
   --wf-shadow-card: 0 1px 2px rgb(20 20 30 / 5%), 0 6px 18px rgb(20 20 30 / 5%);
   --wf-shadow-fab: 0 8px 20px rgb(22 24 29 / 25%); /* the phone's floating capture button */
   --wf-shadow-sheet: 0 -8px 28px rgb(20 20 30 / 12%); /* bottom sheet */
+
   /* Dialogs, the side sheet, menus and toasts. Soft gives no value for these; this one
      sits between the card and the bottom sheet. */
   --wf-shadow-overlay: 0 12px 32px rgb(20 20 30 / 14%);
@@ -124,14 +128,15 @@
   --wf-chip-h: 38px; /* filter chip (40 on a phone; no chips today); not used yet */
 
   /* Stacking of the shell's layers. Native dialogs and sheets are in the top layer, above all. */
-  --wf-z-bar: 20; /* the shell's top bar, above the pages' sticky headers (10) */
+  --wf-z-sticky: 10; /* a page's own sticky top bar (layout/top-bar) */
+  --wf-z-bar: 20; /* the shell's top bar, above the pages' sticky headers */
   --wf-z-menu: 30;
   --wf-z-fab: 30;
   --wf-z-toast: 40;
 }
 
 /* Phone (below 768): the top bar is 60 (spec §6). */
-@media (max-width: 767.98px) {
+@media (width <= 767.98px) {
   :root {
     --wf-topbar-h: 60px;
   }
