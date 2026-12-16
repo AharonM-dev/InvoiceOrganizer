@@ -412,7 +412,6 @@ const periodReady = async (page: Page) => {
 };
 /** The invoices list is ready once the count under the rows is in (it follows the rows). */
 const invoicesReady = (page: Page) => expect(page.locator('.inv-shown')).toBeVisible();
-const uploadReady = (page: Page) => expect(page.locator('#up-pending-title')).toBeVisible();
 const originalReady = (page: Page) => expect(page.locator('app-document-viewer img')).toBeVisible();
 /** The invoice screen: its fields and the original beside them. */
 const invoiceReady = async (page: Page) => {
@@ -782,27 +781,6 @@ export const SCENARIOS: Scenario[] = [
       await expect(toast.getByRole('button', { name: 'פתח' })).toBeVisible();
       await toast.locator('.wf-toast-message').hover();
     },
-  },
-
-  // ---- Upload ----
-  { name: 'upload', path: '/upload', ready: uploadReady },
-  {
-    name: 'upload-empty',
-    path: '/upload',
-    overrides: { [`GET ${url.pendingDocuments}`]: { body: [] } },
-    ready: uploadReady,
-  },
-  {
-    name: 'upload-error',
-    path: '/upload',
-    overrides: { [`GET ${url.pendingDocuments}`]: serverError },
-    ready: text('אירעה שגיאה לא צפויה'),
-  },
-  {
-    name: 'upload-reject-dialog',
-    path: '/upload',
-    ready: uploadReady,
-    open: openDialog('דחה'),
   },
 
   // ---- Invoices (R6.1): the list, with search, filters, one summary card and "עוד 20" ----

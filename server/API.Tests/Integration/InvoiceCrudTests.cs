@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using API.DTOs;
+using API.DTOs.Periods;
 using API.Entities;
 using API.Tests.Infrastructure;
 using Microsoft.AspNetCore.Mvc;
@@ -60,7 +61,7 @@ public class InvoiceCrudTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public async Task Reports_use_the_invoice_category_whatever_the_lines_say()
+    public async Task The_period_breakdown_uses_the_invoice_category_whatever_the_lines_say()
     {
         var user = await factory.RegisterUserAsync();
         var supplierId = await user.CreateSupplierAsync();
@@ -74,9 +75,9 @@ public class InvoiceCrudTests(ApiFactory factory) : IClassFixture<ApiFactory>
         (await user.Client.PostAsJsonAsync("/api/invoices", request)).EnsureSuccessStatusCode();
 
         // The whole document total (153.40 including VAT) under the invoice's category; no split by line.
-        var row = Assert.Single((await user.Client.GetFromJsonAsync<List<CategorySummaryDto>>(
-            "/api/invoices/summary/by-category?year=2026&month=11"))!);
-        Assert.Equal((invoiceCategory.Id, invoiceCategory.Name, 1, 153.40m), (row.CategoryId!.Value, row.CategoryName, row.Count, row.Total));
+        var summary = (await user.Client.GetFromJsonAsync<PeriodSummaryDto>("/api/periods/2026-11-01/summary"))!;
+        var row = Assert.Single(summary.Categories);
+        Assert.Equal((invoiceCategory.Id, invoiceCategory.Name, 1, 153.40m), (row.CategoryId!.Value, row.CategoryName, row.InvoiceCount, row.Amount));
 
         // A category still used as an invoice's default cannot be deleted (user-owned categories only).
         var own = await user.Client.PostAsJsonAsync("/api/categories", new CreateCategoryRequest { Name = "Fuel (test)" });

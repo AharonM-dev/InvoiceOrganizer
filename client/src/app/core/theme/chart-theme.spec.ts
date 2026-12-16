@@ -2,18 +2,15 @@ import { TestBed } from '@angular/core/testing';
 import {
   ChartColors,
   ChartColorsService,
-  budgetLineStyle,
   categoryColor,
   categoryDoughnutData,
   categoryDoughnutOptions,
   categoryPalette,
   chartFont,
-  detailedTrendOptions,
   overviewTrendOptions,
   prefersReducedMotion,
   readChartColors,
   spendAreaStyle,
-  spendGradientStyle,
 } from './chart-theme';
 
 /** Distinct, easy-to-trace values; the builders never look at the tokens themselves. */
@@ -111,36 +108,6 @@ describe('chart theme', () => {
         borderWidth: 2,
       });
     });
-
-    it('draws the budget as a dashed muted line', () => {
-      expect(budgetLineStyle(COLORS)).toEqual({
-        fill: false,
-        borderColor: COLORS.textMuted,
-        borderDash: [5, 5],
-        pointRadius: 0,
-        borderWidth: 1.2,
-      });
-    });
-
-    it('fills the detailed spend line with an accent gradient that fades out', () => {
-      const style = spendGradientStyle(COLORS);
-      const gradient = jasmine.createSpyObj<CanvasGradient>('gradient', ['addColorStop']);
-      const ctx = jasmine.createSpyObj<CanvasRenderingContext2D>('ctx', {
-        createLinearGradient: gradient,
-      });
-
-      const fill = (style.backgroundColor as (context: unknown) => unknown)({ chart: { ctx } });
-
-      expect(fill).toBe(gradient);
-      expect(ctx.createLinearGradient).toHaveBeenCalledWith(0, 0, 0, 400);
-      expect(gradient.addColorStop.calls.allArgs()).toEqual([
-        [0, 'rgba(16, 32, 48, 0.18)'],
-        [1, 'rgba(16, 32, 48, 0)'],
-      ]);
-      expect(style.borderColor).toBe(COLORS.accent);
-      expect(style.pointBackgroundColor).toBe(COLORS.accent);
-      expect(style.pointBorderColor).toBe(COLORS.surface);
-    });
   });
 
   describe('trend options', () => {
@@ -176,34 +143,12 @@ describe('chart theme', () => {
       });
       expect(options.scales?.['x']?.ticks).not.toBe(options.scales?.['y']?.ticks);
     });
-
-    it('detailed: no legend, themed tooltip, shekel y ticks', () => {
-      const options = detailedTrendOptions(COLORS);
-
-      expect(options.plugins?.legend).toEqual({ display: false });
-      expect(options.plugins?.tooltip).toEqual(
-        jasmine.objectContaining({
-          backgroundColor: COLORS.surface,
-          titleColor: COLORS.text,
-          bodyColor: COLORS.textSecondary,
-          borderColor: COLORS.border,
-          titleFont: font,
-          bodyFont: font,
-        }),
-      );
-      expect(options.scales?.['x']?.grid).toEqual({ color: translucentBorder, tickLength: 0 });
-      expect(options.scales?.['y']?.grid).toEqual({ color: translucentBorder });
-
-      const yTicks = options.scales?.['y']?.ticks as { callback: (value: number) => string };
-      expect(yTicks.callback(1500)).toBe('₪1500');
-    });
   });
 
   describe('reduced motion', () => {
     const builders = {
       doughnut: () => categoryDoughnutOptions(),
       overview: () => overviewTrendOptions(COLORS),
-      detailed: () => detailedTrendOptions(COLORS),
     };
 
     function stubReducedMotion(reduce: boolean): void {

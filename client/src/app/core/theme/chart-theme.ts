@@ -1,13 +1,6 @@
 import { Injectable, computed } from '@angular/core';
 // Types only: the runtime import of chart.js lives in shared/ui/chart (app-chart) alone.
-import type {
-  Chart,
-  ChartData,
-  ChartDataset,
-  ChartOptions,
-  Plugin,
-  ScriptableContext,
-} from 'chart.js';
+import type { Chart, ChartData, ChartDataset, ChartOptions, Plugin } from 'chart.js';
 import { cssVar, withAlpha } from './theme-tokens';
 
 /*
@@ -130,7 +123,7 @@ function axisTicks(c: ChartColors) {
   return { color: c.textMuted, font: chartFont() };
 }
 
-/** Filled accent line without points (dashboard overview). */
+/** Filled accent line without points. */
 export function spendAreaStyle(c: ChartColors): LineStyle {
   return {
     fill: true,
@@ -142,41 +135,7 @@ export function spendAreaStyle(c: ChartColors): LineStyle {
   };
 }
 
-/** Dashed muted line for the monthly budget (dashboard overview). */
-export function budgetLineStyle(c: ChartColors): LineStyle {
-  return {
-    fill: false,
-    borderColor: c.textMuted,
-    borderDash: [5, 5],
-    pointRadius: 0,
-    borderWidth: 1.2,
-  };
-}
-
-/** Accent line with points over a fading accent gradient (reports). */
-export function spendGradientStyle(c: ChartColors): LineStyle {
-  const accentDim = withAlpha(c.accent, 0.18);
-  const accentClear = withAlpha(c.accent, 0);
-  return {
-    fill: true,
-    borderColor: c.accent,
-    tension: 0.4,
-    backgroundColor: (context: ScriptableContext<'line'>) => {
-      const gradient = context.chart.ctx.createLinearGradient(0, 0, 0, 400);
-      gradient.addColorStop(0, accentDim);
-      gradient.addColorStop(1, accentClear);
-      return gradient;
-    },
-    borderWidth: 2,
-    pointBackgroundColor: c.accent,
-    pointBorderColor: c.surface,
-    pointBorderWidth: 2,
-    pointRadius: 3,
-    pointHoverRadius: 6,
-  };
-}
-
-/** Compact trend (dashboard): legend top-end, no vertical grid lines. */
+/** Compact trend: legend top-end, no vertical grid lines. */
 export function overviewTrendOptions(c: ChartColors): ChartOptions<'line'> {
   return {
     ...motion(),
@@ -192,43 +151,6 @@ export function overviewTrendOptions(c: ChartColors): ChartOptions<'line'> {
       x: { grid: { display: false }, ticks: axisTicks(c) },
       y: { grid: { color: withAlpha(c.border, 0.6) }, ticks: axisTicks(c) },
     },
-  };
-}
-
-/** Detailed trend (reports): no legend, themed index tooltip, shekel y ticks. */
-export function detailedTrendOptions(c: ChartColors): ChartOptions<'line'> {
-  const gridColor = withAlpha(c.border, 0.6);
-  return {
-    ...motion(),
-    maintainAspectRatio: false,
-    aspectRatio: 0.6,
-    plugins: {
-      legend: { display: false },
-      tooltip: {
-        mode: 'index',
-        intersect: false,
-        backgroundColor: c.surface,
-        titleColor: c.text,
-        bodyColor: c.textSecondary,
-        borderColor: c.border,
-        borderWidth: 1,
-        padding: 10,
-        titleFont: chartFont(),
-        bodyFont: chartFont(),
-        displayColors: false,
-      },
-    },
-    scales: {
-      x: {
-        ticks: axisTicks(c),
-        grid: { color: gridColor, tickLength: 0 },
-      },
-      y: {
-        ticks: { ...axisTicks(c), callback: (value) => '₪' + value },
-        grid: { color: gridColor },
-      },
-    },
-    interaction: { mode: 'nearest', axis: 'x', intersect: false },
   };
 }
 

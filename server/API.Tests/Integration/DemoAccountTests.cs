@@ -34,7 +34,6 @@ public class DemoAccountTests(DemoApiFactory factory) : IClassFixture<DemoApiFac
         // validation allows, so it is never accepted once the cleanup may delete the account.
         var profile = await client.GetFromJsonAsync<ProfileDto>("/api/account/profile");
         Assert.Equal(user.Id, profile!.Id);
-        Assert.Equal(0m, profile.Budget); // the budget is not part of the demo (R8.2)
         var stored = await factory.WithDbAsync(db => db.Users.AsNoTracking().SingleAsync(u => u.Id == user.Id));
         Assert.True(stored.IsDemo);
         var expires = new JwtSecurityTokenHandler().ReadJwtToken(user.Token).ValidTo;

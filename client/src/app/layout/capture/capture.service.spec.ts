@@ -17,8 +17,8 @@ import { environment } from '../../../environments/environment';
 import {
   OcrNotification,
   OcrNotificationService,
-} from '../../features/upload/data-access/ocr-notification.service';
-import { UploadService } from '../../features/upload/data-access/upload.service';
+} from '../../shared/data-access/documents/ocr-notification.service';
+import { UploadService } from '../../shared/data-access/documents/upload.service';
 import { ToastService } from '../../shared/ui/toast/toast.service';
 import { CaptureService, uploadErrorMessage } from './capture.service';
 
@@ -222,7 +222,7 @@ describe('CaptureService', () => {
     });
   });
 
-  it('words server errors as the upload page does', () => {
+  it('words server errors by HTTP status', () => {
     const err = (status: number, error: unknown = null) => new HttpErrorResponse({ status, error });
     const e = COPY.capture.errors;
     expect(uploadErrorMessage(err(401))).toBe(e.sessionExpired);

@@ -21,7 +21,6 @@ public class SuppliersController(AppDbContext db, CategoryAuthorization category
         Id = s.Id,
         Name = s.Name,
         TaxId = s.TaxId,
-        DealerType = s.DealerType,
         DefaultCategoryId = s.DefaultCategoryId,
         ContactEmail = s.ContactEmail,
         PhoneNumber = s.PhoneNumber,
@@ -125,7 +124,6 @@ public class SuppliersController(AppDbContext db, CategoryAuthorization category
     {
         supplier.Name = req.Name.Trim();
         supplier.TaxId = taxId;
-        supplier.DealerType = req.DealerType;
         supplier.DefaultCategoryId = req.DefaultCategoryId;
         supplier.ContactEmail = string.IsNullOrWhiteSpace(req.ContactEmail) ? null : req.ContactEmail.Trim();
         supplier.PhoneNumber = string.IsNullOrWhiteSpace(req.PhoneNumber) ? null : req.PhoneNumber.Trim();

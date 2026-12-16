@@ -25,16 +25,3 @@ public enum DocumentType
     /// <summary>חשבונית מס-קבלה</summary>
     TaxInvoiceReceipt,
 }
-
-[JsonConverter(typeof(JsonStringEnumConverter<DealerType>))]
-public enum DealerType
-{
-    /// <summary>עוסק מורשה</summary>
-    Licensed,
-
-    /// <summary>עוסק פטור</summary>
-    Exempt,
-
-    /// <summary>חברה (בע״מ)</summary>
-    Company,
-}

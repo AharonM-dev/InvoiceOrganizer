@@ -19,7 +19,9 @@ async function profileRequest(page: Page, method: 'GET' | 'PUT', data?: object) 
   return res.json();
 }
 
-test('a saved username shows in the avatar, and the budget is sent unchanged', async ({ page }) => {
+test('a saved username shows in the avatar, and the PUT sends only the username', async ({
+  page,
+}) => {
   await loginAsSeedUser(page);
   const before = await profileRequest(page, 'GET');
   const newName = `${before.username} E2E`;
@@ -33,13 +35,13 @@ test('a saved username shows in the avatar, and the budget is sent unchanged', a
       (req) => req.method() === 'PUT' && req.url().endsWith('/api/account/profile'),
     );
     await page.getByRole('button', { name: 'שמור שינויים' }).click();
-    expect((await saved).postDataJSON()).toEqual({ username: newName, budget: before.budget });
+    expect((await saved).postDataJSON()).toEqual({ username: newName });
     await expect(page.getByText('הפרופיל נשמר')).toBeVisible();
 
     await page.getByRole('button', { name: 'תפריט החשבון' }).click();
     await expect(page.locator('.shell-who-name').first()).toHaveText(newName);
   } finally {
-    await profileRequest(page, 'PUT', { username: before.username, budget: before.budget });
+    await profileRequest(page, 'PUT', { username: before.username });
   }
 });
 
@@ -61,12 +63,9 @@ test('the reporting period saves on choice and is selected on the next load', as
 
     await page.reload();
     await expect(page.getByRole('radio', { name: other })).toBeChecked();
-    const after = await profileRequest(page, 'GET');
-    expect(after.budget).toBe(before.budget);
   } finally {
     await profileRequest(page, 'PUT', {
       username: before.username,
-      budget: before.budget,
       reportingPeriod: before.reportingPeriod,
     });
   }

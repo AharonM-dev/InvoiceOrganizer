@@ -90,9 +90,8 @@ html:has(dialog.wf-dialog:modal) .p-toast:not(dialog .p-toast) {
   visibility: hidden;
 }
 
-/* Datepicker host (<p-datepicker> around the Reports field, not the panel): frame and colours.
-   Aura has no tokens for the host. Not visible today: Reports sizes the host to the field, so
-   the input covers it. */
+/* Datepicker host (<p-datepicker>, not the panel): frame and colours. Aura has no tokens for the
+   host. Not visible when the host is sized to its field, since the input covers it. */
 .p-datepicker {
   background: var(--wf-surface);
   border: 1px solid var(--wf-border-control);

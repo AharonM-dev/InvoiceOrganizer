@@ -1,18 +1,5 @@
 import { COPY } from '../../../core/copy/he';
 
-export interface Invoice {
-  id: number;
-  invoiceNumber: string;
-
-  vendor: string;
-
-  date: Date | string;
-  amount: number;
-
-  /** Whether a stored file exists (fetch it via DocumentsService, never by path). */
-  hasFile?: boolean;
-}
-
 /** Server enums, serialized by name. */
 export type InvoiceStatus = 'PendingReview' | 'Approved';
 export type DocumentType = 'TaxInvoice' | 'Receipt' | 'TaxInvoiceReceipt';
@@ -213,47 +200,6 @@ export interface InvoiceListDto {
   dueDate: string | null;
   isPaid: boolean;
   hasFile: boolean;
-}
-
-/**
- * The invoices that count in a summed figure: approved ones only (spec §5.1), the same rule the
- * server's summaries use (InvoiceAmounts.WhereCounted).
- */
-export function countedInvoices<T extends { status: InvoiceStatus }>(invoices: T[]): T[] {
-  return invoices.filter((i) => i.status === 'Approved');
-}
-
-/** Spending per category; a line without a category counts under its invoice's category. */
-export interface CategorySummaryDto {
-  categoryId: number | null;
-  categoryName: string | null;
-  count: number;
-  total: number;
-}
-
-export interface DaySummaryDto {
-  date: string;
-  count: number;
-  total: number;
-}
-
-export interface WeekSummaryDto {
-  weekStart: string;
-  count: number;
-  total: number;
-}
-
-export interface MonthSummaryDto {
-  year: number;
-  month: number;
-  count: number;
-  total: number;
-}
-
-export interface YearSummaryDto {
-  year: number;
-  count: number;
-  total: number;
 }
 
 /**

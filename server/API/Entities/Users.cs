@@ -11,7 +11,6 @@ public class Users
     // ASP.NET Core Identity PasswordHasher format (PBKDF2, salt embedded in the hash).
     public string PasswordHash { get; set; } = string.Empty;
     public bool IsAdmin { get; set; } = false;
-    public decimal MonthlyBudget { get; set; } = 0;
 
     /// <summary>Length of the reporting period: drives the period picker, totals, comparison and export.</summary>
     public ReportingPeriodLength ReportingPeriod { get; set; } = ReportingPeriodLength.Month;

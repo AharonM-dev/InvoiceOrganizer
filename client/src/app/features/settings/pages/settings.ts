@@ -92,7 +92,7 @@ export class Settings implements OnInit {
 
   // ── Profile and reporting period ─────────────────────────────────────────
 
-  /** The profile as last loaded or saved. Every PUT starts from it (budget, saved username). */
+  /** The profile as last loaded or saved. The period PUT takes the saved username from it. */
   readonly profile = signal<ProfileDto | null>(null);
   readonly profileStatus = signal<LoadStatus>('loading');
   readonly profileForm = this.fb.nonNullable.group({
@@ -207,7 +207,7 @@ export class Settings implements OnInit {
         this.period.set(profile.reportingPeriod);
         this.profileStatus.set('ready');
       },
-      // Saving needs the loaded budget, so without a profile the section offers a retry instead.
+      // Saving needs the loaded profile, so without one the section offers a retry instead.
       error: () => this.profileStatus.set('error'),
     });
   }
@@ -228,8 +228,6 @@ export class Settings implements OnInit {
     this.authService
       .updateProfile({
         username: this.profileForm.getRawValue().username.trim(),
-        // Not on screen any more (G1-02): send the stored value so nothing changes (R8.2).
-        budget: profile.budget,
       })
       .subscribe({
         next: (saved) => {
@@ -261,7 +259,7 @@ export class Settings implements OnInit {
     this.period.set(value);
     this.isSavingPeriod.set(true);
     this.authService
-      .updateProfile({ username: profile.username, budget: profile.budget, reportingPeriod: value })
+      .updateProfile({ username: profile.username, reportingPeriod: value })
       .subscribe({
         next: (saved) => {
           this.isSavingPeriod.set(false);

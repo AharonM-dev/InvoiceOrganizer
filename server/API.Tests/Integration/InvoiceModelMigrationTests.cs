@@ -36,7 +36,6 @@ public sealed class InvoiceModelMigrationTests : IDisposable
 
         var suppliers = await _db.Suppliers.AsNoTracking().OrderBy(s => s.Id).ToListAsync();
         Assert.Equal(["012345678", "999999998", null], suppliers.Select(s => s.TaxId));
-        Assert.All(suppliers, s => Assert.Null(s.DealerType));
         Assert.Equal("Leading Zero Ltd", suppliers[0].Name);
         Assert.Equal("billing@example.test", suppliers[0].ContactEmail);
 

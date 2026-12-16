@@ -92,9 +92,9 @@ const boundaryBlocks = [
     files: ['src/app/shared/ui/**/*.ts'],
     rules: {
       '@typescript-eslint/no-restricted-imports': boundary(
-        String.raw`^(?:\.\./)+(?:(?:shared/)?(?:components|data-access|analytics)|features|layout)(?:/|$)`,
-        'shared/ui must not import shared/components, shared/data-access, shared/analytics, ' +
-          'features or layout (FRONTEND_DESIGN_PLAN.md section 7).',
+        String.raw`^(?:\.\./)+(?:(?:shared/)?(?:components|data-access)|features|layout)(?:/|$)`,
+        'shared/ui must not import shared/components, shared/data-access, features or layout ' +
+          '(FRONTEND_DESIGN_PLAN.md section 7).',
       ),
     },
   },

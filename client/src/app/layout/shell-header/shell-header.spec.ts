@@ -6,7 +6,7 @@ import { Router, provideRouter } from '@angular/router';
 import { BehaviorSubject, Subject } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { COPY } from '../../core/copy/he';
-import { OcrNotificationService } from '../../features/upload/data-access/ocr-notification.service';
+import { OcrNotificationService } from '../../shared/data-access/documents/ocr-notification.service';
 import { Device } from '../shell/device';
 import { ShellState } from '../shell/shell-state';
 import { ShellHeader } from './shell-header';

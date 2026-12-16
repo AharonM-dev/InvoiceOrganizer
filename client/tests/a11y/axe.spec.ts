@@ -19,7 +19,6 @@ const PAGES = [
   'login',
   'register',
   'period',
-  'upload',
   'invoice-review',
   'invoices',
   'invoice-new',

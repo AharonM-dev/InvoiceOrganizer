@@ -9,7 +9,6 @@ mocked API. Report only; nothing fails on these yet.
 | login          | none               |
 | register       | none               |
 | period         | none               |
-| upload         | none               |
 | invoice-review | none               |
 | invoices       | none               |
 | invoice-new    | none               |

@@ -42,7 +42,7 @@ rendered by Linux Chromium in `mcr.microsoft.com/playwright:v<@playwright/test v
 - **SignalR**: `/hubs/ocr` is faked (handshake and `JoinUserGroup`); a scenario sends
   `OcrFinished` itself with `sendOcrFinished`.
 - **Clock**: starts at noon on `fixtures/meta.json` `capturedAt`, Israel time, so "this month"
-  on the dashboard is always the month the fixtures were captured in.
+  on home is always the month the fixtures were captured in.
 - **Fonts**: the Google Fonts stylesheet (Rubik 400–700) is answered with the same weights from
   `@fontsource/rubik`, so nothing is fetched from the network.
 - **Motion**: `prefers-reduced-motion: reduce`, CSS animations disabled at capture time, and the

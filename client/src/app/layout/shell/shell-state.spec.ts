@@ -5,7 +5,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { Router, provideRouter } from '@angular/router';
 import { Subject } from 'rxjs';
 import { COPY } from '../../core/copy/he';
-import { OcrNotificationService } from '../../features/upload/data-access/ocr-notification.service';
+import { OcrNotificationService } from '../../shared/data-access/documents/ocr-notification.service';
 import { CaptureService } from '../capture/capture.service';
 import { ShellState, backOf, sectionOf } from './shell-state';
 

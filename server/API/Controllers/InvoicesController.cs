@@ -11,7 +11,6 @@ using API.Services.Periods;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using System.ComponentModel.DataAnnotations;
 
 
 namespace API.Controllers;
@@ -19,8 +18,8 @@ namespace API.Controllers;
 // Invoices are created by the review flow (OcrController) or by manual entry here (POST), and edited here (PUT).
 // Create and edit share InvoiceInputValidator and SupplierResolver with the review flow, so every path enforces the
 // same rules and a first save never fails for lack of a supplier (Q-09).
-// Summaries count approved invoices only and sum the document's total including VAT, never the lines
-// (spec §5.1). The rule lives in InvoiceAmounts; the category breakdown uses the invoice's category.
+// The search's summary counts approved invoices only and sums the document's total including VAT, never
+// the lines (spec §5.1). The rule lives in InvoiceAmounts.
 // Date-range contract: every `from`/`to` (and `fromDate`/`toDate`) bound is inclusive.
 // InvoiceDate is a DateOnly, so `to = today` includes every invoice dated today.
 [Authorize]
@@ -209,18 +208,6 @@ public class InvoicesController(
         });
     }
 
-    [HttpGet("exists")]
-    public async Task<ActionResult<bool>> HasAnyInvoices()
-    {
-        var userId = User.GetUserId();
-
-        var exists = await db.Invoices
-            .AsNoTracking()
-            .AnyAsync(i => i.UserId == userId);
-
-        return Ok(exists);
-    }
-
     [HttpGet("{id:int}")]
     public async Task<ActionResult<InvoiceDetailDto>> GetOne(int id)
     {
@@ -383,236 +370,4 @@ public class InvoicesController(
         await db.SaveChangesAsync();
         return NoContent();
     }
-
-    [HttpGet("summary/by-month")]
-    public async Task<ActionResult<IEnumerable<MonthSummaryDto>>> SummaryByYear(
-        [FromQuery, Range(1, 9999)] int? year,
-        [FromQuery] DateOnly? from,
-        [FromQuery] DateOnly? to,
-        [FromQuery] int? supplierId
-    )
-    {
-        var userId = User.GetUserId();
-        var today = DateOnly.FromDateTime(DateTime.Today);
-
-        // `first` and `last` are both inclusive.
-        DateOnly first, last;
-        if (year.HasValue)
-        {
-            first = new DateOnly(year.Value, 1, 1);
-            last = new DateOnly(year.Value, 12, 31);
-        }
-        else if (from.HasValue || to.HasValue)
-        {
-            first = from ?? new DateOnly(today.Year, 1, 1);
-            last = to ?? today;
-        }
-        else
-        {
-            first = new DateOnly(today.Year, 1, 1);
-            last = new DateOnly(today.Year, 12, 31);
-        }
-
-        var q = CountedInvoices(userId)
-            .Where(i => i.InvoiceDate >= first && i.InvoiceDate <= last);
-        if (supplierId.HasValue)
-            q = q.Where(i => i.SupplierId == supplierId.Value);
-        var data = await q
-            .GroupBy(i => new { i.InvoiceDate.Year, i.InvoiceDate.Month }, InvoiceAmounts.Total)
-            .Select(g => new MonthSummaryDto
-            {
-                Year = g.Key.Year,
-                Month = g.Key.Month,
-                Count = g.Count(),
-                Total = g.Sum()
-            })
-            .OrderBy(ms => ms.Year).ThenBy(ms => ms.Month)
-            .ToListAsync();
-        return Ok(data);
-    }
-
-    [HttpGet("summary/by-day")]
-    public async Task<ActionResult<IEnumerable<DaySummaryDto>>> SummaryByDay(
-        [FromQuery] DateOnly? from,
-        [FromQuery] DateOnly? to,
-        [FromQuery] int? supplierId
-    )
-    {
-        var userId = User.GetUserId();
-        var q = CountedInvoices(userId);
-        if (supplierId.HasValue)
-            q = q.Where(i => i.SupplierId == supplierId.Value);
-        if (from.HasValue)
-            q = q.Where(i => i.InvoiceDate >= from.Value);
-        if (to.HasValue)
-            q = q.Where(i => i.InvoiceDate <= to.Value);
-
-        var data = await q
-            .GroupBy(i => i.InvoiceDate, InvoiceAmounts.Total)
-            .Select(g => new DaySummaryDto
-            {
-                Date = g.Key,
-                Count = g.Count(),
-                Total = g.Sum()
-            })
-            .OrderBy(d => d.Date)
-            .ToListAsync();
-        return Ok(data);
-    }
-
-    [HttpGet("summary/by-week")]
-    public async Task<ActionResult<IEnumerable<WeekSummaryDto>>> SummaryByWeek(
-        [FromQuery] DateOnly? from,
-        [FromQuery] DateOnly? to,
-        [FromQuery] int? supplierId
-    )
-    {
-        var userId = User.GetUserId();
-        var q = CountedInvoices(userId);
-        if (supplierId.HasValue)
-            q = q.Where(i => i.SupplierId == supplierId.Value);
-        if (from.HasValue)
-            q = q.Where(i => i.InvoiceDate >= from.Value);
-        if (to.HasValue)
-            q = q.Where(i => i.InvoiceDate <= to.Value);
-
-        // Summed per day in SQL, then per week in memory, so the week-start expression needs no SQL translation.
-        var days = await q
-            .GroupBy(i => i.InvoiceDate, InvoiceAmounts.Total)
-            .Select(g => new { Date = g.Key, Count = g.Count(), Total = g.Sum() })
-            .ToListAsync();
-
-        // Weeks start on Sunday.
-        var data = days
-            .GroupBy(d => d.Date.AddDays(-(int)d.Date.DayOfWeek))
-            .Select(g => new WeekSummaryDto
-            {
-                WeekStart = g.Key,
-                Count = g.Sum(d => d.Count),
-                Total = g.Sum(d => d.Total)
-            })
-            .OrderBy(w => w.WeekStart)
-            .ToList();
-        return Ok(data);
-    }
-
-    [HttpGet("summary/by-supplier")]
-    public async Task<ActionResult<IEnumerable<SupplierSummaryDto>>> SummaryBySupplier(
-        [FromQuery, Range(1, 9999)] int year,
-        [FromQuery, Range(1, 12)] int month
-    )
-    {
-        var userId = User.GetUserId();
-        var start = new DateOnly(year, month, 1);
-        var end = start.AddMonths(1);
-
-        var q = CountedInvoices(userId)
-            .Where(i => i.InvoiceDate >= start && i.InvoiceDate < end);
-        var data = await q
-            .GroupBy(i => new { i.SupplierId, SupplierName = i.Supplier != null ? i.Supplier.Name : null },
-                InvoiceAmounts.Total)
-            .Select(g => new SupplierSummaryDto
-            {
-                SupplierId = g.Key.SupplierId,
-                SupplierName = g.Key.SupplierName,
-                Count = g.Count(),
-                Total = g.Sum()
-            })
-            .ToListAsync();
-        data = data
-            .OrderByDescending(ss => ss.Total)
-            .ToList();
-        return Ok(data);
-    }
-
-    [HttpGet("summary/by-category")]
-    public async Task<ActionResult<IEnumerable<CategorySummaryDto>>> SummaryByCategory(
-        [FromQuery] int? year,
-        [FromQuery] int? month,
-        [FromQuery] DateOnly? from,
-        [FromQuery] DateOnly? to,
-        [FromQuery] int? supplierId
-        )
-    {
-        var userId = User.GetUserId();
-
-        // `first` and `last` are both inclusive.
-        DateOnly? first = null, last = null;
-        if (year.HasValue && month.HasValue)
-        {
-            first = new DateOnly(year.Value, month.Value, 1);
-            last = first.Value.AddMonths(1).AddDays(-1);
-        }
-        else if (year.HasValue)
-        {
-            first = new DateOnly(year.Value, 1, 1);
-            last = new DateOnly(year.Value, 12, 31);
-        }
-        else
-        {
-            first = from;
-            last = to;
-        }
-
-        var q = CountedInvoices(userId);
-
-        if (supplierId.HasValue)
-            q = q.Where(i => i.SupplierId == supplierId.Value);
-
-        if (first.HasValue)
-            q = q.Where(i => i.InvoiceDate >= first.Value);
-        if (last.HasValue)
-            q = q.Where(i => i.InvoiceDate <= last.Value);
-
-        // By the invoice's own category (spec §5.3); line categories are not split out.
-        // Uncategorised invoices form one group with a null category.
-        var data = await q
-            .GroupBy(i => new { i.CategoryId, CategoryName = i.Category != null ? i.Category.Name : null },
-                InvoiceAmounts.Total)
-            .Select(g => new CategorySummaryDto
-            {
-                CategoryId = g.Key.CategoryId,
-                CategoryName = g.Key.CategoryName,
-                Count = g.Count(),
-                Total = g.Sum()
-            })
-            .ToListAsync();
-        data = data
-            .OrderByDescending(x => x.Total)
-            .ToList();
-
-        return Ok(data);
-    }
-
-    [HttpGet("summary/by-year")]
-    public async Task<ActionResult<IEnumerable<YearSummaryDto>>> SummaryByYearRange(
-        [FromQuery] DateOnly? from,
-        [FromQuery] DateOnly? to
-        )
-    {
-        var userId = User.GetUserId();
-        var today = DateOnly.FromDateTime(DateTime.Today);
-
-        // Default window: the current year and the four before it. Both bounds are inclusive.
-        var first = from ?? new DateOnly(today.Year - 4, 1, 1);
-        var last = to ?? first.AddYears(5).AddDays(-1);
-
-        var q = CountedInvoices(userId)
-            .Where(i => i.InvoiceDate >= first && i.InvoiceDate <= last);
-        var data = await q
-            .GroupBy(i => i.InvoiceDate.Year, InvoiceAmounts.Total)
-            .Select(g => new YearSummaryDto
-            {
-                Year = g.Key,
-                Count = g.Count(),
-                Total = g.Sum()
-            })
-            .OrderBy(x => x.Year)
-            .ToListAsync();
-        return Ok(data);
-    }
-
-    /// <summary>The user's invoices that count in summed figures (approved only), read-only.</summary>
-    private IQueryable<Invoice> CountedInvoices(string userId) =>
-        db.Invoices.AsNoTracking().Where(i => i.UserId == userId).WhereCounted();
 }

@@ -223,10 +223,6 @@ namespace API.Migrations
                     b.Property<string>("ContactEmail")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("DealerType")
-                        .HasMaxLength(20)
-                        .HasColumnType("TEXT");
-
                     b.Property<int?>("DefaultCategoryId")
                         .HasColumnType("INTEGER");
 
@@ -311,9 +307,6 @@ namespace API.Migrations
 
                     b.Property<bool>("IsDemo")
                         .HasColumnType("INTEGER");
-
-                    b.Property<decimal>("MonthlyBudget")
-                        .HasColumnType("TEXT");
 
                     b.Property<string>("PasswordHash")
                         .IsRequired()

@@ -3,7 +3,6 @@
   { "page": "login", "violations": [] },
   { "page": "register", "violations": [] },
   { "page": "period", "violations": [] },
-  { "page": "upload", "violations": [] },
   { "page": "invoice-review", "violations": [] },
   { "page": "invoices", "violations": [] },
   { "page": "invoice-new", "violations": [] },

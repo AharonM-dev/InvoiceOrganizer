@@ -4,10 +4,10 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 export type PageStateKind = 'loading' | 'empty' | 'error';
 
 /**
- * hero: a full-page card with a heading, a large accent icon and actions (Dashboard, Reports).
- * centered-row: a page-level loading line in the middle of the page (Dashboard, Review).
- * stack: a centred column inside a section or pane (document viewer, Settings lists).
- * row: a start-aligned line inside a list or form (Upload's pending panel, invoice form).
+ * hero: a full-page card with a heading, a large accent icon and actions (the invoice screen).
+ * centered-row: a page-level loading line in the middle of the page (the invoice screen).
+ * stack: a centred column inside a section or pane (document viewer, the list, Settings lists).
+ * row: a start-aligned line inside a list or form (Home's areas).
  */
 export type PageStateLayout = 'hero' | 'centered-row' | 'stack' | 'row';
 

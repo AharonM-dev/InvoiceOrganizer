@@ -16,14 +16,14 @@ import {
 } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { COPY } from '../../core/copy/he';
-import { UploadService } from '../../features/upload/data-access/upload.service';
+import { UploadService } from '../../shared/data-access/documents/upload.service';
 import {
   OcrNotification,
   OcrNotificationService,
-} from '../../features/upload/data-access/ocr-notification.service';
+} from '../../shared/data-access/documents/ocr-notification.service';
 import { ToastService } from '../../shared/ui/toast/toast.service';
 
-/** The same rule as shared/components/file-upload, which the upload page still uses until R8.1. */
+/** The file types and size the server accepts (UploadController). */
 export const CAPTURE_EXTENSIONS = ['.pdf', '.jpg', '.jpeg', '.png', '.tiff'] as const;
 export const CAPTURE_MAX_MB = 10;
 /** `accept` of the file picker. */
@@ -33,12 +33,11 @@ export const CAPTURE_READ_TIMEOUT_MS = 60_000;
 
 /**
  * The global capture action (spec §4.4): files picked anywhere in the app upload at once.
- * In layout/, not shared/: it uses the upload feature's services, and shared must not import
- * features (eslint.config.js, FRONTEND_DESIGN_PLAN.md §7).
+ * In layout/, with the capture button and the floating button, whose file inputs use it.
  *
- * Each file gets the client checks of the upload page (type, 10 MB) and goes through the same
- * UploadService, one at a time; a rejected or failed file shows why. The OCR hub connects first,
- * as on the upload page, so no OcrFinished for these documents is missed.
+ * Each file gets the client checks (type, 10 MB) and goes through UploadService, one at a time;
+ * a rejected or failed file shows why. The OCR hub connects first, so no OcrFinished for these
+ * documents is missed.
  *
  * The toast "הועלתה · פתח" waits for the document's OcrFinished: review answers 409 and locks
  * while a document is still being read, so "פתח" is only offered once there is a draft. A failed
@@ -190,7 +189,7 @@ export class CaptureService {
   }
 }
 
-/** The upload page's wording for a failed upload (features/upload/pages/upload.ts). */
+/** The wording for a failed upload, by HTTP status. */
 export function uploadErrorMessage(err: unknown): string {
   const status = err instanceof HttpErrorResponse ? err.status : -1;
   const errors = COPY.capture.errors;
