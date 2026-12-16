@@ -18,8 +18,6 @@ public class SaveSupplierRequest
     [MaxLength(20)]
     public string? TaxId { get; set; }
 
-    public DealerType? DealerType { get; set; }
-
     public int? DefaultCategoryId { get; set; }
 
     [EmailAddress]

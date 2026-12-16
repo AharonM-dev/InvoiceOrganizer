@@ -12,7 +12,7 @@ import { Brand } from '../../../shared/ui/brand/brand';
  * entry beside it.
  *
  * The demo entry makes a new demo account on the server (POST /api/account/demo, rate limited per
- * connection) and signs it in like login does, then goes to /dashboard.
+ * connection) and signs it in like login does, then goes to /home.
  */
 @Component({
   selector: 'app-home',
@@ -43,7 +43,7 @@ export class HomeComponent {
       // Stays loading while the app navigates away, so a second click can't send another request.
       // A move that fails (a page chunk that doesn't load) or is refused frees the button again.
       next: () =>
-        this.router.navigate(['/dashboard']).then(
+        this.router.navigate(['/home']).then(
           (moved) => {
             if (!moved) this.demoFailed(COPY.auth.demo.failed);
           },

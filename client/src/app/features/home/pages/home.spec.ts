@@ -55,7 +55,7 @@ describe('HomeComponent (landing)', () => {
     expect(tags).toEqual(['ספק', 'ח.פ.', 'תאריך', 'סכום']);
   });
 
-  it('demo: signs the demo user in like login and goes to /dashboard', async () => {
+  it('demo: signs the demo user in like login and goes to /home', async () => {
     demoButton().click();
     const req = http.expectOne('/api/account/demo');
     expect(req.request.method).toBe('POST');
@@ -66,7 +66,7 @@ describe('HomeComponent (landing)', () => {
     expect(JSON.parse(localStorage.getItem('user')!)).toEqual(
       jasmine.objectContaining({ id: 'u-1', token: 'demo-token' }),
     );
-    expect(router.navigate).toHaveBeenCalledOnceWith(['/dashboard']);
+    expect(router.navigate).toHaveBeenCalledOnceWith(['/home']);
   });
 
   it('demo: a double click sends one request, and the button says it is busy', async () => {
@@ -125,7 +125,7 @@ describe('HomeComponent (landing)', () => {
     ['is refused', () => Promise.resolve(false)],
     ['fails (a page that does not load)', () => Promise.reject(new Error('chunk load failed'))],
   ] as const) {
-    it(`demo: a move to the dashboard that ${how} frees the button and says so`, async () => {
+    it(`demo: a move to home that ${how} frees the button and says so`, async () => {
       (router.navigate as jasmine.Spy).and.callFake(navigate);
       demoButton().click();
       http.expectOne('/api/account/demo').flush(DEMO_USER);

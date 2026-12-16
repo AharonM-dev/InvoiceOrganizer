@@ -18,7 +18,7 @@ test('a visitor enters the demo from the landing page and sees the ready data', 
   const demo = page.getByRole('button', { name: 'כניסה להדגמה' });
   await demo.dblclick();
 
-  // /dashboard redirects to /home, the period (D-23).
+  // The demo entry goes to /home, the period (D-23).
   await expect(page).toHaveURL(/\/home$/, { timeout: 15_000 });
   expect(demoRequests, 'one request for a double click').toBe(1);
   const user = await page.evaluate(() => JSON.parse(localStorage.getItem('user') ?? '{}'));
@@ -27,8 +27,4 @@ test('a visitor enters the demo from the landing page and sees the ready data', 
 
   // The seeded data: home (the period) lists the three documents waiting for review.
   await expect(page.locator('.waiting-list > li')).toHaveCount(3);
-
-  // The same three on the upload page, which stays until R8.
-  await page.goto('/upload');
-  await expect(page.locator('.up-status-row')).toHaveCount(3);
 });

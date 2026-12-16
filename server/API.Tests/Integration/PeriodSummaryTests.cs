@@ -190,19 +190,5 @@ public class PeriodSummaryTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(118m, Assert.Single(summary.Categories).Amount);
         Assert.Equal(118m, summary.Comparison.Current);
         Assert.Equal(118m, summary.Comparison.Bars.Sum(b => b.Total));
-
-        // The existing summary endpoints (CountedInvoices(userId), from the PR #50 review; D-4).
-        var range = $"from={day:yyyy-MM-dd}&to={day:yyyy-MM-dd}";
-        var client = user.Client;
-        var totals = new[]
-        {
-            Assert.Single((await client.GetFromJsonAsync<List<DaySummaryDto>>($"/api/invoices/summary/by-day?{range}"))!).Total,
-            Assert.Single((await client.GetFromJsonAsync<List<WeekSummaryDto>>($"/api/invoices/summary/by-week?{range}"))!).Total,
-            Assert.Single((await client.GetFromJsonAsync<List<MonthSummaryDto>>("/api/invoices/summary/by-month?year=2025"))!).Total,
-            Assert.Single((await client.GetFromJsonAsync<List<YearSummaryDto>>($"/api/invoices/summary/by-year?{range}"))!).Total,
-            Assert.Single((await client.GetFromJsonAsync<List<SupplierSummaryDto>>("/api/invoices/summary/by-supplier?year=2025&month=3"))!).Total,
-            Assert.Single((await client.GetFromJsonAsync<List<CategorySummaryDto>>($"/api/invoices/summary/by-category?{range}"))!).Total,
-        };
-        Assert.All(totals, total => Assert.Equal(118m, total));
     }
 }

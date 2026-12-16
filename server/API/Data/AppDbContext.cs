@@ -83,7 +83,6 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.Entity<Supplier>(supplier =>
         {
             supplier.Property(s => s.TaxId).HasMaxLength(9);
-            supplier.Property(s => s.DealerType).HasConversion<string>().HasMaxLength(20);
 
             // A supplier rule must not block deleting the category; it just stops applying.
             supplier.HasOne(s => s.DefaultCategory)

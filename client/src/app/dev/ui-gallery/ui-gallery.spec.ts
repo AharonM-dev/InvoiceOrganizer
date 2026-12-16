@@ -46,7 +46,6 @@ describe('UiGallery (/dev/ui)', () => {
       for (const selector of [
         'app-alert',
         'app-page-state',
-        'app-kpi-card',
         'app-brand',
         'app-chart',
         'wf-dialog',

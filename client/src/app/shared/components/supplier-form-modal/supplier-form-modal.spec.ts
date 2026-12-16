@@ -54,7 +54,6 @@ describe('SupplierFormModal edit', () => {
     id: 7,
     name: 'Acme',
     taxId: '012345674',
-    dealerType: 'Company',
     defaultCategoryId: 3,
   };
 
@@ -84,20 +83,6 @@ describe('SupplierFormModal edit', () => {
       7,
       jasmine.objectContaining({ name: 'Acme', taxId: '012345674', defaultCategoryId: 4 }),
     );
-  });
-
-  it('sends the stored dealer type back unchanged; the form has no such field (G2-08)', () => {
-    const { modal, update } = openModal(supplier);
-    expect(modal.form.contains('dealerType')).toBeFalse();
-    modal.save();
-    expect(update.calls.mostRecent().args[1].dealerType).toBe('Company');
-  });
-
-  it('sends no dealer type for a new supplier', () => {
-    const { modal, create } = openModal(null);
-    modal.form.patchValue({ name: 'New one', taxId: '512345678' });
-    modal.save();
-    expect(create.calls.mostRecent().args[0].dealerType).toBeNull();
   });
 });
 
@@ -129,12 +114,11 @@ describe('SupplierFormModal rendering', () => {
     await fixture.whenStable();
   }
 
-  it('is a dialog by default, even on a phone, with no dealer-type field', async () => {
+  it('is a dialog by default, even on a phone', async () => {
     await show(false, true);
     const dialog = el().querySelector('dialog.wf-dialog') as HTMLDialogElement;
     expect(dialog.open).toBeTrue();
     expect(el().querySelector('dialog.wf-sheet')).toBeNull();
-    expect(el().querySelector('#supplier-dealer-type')).toBeNull();
   });
 
   it('stays a dialog with [sheetOnPhone] on a wider screen', async () => {

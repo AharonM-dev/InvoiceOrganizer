@@ -11,9 +11,6 @@ public class Supplier
     /// </summary>
     public string? TaxId { get; set; }
 
-    /// <summary>Null when unknown.</summary>
-    public DealerType? DealerType { get; set; }
-
     public int? DefaultCategoryId { get; set; }
     public virtual Category? DefaultCategory { get; set; }
 

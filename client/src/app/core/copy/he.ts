@@ -11,9 +11,6 @@
  *
  * `as const`, so each value is its literal type: an input that takes a default from here and also
  * accepts other text needs an explicit type, e.g. `input<string>(COPY.common.cancel)`.
- *
- * Screens that are deleted or rebuilt in later phases (upload, reports, dashboard, home, review,
- * invoices, invoice form, settings) still hold their own text until they go.
  */
 export const COPY = {
   /** Actions and words used by several areas. */
@@ -61,12 +58,12 @@ export const COPY = {
     /** Toast after each upload; its action opens the invoice for review. */
     uploaded: 'הועלתה',
     open: 'פתח',
-    /** A file the client rejects before uploading (the same rule as file-upload). */
+    /** A file the client rejects before uploading (CAPTURE_EXTENSIONS, CAPTURE_MAX_MB). */
     typeNotAllowed: (ext: string) =>
       `סוג הקובץ "${ext}" אינו נתמך. נא להעלות PDF, JPG, PNG או TIFF.`,
     tooLarge: (name: string, maxMb: number) =>
       `הקובץ "${name}" גדול מדי. גודל מקסימלי: ${maxMb}MB.`,
-    /** Upload errors from the server, as the upload page words them, ending "נסה שוב" (D-25). */
+    /** Upload errors from the server, ending "נסה שוב" (D-25). */
     errors: {
       sessionExpired: 'פג תוקף ההתחברות. התחבר מחדש ונסה שוב.',
       tooLarge: 'הקובץ גדול מדי. הגודל המרבי הוא 10MB.',
@@ -74,7 +71,7 @@ export const COPY = {
       empty: 'הקובץ ריק.',
       invalid: 'הקובץ אינו תקין. בדוק אותו ונסה שוב.',
       failed: 'שגיאה בהעלאת הקובץ. אנא נסה שוב.',
-      /** The upload page's wording when extraction fails. */
+      /** When extraction fails. */
       readFailed: 'לא ניתן היה לעבד את המסמך.',
     },
   },
@@ -656,13 +653,6 @@ export const COPY = {
     TaxInvoice: 'חשבונית מס',
     Receipt: 'קבלה',
     TaxInvoiceReceipt: 'חשבונית מס / קבלה',
-  },
-
-  /** Labels of the server's DealerType enum. */
-  dealerTypes: {
-    Licensed: 'עוסק מורשה',
-    Exempt: 'עוסק פטור',
-    Company: 'חברה',
   },
 
   supplierForm: {

@@ -28,7 +28,7 @@ test('a new user can register, reach home and log out from the avatar menu', asy
     // Register shows its success message for 1.5s, then navigates.
     await expect(page.getByText('ההרשמה בוצעה בהצלחה')).toBeVisible();
     token = await page.evaluate(() => JSON.parse(localStorage.getItem('user') ?? '{}').token);
-    // Register still navigates to /dashboard, which redirects to /home (D-23).
+    // Register navigates to /home (D-23).
     await expect(page).toHaveURL(/\/home$/, { timeout: 15_000 });
 
     await page.getByRole('button', { name: 'תפריט החשבון' }).click();

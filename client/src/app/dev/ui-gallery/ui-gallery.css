@@ -52,12 +52,6 @@
   gap: 20px;
 }
 
-.gal-kpis {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
-  gap: 16px;
-}
-
 .gal-demo,
 .gal-stack {
   display: flex;
@@ -86,8 +80,8 @@
   align-self: flex-start;
 }
 
-/* Sized to its field, as on the Reports page: a stretched host shows the residual .p-datepicker
-   border around the input. */
+/* Sized to its field: a stretched host shows the residual .p-datepicker border around the
+   input. */
 p-datepicker {
   align-self: flex-start;
 }

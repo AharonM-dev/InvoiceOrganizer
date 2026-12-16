@@ -112,7 +112,6 @@ public class AccountController(
             Id = user.Id,
             Username = user.Username,
             Email = user.Email,
-            Budget = user.MonthlyBudget,
             ReportingPeriod = user.ReportingPeriod
         };
     }
@@ -131,7 +130,6 @@ public class AccountController(
             return BadRequest(new { message = "Username is required" });
 
         user.Username = newUsername;
-        user.MonthlyBudget = req.Budget;
         if (req.ReportingPeriod is { } reportingPeriod)
             user.ReportingPeriod = reportingPeriod;
         await context.SaveChangesAsync();
@@ -141,7 +139,6 @@ public class AccountController(
             Id = user.Id,
             Username = user.Username,
             Email = user.Email,
-            Budget = user.MonthlyBudget,
             ReportingPeriod = user.ReportingPeriod
         };
     }

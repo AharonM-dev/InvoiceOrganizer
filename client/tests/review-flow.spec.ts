@@ -3,7 +3,7 @@ import { scenarioPng } from './support/png';
 import { loginAsSeedUser } from './support/seed-user';
 
 /**
- * Upload → "פתח לסקירה" → the invoice screen in "לבדיקה" shows the file → fix a quantity → approve
+ * Upload from the top bar → the toast's "פתח" → the invoice screen in "לבדיקה" shows the file → fix a quantity → approve
  * → the invoice is in the list with the printed total.
  *
  * Needs the API running in Development with Extraction:Provider=Fake (the default),
@@ -15,17 +15,16 @@ test('upload, review, correct a quantity and approve', async ({ page, seedApi })
 
   await loginAsSeedUser(page);
 
-  // Upload
-  await page.goto('/upload');
-  await page.locator('main input[type="file"]').setInputFiles({
+  // Upload through the capture action in the top bar; it starts on selection.
+  await page.goto('/home');
+  await page.locator('app-capture-button input[type=file][multiple]').setInputFiles({
     name: 'e2e-invoice.png',
     mimeType: 'image/png',
     buffer: scenarioPng('clean'),
   });
-  await page.getByRole('button', { name: 'העלה 1 קובץ' }).click();
 
-  // The Fake extractor finishes in the background; SignalR then shows the review button.
-  await page.getByRole('button', { name: 'פתח לסקירה' }).click({ timeout: 30_000 });
+  // The Fake extractor finishes in the background; SignalR then gives the toast its "פתח".
+  await page.locator('.wf-toast').getByRole('button', { name: 'פתח' }).click({ timeout: 30_000 });
   await expect(page).toHaveURL(/\/review\/\d+/);
   const reviewUrl = page.url();
 

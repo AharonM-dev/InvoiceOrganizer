@@ -31,18 +31,12 @@ export interface ProfileDto {
   id: string;
   email: string;
   username: string;
-  /** No longer shown (G1-02); sent back unchanged until the column is dropped (R8.2). */
-  budget: number;
   reportingPeriod: ReportingPeriodLength;
 }
 
-/**
- * PUT /api/account/profile. The server writes `budget` on every call (an omitted one becomes 0),
- * so callers send the loaded value. An omitted `reportingPeriod` keeps the stored one.
- */
+/** PUT /api/account/profile. An omitted `reportingPeriod` keeps the stored one. */
 export interface UpdateProfileRequest {
   username: string;
-  budget: number;
   reportingPeriod?: ReportingPeriodLength;
 }
 

@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using API.Controllers;
 using API.DTOs;
 using API.DTOs.Periods;
+using API.Entities;
 using API.Services;
 using API.Tests.Infrastructure;
 using Microsoft.EntityFrameworkCore;
@@ -20,6 +21,22 @@ public class AccountTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         Assert.Equal(DefaultCategories.Names.Order(), categories.Select(c => c.Name).Order());
         Assert.All(categories, c => Assert.False(c.IsGlobal));
+    }
+
+    [Fact]
+    public async Task The_profile_has_no_budget_and_a_stray_one_is_ignored()
+    {
+        var user = await factory.RegisterUserAsync();
+
+        // An older client may still send `budget` (R8.2): model binding ignores the unknown field.
+        var saved = await user.Client.PutAsJsonAsync("/api/account/profile",
+            new { username = "Renamed", budget = 3000, reportingPeriod = "TwoMonths" });
+        saved.EnsureSuccessStatusCode();
+
+        var json = await user.Client.GetStringAsync("/api/account/profile");
+        Assert.DoesNotContain("budget", json, StringComparison.OrdinalIgnoreCase);
+        var profile = (await user.Client.GetFromJsonAsync<ProfileDto>("/api/account/profile"))!;
+        Assert.Equal(("Renamed", ReportingPeriodLength.TwoMonths), (profile.Username, profile.ReportingPeriod));
     }
 
     [Fact]

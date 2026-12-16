@@ -144,37 +144,6 @@ test.describe('delete account', () => {
   });
 });
 
-test('upload reject: focus stays inside, Esc closes and returns focus, not while rejecting', async ({
-  page,
-  seedApi,
-}) => {
-  const { documentId } = await seedApi.uploadDocument(`E2E-KBD-UP-${Date.now()}`);
-
-  await loginAsSeedUser(page);
-  await page.goto('/upload');
-  const row = page.locator('.up-status-row', { hasText: `מסמך #${documentId}` });
-  const trigger = row.getByRole('button', { name: 'דחה' });
-  const dialog = page.getByRole('dialog', { name: 'דחיית מסמך' });
-
-  await trigger.click();
-  await expect(dialog).toBeVisible();
-  await expectFocusTrapped(page, dialog);
-
-  await page.keyboard.press('Escape');
-  await expect(dialog).toBeHidden();
-  await expect(trigger).toBeFocused();
-
-  const { release } = await holdRequests(page, 'POST', /^\/api\/documents\/\d+\/reject$/);
-  await trigger.click();
-  await dialog.getByRole('button', { name: 'דחה' }).click();
-  await expect(dialog.getByRole('button', { name: 'ביטול' })).toBeDisabled();
-  await expectEscapeIgnored(page, dialog);
-
-  release();
-  await expect(dialog).toBeHidden();
-  await expect(row).toHaveCount(0);
-});
-
 test('invoice screen delete: focus stays inside, Esc closes and returns focus, not while deleting', async ({
   page,
   seedApi,

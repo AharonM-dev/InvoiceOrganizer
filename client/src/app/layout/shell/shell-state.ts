@@ -6,7 +6,7 @@ import { Observable, Subject, catchError, filter, merge, of, switchMap } from 'r
 import { COPY } from '../../core/copy/he';
 import { environment } from '../../../environments/environment';
 import type { WaitingItem } from '../../features/period/data-access/period.models';
-import { OcrNotificationService } from '../../features/upload/data-access/ocr-notification.service';
+import { OcrNotificationService } from '../../shared/data-access/documents/ocr-notification.service';
 import { CaptureService } from '../capture/capture.service';
 import { Device } from './device';
 
@@ -31,9 +31,8 @@ export type WaitingLoad = 'loading' | 'ready' | 'error';
  *   count always agree. Read again on every navigation, after an upload and when the OCR hub
  *   reports `OcrFinished`. The count is null (hidden) until it loads and whenever the call fails,
  *   with no message; home shows the failure in its own area.
- *   The shell never joins the hub itself: an upload does (the capture service, like the
- *   upload page), so a page that uploads nothing opens no socket. Until then, and after the
- *   upload page stops the hub, the count still follows every navigation.
+ *   The shell never joins the hub itself: an upload does (the capture service), so a page that
+ *   uploads nothing opens no socket. Until then the count still follows every navigation.
  * - Whether the phone's floating capture button shows.
  */
 @Injectable()

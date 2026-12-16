@@ -11,7 +11,7 @@ public class InvoiceDateRangeTests(ApiFactory factory) : IClassFixture<ApiFactor
     private static readonly DateOnly Last = new(2026, 3, 31);
 
     [Fact]
-    public async Task List_and_summaries_include_invoices_dated_on_both_bounds()
+    public async Task List_and_search_include_invoices_dated_on_both_bounds()
     {
         var user = await factory.RegisterUserAsync();
         var supplierId = await user.CreateSupplierAsync();
@@ -25,17 +25,9 @@ public class InvoiceDateRangeTests(ApiFactory factory) : IClassFixture<ApiFactor
             $"/api/invoices?fromDate={First:yyyy-MM-dd}&toDate={Last:yyyy-MM-dd}"))!;
         Assert.Equal([Last, First], list.Select(i => i.InvoiceDate));
 
-        var byDay = await user.Client.GetFromJsonAsync<List<DaySummaryDto>>(
-            $"/api/invoices/summary/by-day?from={First:yyyy-MM-dd}&to={Last:yyyy-MM-dd}");
-        Assert.Equal([First, Last], byDay!.Select(d => d.Date));
-
-        var byMonth = await user.Client.GetFromJsonAsync<List<MonthSummaryDto>>(
-            $"/api/invoices/summary/by-month?from={First:yyyy-MM-dd}&to={Last:yyyy-MM-dd}");
-        Assert.Equal(2, byMonth!.Single().Count);
-
-        var byCategory = await user.Client.GetFromJsonAsync<List<CategorySummaryDto>>(
-            $"/api/invoices/summary/by-category?from={First:yyyy-MM-dd}&to={Last:yyyy-MM-dd}");
-        Assert.Equal(byMonth!.Single().Total, byCategory!.Sum(c => c.Total));
+        var search = await user.Client.GetFromJsonAsync<InvoiceSearchResultDto>(
+            $"/api/invoices/search?from={First:yyyy-MM-dd}&to={Last:yyyy-MM-dd}");
+        Assert.Equal([Last, First], search!.Items.Select(i => i.InvoiceDate));
     }
 
     [Fact]

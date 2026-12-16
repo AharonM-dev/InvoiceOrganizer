@@ -20,11 +20,10 @@ public class SupplierTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var user = await factory.RegisterUserAsync();
 
         var created = await user.Client.PostAsJsonAsync("/api/suppliers",
-            new SaveSupplierRequest { Name = "Leading Zero Ltd", TaxId = "1234-5678", DealerType = DealerType.Company });
+            new SaveSupplierRequest { Name = "Leading Zero Ltd", TaxId = "1234-5678" });
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var supplier = (await created.Content.ReadFromJsonAsync<SupplierDto>())!;
         Assert.Equal("012345678", supplier.TaxId);
-        Assert.Equal(DealerType.Company, supplier.DealerType);
 
         // The same number written differently is still a duplicate; the 409 names the existing supplier.
         var duplicate = await user.Client.PostAsJsonAsync("/api/suppliers",
@@ -45,6 +44,20 @@ public class SupplierTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Suppliers_have_no_dealer_type_and_a_stray_one_is_ignored()
+    {
+        var user = await factory.RegisterUserAsync();
+
+        // An older client may still send `dealerType` (G4-04): model binding ignores the unknown field.
+        var created = await user.Client.PostAsJsonAsync("/api/suppliers", new { name = "Stray Ltd", dealerType = "Company" });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+
+        var json = await user.Client.GetStringAsync("/api/suppliers");
+        Assert.Contains("Stray Ltd", json);
+        Assert.DoesNotContain("dealerType", json, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task Supplier_can_be_edited_and_its_default_category_must_be_the_users()
     {
         var user = await factory.RegisterUserAsync();
@@ -56,12 +69,12 @@ public class SupplierTests(ApiFactory factory) : IClassFixture<ApiFactory>
 
         var update = new SaveSupplierRequest
         {
-            Name = "After", TaxId = "123456782", DealerType = DealerType.Exempt, DefaultCategoryId = categoryId,
+            Name = "After", TaxId = "123456782", DefaultCategoryId = categoryId,
         };
         var response = await user.Client.PutAsJsonAsync($"/api/suppliers/{supplierId}", update);
         response.EnsureSuccessStatusCode();
         var updated = (await response.Content.ReadFromJsonAsync<SupplierDto>())!;
-        Assert.Equal(("After", DealerType.Exempt, (int?)categoryId), (updated.Name, updated.DealerType, updated.DefaultCategoryId));
+        Assert.Equal(("After", (int?)categoryId), (updated.Name, updated.DefaultCategoryId));
 
         update.TaxId = "999999998"; // belongs to another supplier of the same user
         Assert.Equal(HttpStatusCode.Conflict,

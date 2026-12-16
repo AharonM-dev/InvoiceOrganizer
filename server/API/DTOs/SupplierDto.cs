@@ -14,7 +14,6 @@ public class SupplierDto
     /// <summary>9 digits (leading zeros kept), or null when unknown.</summary>
     public string? TaxId { get; set; }
 
-    public DealerType? DealerType { get; set; }
     public int? DefaultCategoryId { get; set; }
     public string? ContactEmail { get; set; }
     public string? PhoneNumber { get; set; }

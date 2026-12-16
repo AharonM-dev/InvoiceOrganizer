@@ -18,14 +18,13 @@ public class SeedUserOptions
 /// <summary>
 /// Creates a demo user for local development, so the app can be tried right after cloning:
 /// the default categories, a few fictitious suppliers (one matches the Fake extraction provider,
-/// so the first upload can be saved straight away), a monthly budget and some demo invoices
-/// over the last months, so the dashboard and reports are not empty.
+/// so the first upload can be saved straight away) and some demo invoices over the last months,
+/// so home and the invoices list are not empty.
 /// Idempotent: if the user already exists, nothing is changed.
 /// Called from Program.cs only when the environment is Development.
 /// </summary>
 public static class DevSeeder
 {
-    private const decimal MonthlyBudget = 3000m;
     private const int DemoInvoiceCount = 12;
     private const int DemoMonths = 4;
 
@@ -92,7 +91,6 @@ public static class DevSeeder
         {
             Username = string.IsNullOrWhiteSpace(options.Username) ? "Demo" : options.Username.Trim(),
             Email = email,
-            MonthlyBudget = MonthlyBudget,
         };
         user.PasswordHash = new PasswordHasher<Users>().HashPassword(user, options.Password);
 
@@ -113,7 +111,6 @@ public static class DevSeeder
         {
             Name = s.Name,
             TaxId = s.TaxId,
-            DealerType = DealerType.Company,
             UserId = user.Id,
             User = user,
         })

@@ -37,7 +37,7 @@ export class LoginComponent {
       const { email, password } = this.loggingForm.value;
       this.authService.login(email!, password!).subscribe({
         next: () => {
-          this.router.navigate(['/dashboard']);
+          this.router.navigate(['/home']);
         },
         error: (error) => {
           this.errorMessage.set(authErrorMessage(error, 'login'));

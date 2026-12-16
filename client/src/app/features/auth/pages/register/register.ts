@@ -63,7 +63,7 @@ export class RegisterComponent {
       next: () => {
         this.successMessage.set(this.copy.success);
         setTimeout(() => {
-          this.router.navigate(['/dashboard']);
+          this.router.navigate(['/home']);
         }, 1500);
       },
       error: (error) => {

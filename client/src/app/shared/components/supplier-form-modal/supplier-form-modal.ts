@@ -135,9 +135,6 @@ export class SupplierFormModal implements OnChanges {
     const dto: CreateSupplierDto = {
       name: raw.name.trim(),
       taxId: String(raw.taxId).trim(),
-      // The field is gone (G2-08), but the column stays until R8.2: an edit sends the stored
-      // value back unchanged, a new supplier has none.
-      dealerType: this.supplier ? (this.supplier.dealerType ?? null) : null,
       defaultCategoryId: raw.defaultCategoryId ?? null,
       contactEmail: raw.contactEmail?.trim() || undefined,
       phoneNumber: raw.phoneNumber?.trim() || undefined,

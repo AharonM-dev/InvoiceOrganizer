@@ -33,15 +33,10 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/period/pages/period-page').then((m) => m.PeriodPage),
       },
-      // Old addresses of what is now home (D-23). Login and register still go to /dashboard.
+      // Old addresses of the pages home replaced, kept for bookmarks (D-23, D-27).
       { path: 'dashboard', redirectTo: 'home', pathMatch: 'full' },
       { path: 'reports', redirectTo: 'home', pathMatch: 'full' },
-      {
-        // Off the navigation, kept until R4.1: its queue is the only place to see or retry a
-        // failed document (D-24).
-        path: 'upload',
-        loadComponent: () => import('./features/upload/pages/upload').then((m) => m.Upload),
-      },
+      { path: 'upload', redirectTo: 'home', pathMatch: 'full' },
       {
         // The invoice screen (spec §4.3): "לבדיקה" for a document's draft.
         path: 'review/:documentId',

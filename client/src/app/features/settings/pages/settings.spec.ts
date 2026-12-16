@@ -24,7 +24,6 @@ const profile: ProfileDto = {
   id: 'u1',
   email: 'user@example.com',
   username: 'user',
-  budget: 3000,
   reportingPeriod: 'Month',
 };
 
@@ -138,9 +137,7 @@ describe('Settings', () => {
     for (const id of ids) expect(section(id).querySelector('h2')).not.toBeNull();
     const links = Array.from(el().querySelectorAll<HTMLAnchorElement>('.st-toc-link'));
     expect(links.map((a) => a.getAttribute('href'))).toEqual(ids.map((id) => `/settings#${id}`));
-    // No budget (G1-02), no dealer type (G2-08), no tabs.
-    expect(el().querySelector('#set-budget')).toBeNull();
-    expect(el().querySelector('#supplier-dealer-type')).toBeNull();
+    // No tabs.
     expect(el().querySelector('[role="tab"], .st-subnav')).toBeNull();
   });
 
@@ -168,16 +165,16 @@ describe('Settings', () => {
     it('shows the name at once from the signed-in user, and the email read only', async () => {
       expect(username().value).toBe('user');
       expect(el().querySelector<HTMLInputElement>('#set-email')!.readOnly).toBeTrue();
-      // Saving waits for the profile (it carries the stored budget).
+      // Saving waits for the profile.
       expect(buttonIn(section('st-profile'), 'שמור שינויים')!.disabled).toBeTrue();
     });
 
-    it('sends the loaded budget unchanged and no period', async () => {
+    it('sends the username and no period', async () => {
       await loadAll();
       auth.updateProfile.and.returnValue(of({ ...profile, username: 'new name' }));
       await type('  new name ');
       await submit();
-      expect(auth.updateProfile).toHaveBeenCalledOnceWith({ username: 'new name', budget: 3000 });
+      expect(auth.updateProfile).toHaveBeenCalledOnceWith({ username: 'new name' });
       expect(toasts()).toContain(jasmine.objectContaining({ text: 'הפרופיל נשמר' }));
     });
 
@@ -253,7 +250,7 @@ describe('Settings', () => {
       expect(option.getBoundingClientRect().height).toBeGreaterThanOrEqual(48);
     });
 
-    it('saves a choice with the saved username and budget, and reports it', async () => {
+    it('saves a choice with the saved username, and reports it', async () => {
       await loadAll();
       // A name still being typed above is not saved by the period.
       el().querySelector<HTMLInputElement>('#set-username')!.value = 'typing…';
@@ -262,7 +259,6 @@ describe('Settings', () => {
 
       expect(auth.updateProfile).toHaveBeenCalledOnceWith({
         username: 'user',
-        budget: 3000,
         reportingPeriod: 'TwoMonths',
       });
       expect(radio('TwoMonths').checked).toBeTrue();
@@ -312,7 +308,6 @@ describe('Settings', () => {
       await choose('TwoMonths');
       expect(auth.updateProfile).toHaveBeenCalledWith({
         username: 'new name',
-        budget: 3000,
         reportingPeriod: 'TwoMonths',
       });
     });

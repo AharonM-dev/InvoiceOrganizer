@@ -29,7 +29,6 @@ import { ConfirmDialog } from '../../shared/ui/confirm-dialog/confirm-dialog';
 import { WfDialog } from '../../shared/ui/dialog/wf-dialog';
 import { EmptyIllustration } from '../../shared/ui/empty-illustration/empty-illustration';
 import { Field, FieldControl } from '../../shared/ui/field/field';
-import { KpiCard } from '../../shared/ui/kpi-card/kpi-card';
 import { Menu, MenuHeader, MenuItem } from '../../shared/ui/menu/menu';
 import { PageState, PageStateLayout } from '../../shared/ui/page-state/page-state';
 import { StatusPill } from '../../shared/ui/status-pill/status-pill';
@@ -64,7 +63,6 @@ type ConfirmDemo = 'primary' | 'danger' | 'disabled';
     ChartComponent,
     ConfirmDialog,
     WfDialog,
-    KpiCard,
     PageState,
     Menu,
     MenuHeader,
@@ -97,7 +95,6 @@ export class UiGallery {
     { id: 'field', label: 'app-field' },
     { id: 'chip', label: 'app-chip' },
     { id: 'page-state', label: 'app-page-state' },
-    { id: 'kpi-card', label: 'app-kpi-card' },
     { id: 'brand', label: 'app-brand' },
     { id: 'chart', label: 'app-chart' },
     { id: 'dialog', label: 'wf-dialog' },

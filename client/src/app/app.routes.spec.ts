@@ -47,13 +47,13 @@ describe('app routes', () => {
     expect(await go('/')).toBe('/home');
   });
 
-  it('/dashboard and /reports redirect to /home', async () => {
+  it('/dashboard, /reports and /upload redirect to /home', async () => {
     expect(await go('/dashboard')).toBe('/home');
     expect(await go('/reports')).toBe('/home');
+    expect(await go('/upload')).toBe('/home');
   });
 
-  it('/upload still opens (until R4.1), and so do review and the invoices', async () => {
-    expect(await go('/upload')).toBe('/upload');
+  it('review, the invoices and settings open', async () => {
     expect(await go('/review/7')).toBe('/review/7');
     expect(await go('/invoices/new')).toBe('/invoices/new');
     expect(await go('/invoices/12')).toBe('/invoices/12');

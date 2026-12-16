@@ -39,43 +39,26 @@ export function fixedNow(meta: FixtureMeta): Date {
 
 /**
  * Every GET the routed pages make in their default state, with "today" = meta.capturedAt.
- * Mirrors the request building in invoiceAnalytics.service.ts, document.service.ts and the pages;
+ * Mirrors the request building in the data-access services and the pages;
  * the mock fails a test on any API request that is not in this list, so a drift shows up at once.
  */
 export function appUrls(meta: FixtureMeta) {
-  const [y, m, d] = meta.capturedAt.split('-').map(Number);
+  const [y, m] = meta.capturedAt.split('-').map(Number);
   const pad = (n: number) => String(n).padStart(2, '0');
-  const ymd = (date: Date) =>
-    `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
-
   const monthStart = `${y}-${pad(m)}-01`;
-  const monthEnd = `${y}-${pad(m)}-${pad(new Date(y, m, 0).getDate())}`;
-  const trendFrom = ymd(new Date(y, m - 1 - 5, 1));
-  const today = ymd(new Date(y, m - 1, d));
 
   return {
     // Shared
     profile: '/api/account/profile',
     categories: '/api/categories',
     suppliers: '/api/suppliers',
-    hasInvoices: '/api/invoices/exists',
     // Home (the period): every period, newest first, and the current one's summary
     periods: '/api/periods',
     periodSummary: `/api/periods/${monthStart}/summary`,
-    // The old dashboard (no longer routed; removed in R8.1): the current month and 6-month trend
-
-    monthInvoices: `/api/invoices?fromDate=${monthStart}&toDate=${monthEnd}`,
-    monthCategorySummary: `/api/invoices/summary/by-category?year=${y}&month=${m}`,
-    trend: `/api/invoices/summary/by-month?from=${trendFrom}&to=${today}`,
-    // All invoices (all-time Reports, which redirects to /home since R3; e2e cleanup)
-    invoices: '/api/invoices',
     // The invoices list (R6.1): the search with no filter, with the periods, suppliers and
     // categories above for its filters. Added to api.json by hand from the captured list, with
     // each row's supplier and category; the next capture records it.
     search: '/api/invoices/search',
-    categorySummary: '/api/invoices/summary/by-category',
-    // Upload: the "awaiting review / failed" panel
-    pendingDocuments: '/api/documents?status=PendingValidation,Failed',
     // The shell: the waiting count beside בית, read on every signed-in page
     waiting: '/api/documents/waiting',
     // The invoice screen: the saved invoice that has a file, the two drafts, and the
