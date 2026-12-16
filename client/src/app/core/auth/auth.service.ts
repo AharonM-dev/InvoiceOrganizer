@@ -21,6 +21,8 @@ interface StoredUser {
   username: string;
   token: string;
   isAdmin?: boolean;
+  /** A demo account, deleted after 24 hours: Settings and the shell say so (D-30). */
+  isDemo?: boolean;
 }
 
 /** The reporting period's length (server enum `ReportingPeriodLength`, serialized by name). */
@@ -32,6 +34,8 @@ export interface ProfileDto {
   email: string;
   username: string;
   reportingPeriod: ReportingPeriodLength;
+  /** A demo account (POST /api/account/demo). */
+  isDemo: boolean;
 }
 
 /** PUT /api/account/profile. An omitted `reportingPeriod` keeps the stored one. */
@@ -70,7 +74,7 @@ export class AuthService {
   enterDemo(): Observable<UserDto> {
     return this.http
       .post<UserDto>(`${this.apiUrl}/demo`, null)
-      .pipe(tap((user) => this.setCurrentUser(user)));
+      .pipe(tap((user) => this.setCurrentUser(user, true)));
   }
 
   logout(): void {
@@ -109,13 +113,15 @@ export class AuthService {
       .pipe(tap((profile) => this.mergeProfileIntoStoredUser(profile)));
   }
 
-  private setCurrentUser(user: UserDto): void {
+  /** `isDemo`: signed in through the demo endpoint, so a demo account; the profile confirms it. */
+  private setCurrentUser(user: UserDto, isDemo = false): void {
     const loggedUser: StoredUser = {
       id: user.id,
       email: user.email,
       username: user.username,
       token: user.token,
       isAdmin: user.isAdmin,
+      isDemo,
     };
     localStorage.setItem('user', JSON.stringify(loggedUser));
     this.currentUserSubject.next(loggedUser);
@@ -130,6 +136,7 @@ export class AuthService {
       id: profile.id,
       email: profile.email,
       username: profile.username,
+      isDemo: profile.isDemo,
     };
     localStorage.setItem('user', JSON.stringify(merged));
     this.currentUserSubject.next(merged);

@@ -36,8 +36,13 @@ public sealed record CategoryShare(CategoryShareKind Kind, int? CategoryId, stri
 
 public sealed record SupplierShare(int SupplierId, string SupplierName, decimal Amount, int InvoiceCount);
 
-/// <summary>One bar of the comparison chart: a whole period's total, or so far when <see cref="Partial"/>.</summary>
-public sealed record PeriodBar(DateOnly Start, DateOnly End, decimal Total, bool Partial);
+/// <summary>
+/// One bar of the comparison chart: a whole period's total, or so far when <see cref="Partial"/>. On an earlier bar
+/// while the period on screen is open, <see cref="SameDays"/> is the part the comparison counts: its first
+/// <see cref="PeriodComparison.Days"/> days, so the chart shows what the sentence compares (D-30, A2). Null on the
+/// current bar (it is to date), and once the period has ended: then the bars are compared whole.
+/// </summary>
+public sealed record PeriodBar(DateOnly Start, DateOnly End, decimal Total, bool Partial, decimal? SameDays);
 
 /// <summary>
 /// The period compared with the average of up to <see cref="PeriodSummaryCalculator.ComparedPeriods"/> earlier periods
@@ -128,9 +133,11 @@ public static class PeriodSummaryCalculator
         var compared = earlier.Take(ComparedPeriods).Select(p => SumIn(whole ? p : Window(p, days))).ToList();
         decimal? average = compared.Count == 0 ? null : Math.Round(compared.Average(), 2, MidpointRounding.AwayFromZero);
 
+        decimal? SameDaysIn(PeriodSpan p) => whole ? null : SumIn(Window(p, days));
+
         var bars = earlier.Take(Bars - 1).Reverse()
-            .Select(p => new PeriodBar(p.Start, p.End, SumIn(p), false))
-            .Append(new PeriodBar(span.Start, span.End, SumIn(span), partial))
+            .Select(p => new PeriodBar(p.Start, p.End, SumIn(p), false, SameDaysIn(p)))
+            .Append(new PeriodBar(span.Start, span.End, SumIn(span), partial, null))
             .ToList();
 
         return new PeriodComparison(days, partial, SumIn(whole ? span : Window(span, days)), average, compared.Count, bars);

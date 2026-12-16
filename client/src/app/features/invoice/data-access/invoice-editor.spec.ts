@@ -197,8 +197,9 @@ describe('InvoiceEditor: checks, marks and changes', () => {
 
   it('reports no lines only for a draft as read', () => {
     const blank: InvoiceDraft = { ...emptyDraft(TODAY), total: 10 };
-    expect(new InvoiceEditor('new', blank, TODAY).checks()).toEqual([]);
-    expect(new InvoiceEditor('fill', blank, TODAY).checks()).toEqual([]);
+    const codes = (ed: InvoiceEditor) => ed.checks().map((c) => c.code);
+    expect(codes(new InvoiceEditor('new', blank, TODAY))).not.toContain('no-lines');
+    expect(codes(new InvoiceEditor('fill', blank, TODAY))).not.toContain('no-lines');
   });
 
   it('checks the allocation number once the schedule arrives, worded for manual entry', () => {
@@ -270,5 +271,25 @@ describe('InvoiceEditor: checks, marks and changes', () => {
     expect(ed.newSupplier()).toBeTrue();
     ed.patch({ supplierName: ' ' });
     expect(ed.newSupplier()).toBeFalse();
+  });
+});
+
+describe('InvoiceEditor: the duplicate check (D-30 A1)', () => {
+  it('asks with a supplier from the list and a trimmed number, and never without either', () => {
+    const ed = editor({ supplierId: 7, invoiceNumber: ' DEMO-1001 ' });
+    expect(ed.duplicateQuery()).toEqual({ supplierId: 7, invoiceNumber: 'DEMO-1001' });
+    ed.patch({ invoiceNumber: '  ' });
+    expect(ed.duplicateQuery()).toBeNull();
+    expect(editor({ supplierId: null, invoiceNumber: 'DEMO-1001' }).duplicateQuery()).toBeNull();
+  });
+
+  it('warns after the other checks while the answer is for the supplier and number on screen', () => {
+    const ed = editor({ supplierId: 7, invoiceNumber: 'DEMO-1001' });
+    ed.duplicate.set({ query: { supplierId: 7, invoiceNumber: 'DEMO-1001' }, invoiceId: 42 });
+    expect(ed.checks().at(-1)).toEqual({ code: 'duplicate-invoice', invoiceId: 42 });
+
+    // Editing the number clears it at once, before the server answers again.
+    ed.patch({ invoiceNumber: 'DEMO-1002' });
+    expect(ed.checks().map((c) => c.code)).not.toContain('duplicate-invoice');
   });
 });

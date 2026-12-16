@@ -126,6 +126,10 @@ public sealed class ExtractionCheck
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public decimal? Threshold { get; set; }
+
+    /// <summary>The saved invoice this one seems to repeat (<see cref="CheckCodes.DuplicateInvoice"/>).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? InvoiceId { get; set; }
 }
 
 /// <summary>The codes of <see cref="ExtractionCheck"/>. Stable: the client keys its wording on them.</summary>
@@ -161,9 +165,19 @@ public static class CheckCodes
     /// </summary>
     public const string AllocationMissing = "allocation-missing";
 
+    /// <summary>A manual entry with amounts but no VAT: it is summed with VAT 0 (D-30, B1).</summary>
+    public const string VatMissing = "vat-missing";
+
+    /// <summary>
+    /// The same supplier and invoice number as one of the user's saved invoices (<see cref="ExtractionCheck.InvoiceId"/>).
+    /// Not pure, so not part of <c>ExtractedDataValidator.Check</c> or its client mirror: the server finds it
+    /// (<c>DuplicateInvoices</c>) and the client asks for it (D-30, A1).
+    /// </summary>
+    public const string DuplicateInvoice = "duplicate-invoice";
+
     public static readonly IReadOnlyList<string> All =
     [
         NoLines, LineMismatch, LinesVsSubtotal, LinesVsTotal, TotalsMismatch, TaxIdCheckDigit, NoDate, FutureDate, OldDate,
-        AllocationMissing,
+        AllocationMissing, VatMissing, DuplicateInvoice,
     ];
 }

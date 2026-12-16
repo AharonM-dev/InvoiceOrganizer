@@ -28,6 +28,12 @@
   text-decoration: none;
 }
 
+/* A demo account's mark: a quiet chip after the brand, not a banner (D-30, B7). */
+.shell-demo {
+  flex-shrink: 0;
+  margin-inline-end: 16px;
+}
+
 /* The phone's back arrow; tablet and desktop show a back link above the page instead. */
 .shell-back {
   display: none;
@@ -141,7 +147,7 @@
   .shell-bar {
     display: grid;
     grid-template:
-      'brand . account' var(--wf-topbar-h)
+      'brand demo account' var(--wf-topbar-h)
       'tabs tabs tabs' auto
       / auto 1fr auto;
     gap: 0;
@@ -154,6 +160,12 @@
   .shell-back {
     grid-area: brand;
     margin: 0;
+  }
+
+  .shell-demo {
+    grid-area: demo;
+    justify-self: start;
+    margin-inline: 8px 0;
   }
 
   .shell-account {
@@ -178,6 +190,7 @@
 
   /* On an invoice: a back arrow replaces the brand, and the tabs step aside. */
   .on-invoice .shell-brand,
+  .on-invoice .shell-demo,
   .on-invoice .shell-tabs {
     display: none;
   }

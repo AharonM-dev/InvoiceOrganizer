@@ -47,8 +47,13 @@ export interface PeriodBar {
   start: string;
   end: string;
   total: number;
-  /** Compared over the same number of days as the open current period (D-14). */
+  /** The current bar, while its period is open: it covers the days so far. */
   partial: boolean;
+  /**
+   * An earlier bar while the current period is open: its first `days` days, the part the
+   * sentence compares (D-14, D-30 A2). null on the current bar and once the period has ended.
+   */
+  sameDays: number | null;
 }
 
 export interface PeriodComparison {

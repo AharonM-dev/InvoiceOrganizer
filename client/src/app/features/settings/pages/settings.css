@@ -131,6 +131,15 @@
   font-size: var(--wf-font-size-md);
 }
 
+/* A demo account: this note stands where the email would (D-30). */
+.st-demo-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--wf-text-secondary);
+}
+
 /* A validation error under its field (same look as Review's field errors). */
 .st-field-error {
   display: flex;

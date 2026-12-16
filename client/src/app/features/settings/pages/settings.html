@@ -5,7 +5,7 @@
        the inline start (desktop). -->
   <nav class="st-toc" [attr.aria-label]="copy.sectionsNav">
     <ul class="st-toc-list">
-      @for (section of sections; track section.id) {
+      @for (section of sections(); track section.id) {
         <li>
           <a
             class="st-toc-link"
@@ -52,18 +52,25 @@
                 </span>
               }
             </div>
-            <div class="st-field">
-              <label for="set-email" class="wf-mono">{{ copy.profile.email }}</label>
-              <input
-                id="set-email"
-                class="wf-input"
-                [value]="profileEmail()"
-                dir="ltr"
-                readonly
-                aria-describedby="set-email-hint"
-              />
-              <span id="set-email-hint" class="st-field-hint">{{ copy.profile.emailHint }}</span>
-            </div>
+            @if (isDemo()) {
+              <p class="st-demo-note">
+                <i class="pi pi-info-circle" aria-hidden="true"></i>
+                <span>{{ copy.profile.demoNote }}</span>
+              </p>
+            } @else {
+              <div class="st-field">
+                <label for="set-email" class="wf-mono">{{ copy.profile.email }}</label>
+                <input
+                  id="set-email"
+                  class="wf-input"
+                  [value]="profileEmail()"
+                  dir="ltr"
+                  readonly
+                  aria-describedby="set-email-hint"
+                />
+                <span id="set-email-hint" class="st-field-hint">{{ copy.profile.emailHint }}</span>
+              </div>
+            }
           </div>
 
           <div class="st-form-actions">
@@ -312,13 +319,15 @@
       <div class="st-danger-row">
         <div>
           <h2 id="st-delete-account-title" class="wf-card-title st-title" tabindex="-1">
-            {{ copy.sections.deleteAccount }}
+            {{ isDemo() ? copy.deleteAccount.demo.section : copy.sections.deleteAccount }}
           </h2>
-          <p class="wf-card-sub">{{ copy.deleteAccount.sub }}</p>
+          <p class="wf-card-sub">
+            {{ isDemo() ? copy.deleteAccount.demo.sub : copy.deleteAccount.sub }}
+          </p>
         </div>
         <button type="button" class="wf-btn wf-btn-danger" (click)="openDeleteDialog()">
           <i class="pi pi-trash" aria-hidden="true"></i>
-          <span>{{ copy.deleteAccount.open }}</span>
+          <span>{{ isDemo() ? copy.deleteAccount.demo.open : copy.deleteAccount.open }}</span>
         </button>
       </div>
     </section>
@@ -399,38 +408,42 @@
   }
 </app-settings-confirm>
 
-<!-- Deleting the account: confirmed by typing the email -->
+<!-- Deleting the account: confirmed by typing the email; a demo account by one plain confirmation -->
 <app-settings-confirm
   [open]="showDeleteDialog()"
   [sheet]="device.phone()"
-  [header]="copy.deleteAccount.title"
-  [confirmLabel]="copy.deleteAccount.confirm"
+  [header]="isDemo() ? copy.deleteAccount.demo.title : copy.deleteAccount.title"
+  [confirmLabel]="isDemo() ? copy.deleteAccount.demo.confirm : copy.deleteAccount.confirm"
   [busy]="isDeletingAccount()"
   [confirmDisabled]="!canConfirmDelete()"
   (confirmed)="deleteAccount()"
   (cancelled)="closeDeleteDialog()"
 >
   <form class="wf-modal-form" (ngSubmit)="deleteAccount()">
-    <p class="st-delete-warning">{{ copy.deleteAccount.warning }}</p>
+    <p class="st-delete-warning">
+      {{ isDemo() ? copy.deleteAccount.demo.warning : copy.deleteAccount.warning }}
+    </p>
 
-    <div class="wf-modal-field">
-      <label for="delete-confirm-email" class="wf-mono">
-        {{ copy.deleteAccount.typeEmail }}
-        <span class="st-delete-email" dir="ltr">{{ profileEmail() }}</span>
-      </label>
-      <input
-        id="delete-confirm-email"
-        class="wf-input"
-        type="email"
-        dir="ltr"
-        inputmode="email"
-        autocomplete="off"
-        name="deleteConfirmEmail"
-        [ngModel]="deleteConfirmEmail()"
-        (ngModelChange)="deleteConfirmEmail.set($event)"
-        [disabled]="isDeletingAccount()"
-      />
-    </div>
+    @if (!isDemo()) {
+      <div class="wf-modal-field">
+        <label for="delete-confirm-email" class="wf-mono">
+          {{ copy.deleteAccount.typeEmail }}
+          <span class="st-delete-email" dir="ltr">{{ profileEmail() }}</span>
+        </label>
+        <input
+          id="delete-confirm-email"
+          class="wf-input"
+          type="email"
+          dir="ltr"
+          inputmode="email"
+          autocomplete="off"
+          name="deleteConfirmEmail"
+          [ngModel]="deleteConfirmEmail()"
+          (ngModelChange)="deleteConfirmEmail.set($event)"
+          [disabled]="isDeletingAccount()"
+        />
+      </div>
+    }
 
     @if (deleteAccountError()) {
       <p class="wf-modal-banner">{{ deleteAccountError() }}</p>

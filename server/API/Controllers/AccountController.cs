@@ -13,8 +13,11 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace API.Controllers;
 
-/// <summary>Body of DELETE /api/account: the user retypes their email to confirm.</summary>
-public record DeleteAccountRequest(string Email);
+/// <summary>
+/// Body of DELETE /api/account: the user retypes their email to confirm. A demo account has no email of its own to
+/// retype, so it sends none (D-30, jj).
+/// </summary>
+public record DeleteAccountRequest(string? Email);
 
 [ApiController]
 [Route("api/[controller]")]
@@ -112,7 +115,8 @@ public class AccountController(
             Id = user.Id,
             Username = user.Username,
             Email = user.Email,
-            ReportingPeriod = user.ReportingPeriod
+            ReportingPeriod = user.ReportingPeriod,
+            IsDemo = user.IsDemo,
         };
     }
 
@@ -139,13 +143,15 @@ public class AccountController(
             Id = user.Id,
             Username = user.Username,
             Email = user.Email,
-            ReportingPeriod = user.ReportingPeriod
+            ReportingPeriod = user.ReportingPeriod,
+            IsDemo = user.IsDemo,
         };
     }
 
     /// <summary>
     /// Permanently deletes the signed-in user and everything they own: invoice items, invoices,
-    /// suppliers, categories, uploaded documents and the uploaded files on disk.
+    /// suppliers, categories, uploaded documents and the uploaded files on disk. A real account confirms
+    /// with its email; a demo account ("סיים את ההדגמה") needs no confirmation in the body.
     /// </summary>
     [Authorize]
     [HttpDelete]
@@ -156,7 +162,7 @@ public class AccountController(
         var user = await context.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
         if (user is null) return NotFound();
 
-        if (NormalizeEmail(req.Email ?? string.Empty) != user.Email)
+        if (!user.IsDemo && NormalizeEmail(req.Email ?? string.Empty) != user.Email)
             return BadRequest("Email confirmation does not match");
 
         await accountDeletion.DeleteAsync(userId);

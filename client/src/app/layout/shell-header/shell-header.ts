@@ -13,6 +13,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { COPY } from '../../core/copy/he';
 import { BottomSheet } from '../../shared/ui/bottom-sheet/bottom-sheet';
 import { Brand } from '../../shared/ui/brand/brand';
+import { Chip } from '../../shared/ui/chip/chip';
 import { Menu, MenuHeader, MenuItem } from '../../shared/ui/menu/menu';
 import { CaptureButton } from '../capture/capture-button';
 import { Device } from '../shell/device';
@@ -24,12 +25,14 @@ import { ShellSection, ShellState } from '../shell/shell-state';
  * - Phone: the brand · the avatar, and the two tabs on a second row. On an invoice a back arrow
  *   replaces the brand and the tabs are hidden.
  *
+ * A demo account shows a quiet "הדגמה" chip after the brand (D-30, B7).
+ *
  * Focus order: brand → tabs → capture → avatar. The avatar opens a menu (tablet, desktop) or a
  * sheet (phone) with the user's name and email, הגדרות and יציאה.
  */
 @Component({
   selector: 'app-shell-header',
-  imports: [RouterLink, Brand, Menu, MenuItem, MenuHeader, BottomSheet, CaptureButton],
+  imports: [RouterLink, Brand, Chip, Menu, MenuItem, MenuHeader, BottomSheet, CaptureButton],
   templateUrl: './shell-header.html',
   styleUrl: './shell-header.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

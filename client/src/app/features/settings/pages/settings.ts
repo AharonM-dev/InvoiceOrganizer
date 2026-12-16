@@ -77,13 +77,22 @@ export class Settings implements OnInit {
   protected readonly copy = copy;
   protected readonly retryLabel = COPY.common.retry;
 
-  protected readonly sections = [
+  /**
+   * A demo account (D-30, jj): a note instead of its generated email, and "סיים את ההדגמה" with
+   * one plain confirmation instead of deleting by typing the email.
+   */
+  readonly isDemo = signal(false);
+
+  protected readonly sections = computed(() => [
     { id: 'st-profile', label: copy.sections.profile },
     { id: 'st-period', label: copy.sections.period },
     { id: 'st-suppliers', label: copy.sections.suppliers },
     { id: 'st-categories', label: copy.sections.categories },
-    { id: 'st-delete-account', label: copy.sections.deleteAccount },
-  ] as const;
+    {
+      id: 'st-delete-account',
+      label: this.isDemo() ? copy.deleteAccount.demo.section : copy.sections.deleteAccount,
+    },
+  ]);
 
   protected readonly periodOptions: { value: ReportingPeriodLength; label: string }[] = [
     { value: 'Month', label: copy.period.month },
@@ -142,7 +151,7 @@ export class Settings implements OnInit {
 
   // ── Delete account ───────────────────────────────────────────────────────
 
-  /** The user must retype their email before the button unlocks. */
+  /** The user must retype their email before the button unlocks; a demo account needn't. */
   readonly showDeleteDialog = signal(false);
   readonly deleteConfirmEmail = signal('');
   readonly isDeletingAccount = signal(false);
@@ -150,8 +159,9 @@ export class Settings implements OnInit {
   readonly canConfirmDelete = computed(
     () =>
       !this.isDeletingAccount() &&
-      this.profileEmail() !== '' &&
-      this.deleteConfirmEmail().trim().toLowerCase() === this.profileEmail().toLowerCase(),
+      (this.isDemo() ||
+        (this.profileEmail() !== '' &&
+          this.deleteConfirmEmail().trim().toLowerCase() === this.profileEmail().toLowerCase())),
   );
 
   ngOnInit(): void {
@@ -193,6 +203,7 @@ export class Settings implements OnInit {
     const user = this.authService.getCurrentUser();
     if (!user) return;
     this.profileEmail.set(user.email);
+    this.isDemo.set(!!user.isDemo);
     this.profileForm.patchValue({ username: user.username });
   }
 
@@ -202,6 +213,7 @@ export class Settings implements OnInit {
       next: (profile) => {
         this.profile.set(profile);
         this.profileEmail.set(profile.email);
+        this.isDemo.set(profile.isDemo);
         // Keep what the user may have typed meanwhile.
         if (!this.profileForm.dirty) this.profileForm.patchValue({ username: profile.username });
         this.period.set(profile.reportingPeriod);
@@ -443,15 +455,19 @@ export class Settings implements OnInit {
     this.showDeleteDialog.set(false);
   }
 
-  /** DELETE /api/account, then sign out. The server re-checks the typed email. */
+  /**
+   * DELETE /api/account, then sign out. The server re-checks the typed email; a demo account
+   * sends none.
+   */
   deleteAccount(): void {
     if (!this.canConfirmDelete()) return;
 
+    const demo = this.isDemo();
     this.isDeletingAccount.set(true);
     this.deleteAccountError.set('');
     this.http
       .delete<void>(`${environment.apiUrl}/account`, {
-        body: { email: this.deleteConfirmEmail().trim() },
+        body: demo ? {} : { email: this.deleteConfirmEmail().trim() },
       })
       .subscribe({
         next: () => {
@@ -462,9 +478,11 @@ export class Settings implements OnInit {
         error: (err) => {
           this.isDeletingAccount.set(false);
           this.deleteAccountError.set(
-            err?.status === 400
-              ? copy.deleteAccount.mismatch
-              : failure(err, copy.deleteAccount.failed),
+            demo
+              ? failure(err, copy.deleteAccount.demo.failed)
+              : err?.status === 400
+                ? copy.deleteAccount.mismatch
+                : failure(err, copy.deleteAccount.failed),
           );
         },
       });

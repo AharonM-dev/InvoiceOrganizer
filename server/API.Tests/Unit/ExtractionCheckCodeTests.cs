@@ -9,8 +9,8 @@ public class ExtractionCheckCodeTests
 {
     private static readonly DateOnly Today = new(2026, 12, 8);
 
-    private static ExtractionCheck Only(ExtractedData data, string code) =>
-        Assert.Single(ExtractedDataValidator.Check(data, Today, TestRules.Allocation), c => c.Code == code);
+    private static ExtractionCheck Only(ExtractedData data, string code, bool manual = false) =>
+        Assert.Single(ExtractedDataValidator.Check(data, Today, TestRules.Allocation, manual), c => c.Code == code);
 
     [Fact]
     public void A_consistent_invoice_has_no_checks()
@@ -137,7 +137,31 @@ public class ExtractionCheckCodeTests
     {
         Assert.Equal(
             ["no-lines", "line-mismatch", "lines-vs-subtotal", "lines-vs-total", "totals-mismatch",
-             "tax-id-check-digit", "no-date", "future-date", "old-date", "allocation-missing"],
+             "tax-id-check-digit", "no-date", "future-date", "old-date", "allocation-missing", "vat-missing",
+             "duplicate-invoice"],
             CheckCodes.All);
+    }
+
+    [Fact]
+    public void A_manual_entry_with_only_a_total_says_its_vat_counts_as_zero()
+    {
+        var totalOnly = new ExtractedData { InvoiceDate = Today, Total = 234m, Items = [new() { UnitPrice = 234m, Quantity = 1 }] };
+
+        Only(totalOnly, CheckCodes.VatMissing, manual: true);
+        // A draft as read never gets it (D-30 B1 is about manual entry), and a VAT of 0 typed on purpose is entered.
+        Assert.DoesNotContain(ExtractedDataValidator.Check(totalOnly, Today, TestRules.Allocation), c => c.Code == CheckCodes.VatMissing);
+        totalOnly.VatAmount = 0m;
+        Assert.DoesNotContain(ExtractedDataValidator.Check(totalOnly, Today, TestRules.Allocation, manual: true),
+            c => c.Code == CheckCodes.VatMissing);
+    }
+
+    [Fact]
+    public void A_supplier_from_the_list_has_its_tax_id_on_file_so_it_is_not_checked()
+    {
+        var data = FakeInvoiceExtractor.NeedsAttentionInvoice(Today);
+        Only(data, CheckCodes.TaxIdCheckDigit);
+
+        data.SupplierId = 7;
+        Assert.DoesNotContain(ExtractedDataValidator.Check(data, Today, TestRules.Allocation), c => c.Code == CheckCodes.TaxIdCheckDigit);
     }
 }

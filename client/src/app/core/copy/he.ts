@@ -40,6 +40,8 @@ export const COPY = {
     backToHome: 'חזרה לבית',
     /** From a saved invoice or manual entry (spec §3: "→ חזרה לחשבוניות"). */
     backToInvoices: 'חזרה לחשבוניות',
+    /** Beside the brand in a demo account: quiet, not a banner (D-30, B7). */
+    demo: 'הדגמה',
   },
 
   /** The global capture action (spec §4.4, §7). */
@@ -286,6 +288,14 @@ export const COPY = {
       soFar: 'עד היום',
       /** After an earlier bar's value while the current period is open (D-14). */
       firstDays: (days: number) => (days === 1 ? 'היום הראשון' : `${days} הימים הראשונים`),
+      /**
+       * Under the chart while the period is open: what the dark part of an earlier bar is, the
+       * part the sentence compares (D-30, A2).
+       */
+      sameDaysLegend: (days: number) =>
+        days === 1
+          ? 'בכהה: היום הראשון של כל תקופה, שאותו משווים'
+          : `בכהה: ${days} הימים הראשונים של כל תקופה, שאותם משווים`,
     },
 
     /** Area 4 (spec §4.1, §5.3). */
@@ -603,7 +613,10 @@ export const COPY = {
       previous: 'הקודם',
       next: 'הבא',
       goTo: 'עבור לשדה',
+      /** Under review only: a saved invoice is approved already (B4). */
       canApprove: 'אפשר לאשר גם כך',
+      /** The duplicate warning's link to the saved invoice (D-30, A1). */
+      open: 'פתח',
     },
     /** Checked before sending, and the server's 400s the client words itself. */
     errors: {
@@ -655,6 +668,10 @@ export const COPY = {
       why: (threshold: string) =>
         `מעל ${threshold} לפני מע״מ, בלי מספר הקצאה אי אפשר לקזז את המע״מ.`,
     },
+    /** Manual entry with amounts and no VAT (D-30, B1): nothing is derived. */
+    'vat-missing': 'לא הוזן מע״מ, ייכלל כ־0. אם יש מע״מ בחשבונית, כדאי להזין אותו.',
+    /** The same supplier and number as a saved invoice; "פתח" opens it (D-30, A1). */
+    'duplicate-invoice': 'נראה שהחשבונית כבר נשמרה',
   },
 
   /** Where a field's value came from (S-02 level b, G3-03). */
@@ -722,6 +739,8 @@ export const COPY = {
       usernameRequired: 'יש למלא שם משתמש',
       email: 'אימייל',
       emailHint: 'האימייל משמש לכניסה, ואי אפשר לשנות אותו כאן',
+      /** A demo account, instead of its generated email (D-30, jj). */
+      demoNote: 'חשבון הדגמה · נמחק אוטומטית תוך 24 שעות',
       save: 'שמור שינויים',
       saving: 'שומר…',
       saved: 'הפרופיל נשמר',
@@ -800,6 +819,16 @@ export const COPY = {
       confirm: 'מחק את החשבון לצמיתות',
       mismatch: 'האימייל שהוקלד לא תואם לחשבון.',
       failed: 'מחיקת החשבון נכשלה. נסה שוב.',
+      /** A demo account: one plain confirmation, nothing to type (D-30, jj). */
+      demo: {
+        section: 'סיום ההדגמה',
+        sub: 'ההדגמה נמחקת מעצמה תוך 24 שעות. אפשר לסיים אותה כבר עכשיו.',
+        open: 'סיים את ההדגמה',
+        title: 'לסיים את ההדגמה?',
+        warning: 'החשבון וכל מה שהעלית בהדגמה יימחקו, ואי אפשר לשחזר אותם.',
+        confirm: 'סיים את ההדגמה',
+        failed: 'לא הצלחנו לסיים את ההדגמה. נסה שוב.',
+      },
     },
   },
 

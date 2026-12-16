@@ -68,11 +68,13 @@ const periodAt = (start: string): Json => {
   if (!found) throw new Error(`No period ${start} in the fixtures`);
   return found;
 };
+/** A bar of a closed period's comparison: whole, so no same-day part (D-30 A2). */
 const bar = (start: string, end: string, total: number, partial = false) => ({
   start,
   end,
   total,
   partial,
+  sameDays: null,
 });
 const september = bar('2026-09-01', '2026-09-30', 3132.69);
 const october = bar('2026-10-01', '2026-10-31', 798.12);
@@ -436,7 +438,9 @@ const settingsReady = async (page: Page) => {
  * Settings data the captured fixtures don't have: the profile's reporting period, two suppliers
  * with a default category and one global category (it has the "ברירת מחדל" tag and no actions).
  */
-function settingsData(profile: { reportingPeriod?: string } = {}): Record<string, MockResponse> {
+function settingsData(
+  profile: { reportingPeriod?: string; isDemo?: boolean } = {},
+): Record<string, MockResponse> {
   const fixtures = loadFixtures().api as Record<string, unknown>;
   const suppliers = fixtures[`GET ${url.suppliers}`] as { id: number }[];
   const categories = fixtures[`GET ${url.categories}`] as unknown[];
@@ -907,6 +911,24 @@ export const SCENARIOS: Scenario[] = [
     },
   },
   {
+    // The same supplier and number as a saved invoice (D-30 A1): a warning that links to it.
+    // Not on a desktop: the card arrives after the form is laid out, and there the form below it
+    // settles at one of two subpixel offsets (7 pixels apart, CI and local alike). The desktop
+    // warnings card is covered by invoice-review-warnings.
+    name: 'invoice-review-duplicate',
+    path: `/review/${meta.reviewDocuments.clean}`,
+    only: (combo) => combo.viewport !== 'desktop',
+    overrides: {
+      'GET /api/invoices/duplicate?supplierId=1&invoiceNumber=DEMO-1001': {
+        body: { invoiceId: 13 },
+      },
+    },
+    ready: async (page) => {
+      await invoiceReady(page);
+      await expect(page.getByRole('link', { name: 'פתח' })).toBeVisible();
+    },
+  },
+  {
     name: 'invoice-reading',
     path: `/review/${meta.reviewDocuments.clean}`,
     overrides: { [`GET ${url.draftClean}`]: draftConflict({ code: 'reading' }) },
@@ -1041,6 +1063,16 @@ export const SCENARIOS: Scenario[] = [
     path: '/settings',
     overrides: settingsData({ reportingPeriod: 'TwoMonths' }),
     ready: settingsReady,
+  },
+  {
+    // A demo account (D-30, jj): a note instead of the email, "סיים את ההדגמה", the header mark.
+    name: 'settings-demo',
+    path: '/settings',
+    overrides: settingsData({ isDemo: true }),
+    ready: async (page) => {
+      await settingsReady(page);
+      await expect(page.getByText('חשבון הדגמה · נמחק אוטומטית תוך 24 שעות')).toBeVisible();
+    },
   },
   {
     name: 'settings-categories-error',

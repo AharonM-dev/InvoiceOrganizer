@@ -25,6 +25,7 @@ const profile: ProfileDto = {
   email: 'user@example.com',
   username: 'user',
   reportingPeriod: 'Month',
+  isDemo: false,
 };
 
 describe('Settings', () => {
@@ -555,6 +556,30 @@ describe('Settings', () => {
       );
       expect(auth.logout).not.toHaveBeenCalled();
     });
+  });
+
+  it('a demo account shows a note instead of its email and ends with one plain confirmation', async () => {
+    const http = TestBed.inject(HttpTestingController);
+    profile$.next({ ...profile, isDemo: true });
+    categories$.next([]);
+    suppliers$.next([]);
+    await settled();
+    expect(section('st-profile').textContent).toContain('חשבון הדגמה · נמחק אוטומטית תוך 24 שעות');
+    expect(section('st-profile').textContent).not.toContain('user@example.com');
+
+    buttonIn(section('st-delete-account'), 'סיים את ההדגמה')!.click();
+    await settled();
+    expect(document.querySelector('#delete-confirm-email')).toBeNull();
+    const confirm = buttonIn(openDialog()!, 'סיים את ההדגמה')!;
+    expect(confirm.disabled).toBeFalse();
+    confirm.click();
+    await settled();
+
+    const request = http.expectOne((r) => r.method === 'DELETE' && r.url.endsWith('/account'));
+    expect(request.request.body).toEqual({});
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    await settled();
+    expect(auth.logout).toHaveBeenCalled();
   });
 
   describe('on a phone', () => {

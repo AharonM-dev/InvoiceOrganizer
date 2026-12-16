@@ -53,6 +53,7 @@ import { ShellState } from '../../../layout/shell/shell-state';
 import { FieldsSheet } from '../components/fields-sheet';
 import { FIELD_IDS, InvoiceFields, lineFieldId } from '../components/invoice-fields';
 import { InvoiceWarning } from '../data-access/check-messages';
+import { watchDuplicate } from '../data-access/duplicate-check';
 import { InvoiceApi } from '../data-access/invoice-api';
 import { EditorKind, InvoiceEditor } from '../data-access/invoice-editor';
 import {
@@ -544,6 +545,7 @@ export class InvoicePage {
         takeUntilDestroyed(this.destroyRef),
       )
       .subscribe((thresholds) => editor.thresholds.set(thresholds));
+    watchDuplicate(editor, this.api, invoiceId, this.injector);
     this.view.set({ kind: 'edit', editor, documentId, invoiceId, file, title });
     return editor;
   }

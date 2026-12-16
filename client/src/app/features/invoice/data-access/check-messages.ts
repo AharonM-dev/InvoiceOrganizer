@@ -6,7 +6,15 @@ import { ExtractionCheck } from '../../../shared/data-access/invoices/invoice.mo
  * the screen lists every warning; "עבור לשדה" moves focus to the control behind its anchor.
  */
 export type WarningAnchor =
-  'supplier' | 'invoiceDate' | 'total' | 'allocationNumber' | 'items' | 'itemsSum' | 'line';
+  | 'supplier'
+  | 'invoiceNumber'
+  | 'invoiceDate'
+  | 'vatAmount'
+  | 'total'
+  | 'allocationNumber'
+  | 'items'
+  | 'itemsSum'
+  | 'line';
 
 export interface InvoiceWarning {
   code: ExtractionCheck['code'];
@@ -15,6 +23,8 @@ export interface InvoiceWarning {
   line?: number;
   /** The control that "עבור לשדה" focuses: the printed amount the lines are compared with. */
   focus?: 'subtotal' | 'total';
+  /** The saved invoice a duplicate repeats: the card links to it ("פתח") instead of a field. */
+  invoiceId?: number;
   /** The full text, at the top. */
   text: string;
   /** Beside the field; the same as `text` unless the field's label already says what it is about. */
@@ -97,6 +107,10 @@ export function describeCheck(check: ExtractionCheck, context: WordingContext): 
         inline: `${state} · ${allocation.canApprove}. ${why}`,
       };
     }
+    case 'vat-missing':
+      return plain('vatAmount', words['vat-missing']);
+    case 'duplicate-invoice':
+      return { ...plain('invoiceNumber', words['duplicate-invoice']), invoiceId: check.invoiceId };
   }
 }
 

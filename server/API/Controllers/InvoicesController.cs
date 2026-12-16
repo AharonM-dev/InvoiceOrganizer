@@ -6,6 +6,7 @@ using API.DTOs.Ocr;
 using API.Entities;
 using API.Extensions;
 using API.Services;
+using API.Services.Extraction;
 using API.Services.Invoices;
 using API.Services.Periods;
 using Microsoft.AspNetCore.Authorization;
@@ -208,6 +209,21 @@ public class InvoicesController(
         });
     }
 
+    /// <summary>
+    /// The duplicate check of the invoice screen (D-30, A1): the user's saved invoice with this supplier and number,
+    /// other than <paramref name="excludeId"/> (the invoice on screen, when it is saved). Asked as the user edits the
+    /// supplier or the number, since the client can't see the other invoices. Never blocks a save. The number is matched
+    /// trimmed and with no case folding (invoice numbers are mostly digits); a blank one is never a duplicate.
+    /// </summary>
+    [HttpGet("duplicate")]
+    [ProducesResponseType<DuplicateInvoiceResult>(StatusCodes.Status200OK)]
+    public async Task<ActionResult<DuplicateInvoiceResult>> FindDuplicate(
+        [FromQuery] int? supplierId, [FromQuery] string? invoiceNumber, [FromQuery] int? excludeId, CancellationToken ct)
+    {
+        var id = await DuplicateInvoices.FindAsync(db, User.GetUserId(), supplierId, invoiceNumber, excludeId, ct);
+        return new DuplicateInvoiceResult(id);
+    }
+
     [HttpGet("{id:int}")]
     public async Task<ActionResult<InvoiceDetailDto>> GetOne(int id)
     {
@@ -371,3 +387,6 @@ public class InvoicesController(
         return NoContent();
     }
 }
+
+/// <summary>Response of <c>GET api/invoices/duplicate</c>: the saved invoice it repeats, or null.</summary>
+public sealed record DuplicateInvoiceResult(int? InvoiceId);

@@ -7,6 +7,9 @@
   <a class="shell-brand" routerLink="/home">
     <app-brand />
   </a>
+  @if (user()?.isDemo) {
+    <app-chip class="shell-demo">{{ copy.demo }}</app-chip>
+  }
 
   <nav class="shell-tabs" [attr.aria-label]="copy.mainNav">
     <a class="shell-tab" routerLink="/home" [attr.aria-current]="current('home')">

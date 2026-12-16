@@ -49,8 +49,10 @@ public class PeriodSummaryCalculatorTests
         var comparison = Calculate(march, "2027-03-14", invoices).Comparison;
 
         Assert.Equal((14, true, 50m, 100m, 1), (comparison.Days, comparison.Partial, comparison.Current, comparison.Average, comparison.PeriodsUsed));
-        // Bars are whole periods; the current one is flagged partial and shows everything dated in it.
-        Assert.Equal([(1_100m, false), (57m, true)], comparison.Bars.Select(b => (b.Total, b.Partial)));
+        // Bars are whole periods; the current one is flagged partial and shows everything dated in it. An earlier one
+        // carries its first 14 days, the part the sentence compares (D-30, A2).
+        Assert.Equal([(1_100m, false, (decimal?)100m), (57m, true, null)],
+            comparison.Bars.Select(b => (b.Total, b.Partial, b.SameDays)));
     }
 
     [Fact]
@@ -75,6 +77,8 @@ public class PeriodSummaryCalculatorTests
 
         // January's 30th is past day 28, but an ended February compares all of January.
         Assert.Equal((28, false, 200m, 300m, 1), (comparison.Days, comparison.Partial, comparison.Current, comparison.Average, comparison.PeriodsUsed));
+        // Compared whole, so the bars are whole: no same-day part.
+        Assert.All(comparison.Bars, b => Assert.Null(b.SameDays));
     }
 
     [Fact]

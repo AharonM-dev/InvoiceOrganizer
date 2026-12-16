@@ -1,6 +1,8 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 using API.Constants;
+using API.Controllers;
+using API.DTOs;
 using API.DTOs.Documents;
 using API.DTOs.Ocr;
 using API.Entities;
@@ -66,6 +68,39 @@ public class WaitingListTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Null(review.FailureCode);
 
         Assert.Equal((FailureCodes.Unreadable, 0), (items[2].FailureCode, items[2].CheckCount));
+    }
+
+    [Fact]
+    public async Task A_draft_counts_the_checks_its_review_shows()
+    {
+        var user = await factory.RegisterUserAsync("waiting");
+        var other = await factory.RegisterUserAsync("waiting");
+        var today = DateOnly.FromDateTime(DateTime.Now);
+        var draft = FakeInvoiceExtractor.NeedsAttentionInvoice(today);
+        // An earlier approval created the supplier (its ח.פ. is on file, so not checked again, B4) and this invoice.
+        var supplierId = await user.CreateSupplierAsync(draft.SupplierName!, taxId: null);
+        var saved = await user.CreateManualInvoiceAsync(new SaveInvoiceRequest
+        {
+            SupplierId = supplierId, InvoiceNumber = "DEMO-2002", InvoiceDate = today, Total = 50m,
+            Items = [new() { Name = "Line", UnitPrice = 50m, Quantity = 1m }],
+        });
+        await AddDocumentAsync(user, OcrStatuses.PendingValidation, Base, draft);
+
+        var item = Assert.Single(await WaitingAsync(user));
+
+        Assert.Equal(2, item.CheckCount);
+        Assert.Equal([CheckCodes.LinesVsSubtotal, CheckCodes.DuplicateInvoice], item.Checks.Select(c => c.Code));
+        Assert.Equal(saved, item.Checks[1].InvoiceId);
+
+        // The invoice screen asks the same question as the user edits: trimmed, never itself, never a blank number,
+        // never another user's invoice.
+        async Task<int?> DuplicateOf(TestUser asker, string query) =>
+            (await asker.Client.GetFromJsonAsync<DuplicateInvoiceResult>($"/api/invoices/duplicate?{query}"))!.InvoiceId;
+        Assert.Equal(saved, await DuplicateOf(user, $"supplierId={supplierId}&invoiceNumber=%20DEMO-2002%20"));
+        Assert.Null(await DuplicateOf(user, $"supplierId={supplierId}&invoiceNumber=DEMO-2002&excludeId={saved}"));
+        Assert.Null(await DuplicateOf(user, $"supplierId={supplierId}&invoiceNumber=%20"));
+        Assert.Null(await DuplicateOf(user, "invoiceNumber=DEMO-2002"));
+        Assert.Null(await DuplicateOf(other, $"supplierId={supplierId}&invoiceNumber=DEMO-2002"));
     }
 
     [Fact]
