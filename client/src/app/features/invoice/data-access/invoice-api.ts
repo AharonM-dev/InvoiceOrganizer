@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
@@ -55,6 +55,23 @@ export class InvoiceApi {
 
   delete(id: number): Observable<void> {
     return this.http.delete<void>(`${this.api}/invoices/${id}`);
+  }
+
+  /**
+   * The user's saved invoice with this supplier and number, other than `excludeId` (D-30, A1):
+   * `{ invoiceId }`, null for none.
+   */
+  duplicate(
+    query: { supplierId: number; invoiceNumber: string },
+    excludeId: number | null,
+  ): Observable<{ invoiceId: number | null }> {
+    let params = new HttpParams()
+      .set('supplierId', query.supplierId)
+      .set('invoiceNumber', query.invoiceNumber);
+    if (excludeId != null) params = params.set('excludeId', excludeId);
+    return this.http.get<{ invoiceId: number | null }>(`${this.api}/invoices/duplicate`, {
+      params,
+    });
   }
 
   /** The allocation-number schedule, earliest first (spec §5.2a). */

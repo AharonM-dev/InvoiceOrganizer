@@ -27,6 +27,15 @@ import {
  */
 export type EditorKind = 'draft' | 'fill' | 'new' | 'saved';
 
+/** What the duplicate check asks (D-30, A1): a supplier from the list and a number, trimmed. */
+export interface DuplicateQuery {
+  supplierId: number;
+  invoiceNumber: string;
+}
+
+export const sameDuplicateQuery = (a: DuplicateQuery | null, b: DuplicateQuery | null): boolean =>
+  a?.supplierId === b?.supplierId && a?.invoiceNumber === b?.invoiceNumber;
+
 /**
  * The category every line has, or null when a line has none or the lines differ. The invoice's
  * category is prefilled with it, so the invoice counts under it in the category breakdown, which
@@ -53,6 +62,11 @@ export class InvoiceEditor {
   readonly thresholds = signal<readonly AllocationThreshold[] | null>(null);
   /** "שמורה": the marks the server worked out; null for an invoice entered by hand. */
   readonly fieldSources = signal<FieldSources | null>(null);
+  /**
+   * The server's last answer to the duplicate check (`watchDuplicate`), with the question it
+   * answered: it counts only while the supplier and number still ask the same.
+   */
+  readonly duplicate = signal<{ query: DuplicateQuery; invoiceId: number } | null>(null);
 
   private nextKey: number;
 
@@ -110,7 +124,34 @@ export class InvoiceEditor {
       (this.kind === 'saved' && !this.fieldSources()),
   );
 
+  /**
+   * What the duplicate check asks: null with no supplier from the list (a new one has no invoices)
+   * or no number, which never match.
+   */
+  readonly duplicateQuery = computed<DuplicateQuery | null>(
+    () => {
+      const { supplierId, invoiceNumber } = this.draft();
+      const number = invoiceNumber.trim();
+      return supplierId != null && number ? { supplierId, invoiceNumber: number } : null;
+    },
+    { equal: sameDuplicateQuery },
+  );
+
+  /**
+   * The checks the server would run (spec §5.2a), then the duplicate check, which only the server
+   * can answer: kept while its answer is for the supplier and number on screen, so an edit clears
+   * it at once.
+   */
   readonly checks = computed(() => {
+    const duplicate = this.duplicate();
+    const found =
+      duplicate && sameDuplicateQuery(duplicate.query, this.duplicateQuery())
+        ? [{ code: 'duplicate-invoice' as const, invoiceId: duplicate.invoiceId }]
+        : [];
+    return [...this.pureChecks(), ...found];
+  });
+
+  private readonly pureChecks = computed(() => {
     const d = this.draft();
     return runChecks(
       {
@@ -125,7 +166,12 @@ export class InvoiceEditor {
         allocationNumber: d.allocationNumber,
         currency: d.currency,
       },
-      { today: this.today, thresholds: this.thresholds(), reportNoLines: this.kind === 'draft' },
+      {
+        today: this.today,
+        thresholds: this.thresholds(),
+        reportNoLines: this.kind === 'draft',
+        manual: this.manual(),
+      },
     );
   });
 

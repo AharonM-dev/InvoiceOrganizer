@@ -7,6 +7,7 @@ using API.Services.Extraction;
 using API.Services.Invoices;
 using API.Services.Periods;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 namespace API.Services.Demo;
@@ -80,7 +81,7 @@ public class DemoAccountService(
             await db.SaveChangesAsync(ct);
 
             await AddWaitingDocumentsAsync(user, now, today, copiedFiles, ct);
-            ExportPreviousPeriod(user, invoices, today);
+            await ExportPreviousPeriodAsync(user, invoices, today, ct);
             await db.SaveChangesAsync(ct);
 
             await tx.CommitAsync(ct);
@@ -162,14 +163,38 @@ public class DemoAccountService(
         return extracted < start ? start : extracted;
     }
 
+    /// <summary>How long before the current period starts the seed dates the previous period's export (B7).</summary>
+    public static readonly TimeSpan ExportBeforePeriodStart = TimeSpan.FromDays(3);
+
+    /// <summary>
+    /// When the seed says the previous period was exported: a few days before the current period starts, at 10:00
+    /// local time, so "הקובץ הורד ב־…" never reads as today, when the visitor exported nothing (D-30, B7). In UTC, as
+    /// exports are stored.
+    /// </summary>
+    public static DateTime ExportedAtFor(DateOnly today, ReportingPeriodLength length, TimeZoneInfo localZone)
+    {
+        var day = PeriodCalendar.For(today, length).Start.ToDateTime(new TimeOnly(10, 0)) - ExportBeforePeriodStart;
+        return TimeZoneInfo.ConvertTimeToUtc(day, localZone);
+    }
+
     /// <summary>
     /// Records the previous period as exported and not sent, with the same snapshot as
-    /// <c>PeriodsController.Export</c> (<see cref="PeriodExport.Snapshot"/>). Called after the invoices are saved,
-    /// so none of them is newer than the export and the period is not "changed since the export".
+    /// <c>PeriodsController.Export</c> (<see cref="PeriodExport.Snapshot"/>), dated by <see cref="ExportedAtFor"/>.
+    /// Called after the invoices are saved. Saving stamps them with the current time (<c>AppDbContext</c>), which
+    /// would be after that date and read as "changed since the export", so the invoices dated before the current
+    /// period are stamped an hour before it.
     /// </summary>
-    private void ExportPreviousPeriod(Users user, List<Invoice> invoices, DateOnly today)
+    private async Task ExportPreviousPeriodAsync(Users user, List<Invoice> invoices, DateOnly today, CancellationToken ct)
     {
-        var span = PeriodCalendar.Previous(PeriodCalendar.For(today, user.ReportingPeriod), user.ReportingPeriod);
+        var current = PeriodCalendar.For(today, user.ReportingPeriod);
+        var span = PeriodCalendar.Previous(current, user.ReportingPeriod);
+        var exportedAt = ExportedAtFor(today, user.ReportingPeriod, time.LocalTimeZone);
+
+        var stamped = exportedAt.AddHours(-1);
+        await db.Invoices
+            .Where(i => i.UserId == user.Id && i.InvoiceDate < current.Start)
+            .ExecuteUpdateAsync(set => set.SetProperty(i => i.CreatedAt, stamped).SetProperty(i => i.UpdatedAt, stamped), ct);
+
         var record = new ReportingPeriod
         {
             UserId = user.Id,
@@ -180,7 +205,7 @@ public class DemoAccountService(
         var approved = invoices
             .Where(i => i.Status == InvoiceStatus.Approved && span.Contains(i.InvoiceDate))
             .OrderBy(i => i.InvoiceDate).ThenBy(i => i.InvoiceNumber).ThenBy(i => i.Id);
-        PeriodExport.Snapshot(record, approved, time.GetUtcNow().UtcDateTime);
+        PeriodExport.Snapshot(record, approved, exportedAt);
         db.ReportingPeriods.Add(record);
     }
 }

@@ -72,7 +72,9 @@ export type CheckCode =
   | 'no-date'
   | 'future-date'
   | 'old-date'
-  | 'allocation-missing';
+  | 'allocation-missing'
+  | 'vat-missing'
+  | 'duplicate-invoice';
 
 /** One finding: a code and only the values that code uses (the others are left out). */
 export interface ExtractionCheck {
@@ -90,6 +92,8 @@ export interface ExtractionCheck {
   years?: number;
   /** Pre-VAT amount above which an allocation number is needed (allocation-missing). */
   threshold?: number;
+  /** The saved invoice this one seems to repeat (duplicate-invoice). */
+  invoiceId?: number;
 }
 
 /** A row of GET /api/rules/allocation-thresholds: from this date, above this pre-VAT amount. */

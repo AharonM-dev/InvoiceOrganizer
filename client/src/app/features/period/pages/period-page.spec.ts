@@ -37,8 +37,8 @@ function summary(p: PeriodDto, overrides: Partial<PeriodSummaryDto> = {}): Perio
       average: 1950,
       periodsUsed: 1,
       bars: [
-        { start: '2026-11-01', end: '2026-11-30', total: 1950, partial: true },
-        { start: p.start, end: p.end, total: 2183.75, partial: true },
+        { start: '2026-11-01', end: '2026-11-30', total: 3000, partial: false, sameDays: 1950 },
+        { start: p.start, end: p.end, total: 2183.75, partial: true, sameDays: null },
       ],
     },
     categories: [
@@ -530,10 +530,12 @@ describe('PeriodPage (home)', () => {
       const values = [...el().querySelectorAll('.home-comparison ul.sr-only li')].map(
         (li) => li.textContent,
       );
+      // The earlier bar's dark part is what the sentence compares (D-30 A2): its first 8 days.
       expect(values).toEqual([
-        'נובמבר 2026: ₪1,950.00 (8 הימים הראשונים)',
+        'נובמבר 2026: ₪3,000.00 (8 הימים הראשונים: ₪1,950.00)',
         'דצמבר 2026: ₪2,183.75 (עד היום)',
       ]);
+      expect(text()).toContain('בכהה: 8 הימים הראשונים של כל תקופה, שאותם משווים');
     });
 
     it('five earlier periods, and a fall as a negative percentage', async () => {
@@ -542,12 +544,14 @@ describe('PeriodPage (home)', () => {
         end: `2026-${m}-28`,
         total: 1000,
         partial: false,
+        sameDays: null,
       }));
       await open('/home', {
         comparison: { days: 31, partial: false, current: 920, average: 1000, periodsUsed: 5, bars },
       });
       expect(text()).toContain('−8% מהממוצע של 5 התקופות הקודמות');
       expect(text()).not.toContain('באותו מספר ימים');
+      expect(text()).not.toContain('בכהה');
       expect(el().querySelectorAll('.home-comparison ul.sr-only li').length).toBe(6);
     });
   });

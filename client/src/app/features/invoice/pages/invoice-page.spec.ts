@@ -139,7 +139,11 @@ describe('InvoicePage', () => {
     harness = await RouterTestingHarness.create();
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    // The debounced duplicate lookup (D-30 A1) is covered in the editor spec and the review e2e.
+    http.match((r) => r.url.endsWith('/invoices/duplicate'));
+    http.verify();
+  });
 
   const el = () => harness.fixture.nativeElement as HTMLElement;
   const text = () => el().textContent ?? '';

@@ -34,6 +34,7 @@ public class DemoAccountTests(DemoApiFactory factory) : IClassFixture<DemoApiFac
         // validation allows, so it is never accepted once the cleanup may delete the account.
         var profile = await client.GetFromJsonAsync<ProfileDto>("/api/account/profile");
         Assert.Equal(user.Id, profile!.Id);
+        Assert.True(profile.IsDemo);
         var stored = await factory.WithDbAsync(db => db.Users.AsNoTracking().SingleAsync(u => u.Id == user.Id));
         Assert.True(stored.IsDemo);
         var expires = new JwtSecurityTokenHandler().ReadJwtToken(user.Token).ValidTo;
@@ -52,6 +53,9 @@ public class DemoAccountTests(DemoApiFactory factory) : IClassFixture<DemoApiFac
         Assert.False(previous.Changed);
         Assert.NotNull(previous.ExportedAt);
         Assert.Null(previous.SentAt);
+        // Exported a few days before this period started, not by the visitor today (B7).
+        Assert.Equal(DemoAccountService.ExportedAtFor(DateOnly.FromDateTime(DateTime.Now), stored.ReportingPeriod, TimeZoneInfo.Local),
+            previous.ExportedAt!.Value, TimeSpan.FromSeconds(1));
         Assert.Equal(PeriodState.Ready, periods[2].State);
 
         // Three documents waiting for review; one has check codes.
@@ -61,6 +65,11 @@ public class DemoAccountTests(DemoApiFactory factory) : IClassFixture<DemoApiFac
         Assert.All(waiting, w => Assert.NotNull(w.SupplierName));
         var flagged = Assert.Single(waiting, w => w.CheckCount > 0);
         Assert.Equal([CheckCodes.LinesVsSubtotal, CheckCodes.TaxIdCheckDigit], flagged.Checks.Select(c => c.Code).Order());
+
+        // Ending the demo needs no typed email (D-30, jj).
+        var end = await client.SendAsync(new HttpRequestMessage(HttpMethod.Delete, "/api/account") { Content = JsonContent.Create(new { }) });
+        Assert.Equal(HttpStatusCode.NoContent, end.StatusCode);
+        Assert.False(await factory.WithDbAsync(db => db.Users.AnyAsync(u => u.Id == user.Id)));
         Assert.Equal(3, waiting.Select(w => w.SupplierName).Distinct().Count());
     }
 

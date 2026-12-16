@@ -21,6 +21,7 @@ const options = (overrides: Partial<CheckOptions> = {}): CheckOptions => ({
   today: TODAY,
   thresholds: THRESHOLDS,
   reportNoLines: true,
+  manual: false,
   ...overrides,
 });
 
@@ -142,6 +143,15 @@ describe('runChecks', () => {
     expect(codes(input({ total: 240, lines: [] }), options({ reportNoLines: false }))).toEqual([
       'totals-mismatch',
     ]);
+  });
+
+  it('says a manual entry with only a total counts its VAT as 0 (D-30 B1)', () => {
+    const totalOnly = input({ subtotal: null, vatAmount: null, total: 234, lines: [] });
+    const manual = options({ reportNoLines: false, manual: true });
+    expect(codes(totalOnly, manual)).toEqual(['vat-missing']);
+    // As read, never; and a VAT of 0 typed on purpose is entered.
+    expect(codes(totalOnly, options({ reportNoLines: false }))).toEqual([]);
+    expect(codes({ ...totalOnly, vatAmount: 0 }, manual)).toEqual([]);
   });
 
   it('checks the ח.פ. only when there is one', () => {

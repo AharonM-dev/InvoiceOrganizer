@@ -102,6 +102,12 @@ async function routeApi(
     return route.fulfill({ status: 200, json: fixtures.api[key] });
   }
 
+  // The duplicate check (D-30 A1) asks again as the supplier or number changes: no duplicate,
+  // unless a scenario overrides that exact question.
+  if (request.method() === 'GET' && url.pathname === '/api/invoices/duplicate') {
+    return route.fulfill({ status: 200, json: { invoiceId: null } });
+  }
+
   log.unmatched.push(key);
   return route.fulfill({ status: 404, json: { title: `No visual fixture for ${key}` } });
 }

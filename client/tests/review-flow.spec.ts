@@ -65,6 +65,44 @@ test('upload, review, correct a quantity and approve', async ({ page, seedApi })
 });
 
 /**
+ * The duplicate warning (D-30 A1): the same supplier and number as a saved invoice warns, with
+ * "פתח" to that invoice; another number clears it at once; approving works with it shown.
+ */
+test('a duplicate of a saved invoice warns, links to it and still approves', async ({
+  page,
+  seedApi,
+}) => {
+  const invoiceNumber = `E2E-DUP-${Date.now()}`;
+  seedApi.deleteAfterTest(invoiceNumber);
+  // Both are the Fake "clean" invoice, matched to the same supplier of the seed user.
+  const savedId = await seedApi.createInvoice(invoiceNumber);
+  const { documentId } = await seedApi.uploadDocument(`${invoiceNumber}-doc`);
+
+  await loginAsSeedUser(page);
+  await page.goto(`/review/${documentId}`);
+  const number = page.locator('#inv-number');
+  const warnings = page.locator('.ip-warnings');
+
+  await number.fill(invoiceNumber);
+  await expect(warnings).toContainText('נראה שהחשבונית כבר נשמרה');
+  await expect(warnings.getByRole('link', { name: 'פתח' })).toHaveAttribute(
+    'href',
+    `/invoices/${savedId}`,
+  );
+
+  await number.fill(`${invoiceNumber}-B`);
+  await expect(page.getByText('נראה שהחשבונית כבר נשמרה')).toHaveCount(0);
+
+  await number.fill(invoiceNumber);
+  await expect(warnings).toContainText('נראה שהחשבונית כבר נשמרה');
+  const approved = page.waitForResponse(
+    (res) => res.request().method() === 'POST' && res.url().endsWith('/api/ocr/validate'),
+  );
+  await page.locator('.ip-primary').first().click();
+  expect((await approved).status()).toBe(200);
+});
+
+/**
  * "אשר והמשך לבאה" (R5.2), the demo flow: three documents waiting, approved from Home. The first two
  * move on to the next one; the last reads "אשר" and goes home with "אושרה. זו הייתה האחרונה".
  *

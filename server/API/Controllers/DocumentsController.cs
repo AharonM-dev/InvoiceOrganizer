@@ -100,14 +100,23 @@ public class DocumentsController(
             .ToListAsync();
 
         var today = DateOnly.FromDateTime(time.GetLocalNow().DateTime);
-        return docs.Select(d =>
+        // The same rule the period summary counts it by: only a document waiting for review has a draft.
+        var pending = docs.Select(d => PendingDrafts.Read(d.OcrStatus, d.ExtractedJson, d.UploadedAt, time.LocalTimeZone)).ToList();
+        var drafts = pending.Select(p => p.Draft).OfType<ExtractedData>().ToList();
+        await MatchSuppliersAsync(drafts, userId);
+        var duplicates = await DuplicateInvoices.FindAllAsync(db, userId, drafts.Select(d => (d.SupplierId, d.InvoiceNumber)));
+
+        return docs.Select((d, index) =>
         {
-            // The same rule the period summary counts it by: only a document waiting for review has a draft.
-            var pending = PendingDrafts.Read(d.OcrStatus, d.ExtractedJson, d.UploadedAt, time.LocalTimeZone);
-            var draft = pending.Draft;
-            // Checked now rather than read from the draft: older drafts have no codes, and date checks
-            // ("in the future") follow today.
+            var draft = pending[index].Draft;
+            // Checked now rather than read from the draft: older drafts have no codes, and date checks ("in the
+            // future") follow today. Checked as the invoice screen checks it, so the count here is the one the opened
+            // invoice shows (B4): with the supplier it pre-selects, then the duplicate check (D-30, A1).
             var checks = draft is null ? [] : ExtractedDataValidator.Check(draft, today, allocation.Value);
+            if (draft is { SupplierId: { } supplierId } && DuplicateInvoices.Key(draft.InvoiceNumber) is { } number &&
+                duplicates.TryGetValue((supplierId, number), out var duplicateOf))
+                checks.Add(DuplicateInvoices.CheckFor(duplicateOf)!);
+
             return new WaitingItemDto
             {
                 Id = d.Id,
@@ -118,9 +127,9 @@ public class DocumentsController(
                     _ => WaitingStatus.Failed,
                 },
                 SupplierName = string.IsNullOrWhiteSpace(draft?.SupplierName) ? null : draft.SupplierName.Trim(),
-                EstimatedTotal = pending.Estimate,
-                Date = pending.Date,
-                DateIsUploadDate = pending.DateIsUploadDate,
+                EstimatedTotal = pending[index].Estimate,
+                Date = pending[index].Date,
+                DateIsUploadDate = pending[index].DateIsUploadDate,
                 UploadedAt = DateTime.SpecifyKind(d.UploadedAt, DateTimeKind.Utc),
                 FileType = AllowedFileTypes.TryGetValue(Path.GetExtension(d.FilePath), out var t) ? t.FileType : "",
                 CheckCount = checks.Count,
@@ -129,6 +138,31 @@ public class DocumentsController(
                 FailureCode = d.OcrStatus == OcrStatuses.Failed ? d.FailureCode ?? FailureCodes.Unreadable : null,
             };
         }).ToList();
+    }
+
+    /// <summary>
+    /// Sets each draft's supplier the way <c>GET api/ocr/draft</c> pre-selects it (<see cref="SupplierResolver.FindExistingAsync"/>:
+    /// by tax id, then by trimmed name), with one query for the whole list. A supplier from the list has its ח.פ. on
+    /// file, so the check skips it, as the invoice screen does (B4).
+    /// </summary>
+    private async Task MatchSuppliersAsync(List<ExtractedData> drafts, string userId)
+    {
+        if (drafts.All(d => d.SupplierId is not null))
+            return;
+
+        var suppliers = await db.Suppliers.AsNoTracking()
+            .Where(s => s.UserId == userId)
+            .OrderBy(s => s.Id)
+            .Select(s => new { s.Id, s.TaxId, s.Name })
+            .ToListAsync();
+
+        foreach (var draft in drafts.Where(d => d.SupplierId is null))
+        {
+            var taxId = TaxIds.Normalize(draft.SupplierTaxId);
+            var name = draft.SupplierName?.Trim();
+            draft.SupplierId = (taxId is null ? null : suppliers.FirstOrDefault(s => s.TaxId == taxId))?.Id
+                ?? (string.IsNullOrEmpty(name) ? null : suppliers.FirstOrDefault(s => s.Name.Trim() == name))?.Id;
+        }
     }
 
     /// <summary>Streams the original file of an uploaded document, for inline viewing.</summary>

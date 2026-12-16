@@ -43,14 +43,22 @@ public static class ExtractedDataValidator
         data.Checks = checks;
     }
 
-    /// <summary>The findings for a draft, as codes. Pure.</summary>
-    public static List<ExtractionCheck> Check(ExtractedData data, DateOnly today, AllocationNumberOptions allocation)
+    /// <summary>
+    /// The findings for a draft, as codes. Pure. <paramref name="manual"/>: typed by hand rather than read, which only
+    /// the client's mirror sees today (invoice-checks.ts): the server checks drafts as read.
+    /// </summary>
+    public static List<ExtractionCheck> Check(ExtractedData data, DateOnly today, AllocationNumberOptions allocation,
+        bool manual = false)
     {
         var checks = new List<ExtractionCheck>();
 
         CheckLines(data, checks);
         CheckTotals(data, checks);
-        CheckTaxId(data.SupplierTaxId, checks);
+        if (manual)
+            CheckVatEntered(data, checks);
+        // A supplier from the user's list has its ח.פ. on file already: only a new supplier's is saved, so checked.
+        if (data.SupplierId is null)
+            CheckTaxId(data.SupplierTaxId, checks);
         CheckDate(data.InvoiceDate, today, checks);
         CheckAllocationNumber(data, allocation, checks);
 
@@ -103,6 +111,16 @@ public static class ExtractedDataValidator
         {
             checks.Add(new ExtractionCheck { Code = CheckCodes.TotalsMismatch, Subtotal = subtotal, VatAmount = vat, Total = total });
         }
+    }
+
+    /// <summary>
+    /// A manual entry with amounts but no VAT is summed with VAT 0, so it says so (D-30, B1). Nothing is derived. A
+    /// VAT of 0 typed on purpose is entered.
+    /// </summary>
+    private static void CheckVatEntered(ExtractedData data, List<ExtractionCheck> checks)
+    {
+        if (data.VatAmount is null && (data.Total is not null || data.Subtotal is not null))
+            checks.Add(new ExtractionCheck { Code = CheckCodes.VatMissing });
     }
 
     private static void CheckTaxId(string? taxId, List<ExtractionCheck> checks)
@@ -195,6 +213,8 @@ public static class ExtractedDataValidator
         CheckCodes.OldDate => $"תאריך החשבונית ({c.Date:dd/MM/yyyy}) ישן מ-{c.Years} שנים. ייתכן שהשנה זוהתה בטעות.",
         CheckCodes.AllocationMissing =>
             $"הסכום לפני מע״מ גבוה מ-{Money(c.Threshold)} ואין מספר הקצאה. בלי מספר הקצאה לא ניתן לקזז את המע״מ.",
+        CheckCodes.VatMissing => "לא הוזן מע״מ, ייכלל כ־0.",
+        CheckCodes.DuplicateInvoice => "נראה שהחשבונית כבר נשמרה.",
         _ => throw new ArgumentOutOfRangeException(nameof(c), c.Code, "Unknown check code."),
     };
 

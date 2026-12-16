@@ -7,6 +7,7 @@ import {
   categoryDoughnutOptions,
   categoryPalette,
   chartFont,
+  comparisonBarData,
   overviewTrendOptions,
   prefersReducedMotion,
   readChartColors,
@@ -164,6 +165,21 @@ describe('chart theme', () => {
     it("keeps Chart.js's own animation otherwise", () => {
       stubReducedMotion(false);
       for (const build of Object.values(builders)) expect('animation' in build()).toBeFalse();
+    });
+  });
+
+  describe('comparison bars (D-30 A2)', () => {
+    it('splits an earlier bar into its same-day part, dark, and the rest, light, on top', () => {
+      const data = comparisonBarData(COLORS, [
+        { label: 'אוק', value: 800, current: false, partial: false, sameDays: null },
+        { label: 'נוב', value: 3000, current: false, partial: false, sameDays: 1950 },
+        { label: 'דצמ', value: 2183.75, current: true, partial: false, sameDays: null },
+      ]);
+      const [lower, upper] = data.datasets;
+      expect(lower.data).toEqual([800, 1950, 2183.75]);
+      expect(upper.data).toEqual([0, 1050, 0]);
+      expect(lower.backgroundColor).toEqual([COLORS.chartBar, COLORS.borderControl, COLORS.accent]);
+      expect(upper.backgroundColor).toBe(COLORS.chartBar);
     });
   });
 

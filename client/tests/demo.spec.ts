@@ -27,4 +27,8 @@ test('a visitor enters the demo from the landing page and sees the ready data', 
 
   // The seeded data: home (the period) lists the three documents waiting for review.
   await expect(page.locator('.waiting-list > li')).toHaveCount(3);
+
+  // It says it's a demo: a quiet mark in the header (D-30 B7).
+  expect(user.isDemo).toBe(true);
+  await expect(page.locator('app-shell-header .shell-demo')).toHaveText('הדגמה');
 });

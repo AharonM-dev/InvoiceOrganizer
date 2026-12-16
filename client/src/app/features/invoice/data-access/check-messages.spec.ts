@@ -17,6 +17,8 @@ describe('check messages', () => {
         { code: 'future-date', date: '2026-12-20' },
         { code: 'old-date', date: '2018-01-01', years: 7 },
         { code: 'allocation-missing', threshold: 10000 },
+        { code: 'vat-missing' },
+        { code: 'duplicate-invoice', invoiceId: 42 },
       ],
       ILS,
     );
@@ -31,8 +33,11 @@ describe('check messages', () => {
       'invoiceDate',
       'invoiceDate',
       'allocationNumber',
+      'vatAmount',
+      'invoiceNumber',
     ]);
     expect(warnings[1].line).toBe(2);
+    expect(warnings[11].invoiceId).toBe(42);
     expect(warnings[2].focus).toBe('subtotal');
     expect(warnings[3].focus).toBe('total');
     for (const warning of warnings) {

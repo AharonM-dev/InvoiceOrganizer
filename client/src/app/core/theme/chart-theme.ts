@@ -165,10 +165,20 @@ export interface ComparisonBar {
   current: boolean;
   /** Hatched: the current period is still open, so its bar covers part of it. */
   partial: boolean;
+  /**
+   * An earlier bar while the current period is open: the part of `value` the sentence compares,
+   * its first days (D-30 A2). Drawn dark, with the rest of the bar light on top. Null or left out:
+   * the bar is one colour, as a closed period's are.
+   */
+  sameDays?: number | null;
 }
 
 /** Bar corners: 10 at the top, 4 at the base (spec §6, G3-02). */
 const BAR_RADIUS = { topLeft: 10, topRight: 10, bottomLeft: 4, bottomRight: 4 };
+/** The lower part of a split bar: square at the top, where the light part sits on it. */
+const LOWER_RADIUS = { topLeft: 0, topRight: 0, bottomLeft: 4, bottomRight: 4 };
+/** The upper part of a split bar: rounded at the top only. */
+const UPPER_RADIUS = { topLeft: 10, topRight: 10, bottomLeft: 0, bottomRight: 0 };
 
 /**
  * Diagonal ink stripes on the light bar colour, for the current bar while its period is open.
@@ -197,29 +207,58 @@ export function hatchPattern(c: ChartColors): CanvasPattern | null {
   return ctx.createPattern(tile, 'repeat');
 }
 
-/** Bar data: earlier periods light, the current one ink, hatched while partial. */
+/** The part of an earlier bar the sentence compares, when it has one. */
+const sameDaysOf = (b: ComparisonBar): number | null =>
+  !b.current && b.sameDays != null ? b.sameDays : null;
+
+/**
+ * Bar data: earlier periods light, the current one ink, hatched while partial. Two stacked
+ * datasets: the lower one is the whole bar, or an earlier bar's same-day part in the control
+ * grey (D-30 A2); the upper one is the rest of a split bar, light, and 0 elsewhere.
+ */
 export function comparisonBarData(
   c: ChartColors,
   bars: readonly ComparisonBar[],
 ): ChartData<'bar'> {
   const hatch = bars.some((b) => b.current && b.partial) ? hatchPattern(c) : null;
+  const shape = {
+    borderSkipped: false,
+    maxBarThickness: 56,
+    categoryPercentage: 0.7,
+    barPercentage: 0.9,
+  } as const;
   return {
     labels: bars.map((b) => b.label),
     datasets: [
       {
-        data: bars.map((b) => b.value),
+        ...shape,
+        data: bars.map((b) => sameDaysOf(b) ?? b.value),
         backgroundColor: bars.map((b) => {
+          if (sameDaysOf(b) != null) return c.borderControl;
           if (!b.current) return c.chartBar;
           return b.partial && hatch ? hatch : c.accent;
         }),
-        hoverBackgroundColor: bars.map((b) => (b.current ? c.accent : c.chartOther)),
+        hoverBackgroundColor: bars.map((b) => {
+          if (b.current) return c.accent;
+          return sameDaysOf(b) != null ? c.textMuted : c.chartOther;
+        }),
         borderColor: bars.map((b) => (b.current && b.partial ? c.accent : 'transparent')),
         borderWidth: bars.map((b) => (b.current && b.partial ? 1.5 : 0)),
-        borderRadius: BAR_RADIUS,
-        borderSkipped: false,
-        maxBarThickness: 56,
-        categoryPercentage: 0.7,
-        barPercentage: 0.9,
+        borderRadius: bars.map((b) => {
+          const same = sameDaysOf(b);
+          return same != null && b.value - same > 0 ? LOWER_RADIUS : BAR_RADIUS;
+        }),
+      },
+      {
+        ...shape,
+        data: bars.map((b) => {
+          const same = sameDaysOf(b);
+          return same == null ? 0 : Math.max(b.value - same, 0);
+        }),
+        backgroundColor: c.chartBar,
+        hoverBackgroundColor: c.chartOther,
+        borderWidth: 0,
+        borderRadius: UPPER_RADIUS,
       },
     ],
   };
@@ -228,14 +267,16 @@ export function comparisonBarData(
 /**
  * The comparison chart's options: no legend, no y axis (the values are in the labels, the tooltip
  * and the text alternative), muted period labels under the bars. `valueLabels` leaves room above
- * the bars for barValueLabels. A tap or hover shows the value (spec §9 item 12).
+ * the bars for barValueLabels. A tap or hover shows the bar's lines (spec §9 item 12): its value,
+ * and for a split bar its same-day part too.
  */
 export function comparisonBarOptions(
   c: ChartColors,
   opts: {
     valueLabels: boolean;
     tooltipTitle: (index: number) => string;
-    value: (v: number) => string;
+    /** The tooltip's lines for a bar. */
+    tooltipLines: (index: number) => string[];
   },
 ): ChartOptions<'bar'> {
   return {
@@ -245,6 +286,9 @@ export function comparisonBarOptions(
     plugins: {
       legend: { display: false },
       tooltip: {
+        // Either part of a split bar shows the bar's tooltip, once.
+        mode: 'index',
+        filter: (item) => item.datasetIndex === 0,
         backgroundColor: c.surface,
         titleColor: c.text,
         bodyColor: c.textSecondary,
@@ -257,13 +301,18 @@ export function comparisonBarOptions(
         rtl: true,
         callbacks: {
           title: (items) => (items[0] ? opts.tooltipTitle(items[0].dataIndex) : ''),
-          label: (item) => opts.value(Number(item.raw)),
+          label: (item) => opts.tooltipLines(item.dataIndex),
         },
       },
     },
     scales: {
-      x: { grid: { display: false }, border: { display: false }, ticks: axisTicks(c) },
-      y: { display: false, beginAtZero: true },
+      x: {
+        stacked: true,
+        grid: { display: false },
+        border: { display: false },
+        ticks: axisTicks(c),
+      },
+      y: { stacked: true, display: false, beginAtZero: true },
     },
   };
 }
@@ -277,18 +326,20 @@ export function barValueLabels(c: ChartColors, format: (v: number) => string): P
     id: 'wfBarValueLabels',
     afterDatasetsDraw(chart: Chart<'bar'>) {
       const { ctx } = chart;
-      const meta = chart.getDatasetMeta(0);
-      const values = chart.data.datasets[0]?.data ?? [];
+      const datasets = chart.data.datasets;
+      const metas = datasets.map((_, i) => chart.getDatasetMeta(i));
       const font = chartFont();
       ctx.save();
       ctx.fillStyle = c.textSecondary;
       ctx.font = `${font.size}px ${font.family}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
-      meta.data.forEach((bar, i) => {
-        const value = Number(values[i]);
+      // The whole bar's value, above its top: the stacked parts summed (comparisonBarData).
+      metas[0]?.data.forEach((bar, i) => {
+        const value = datasets.reduce((sum, d) => sum + (Number(d.data[i]) || 0), 0);
         if (!Number.isFinite(value)) return;
-        ctx.fillText(format(value), bar.x, bar.y - 6);
+        const top = Math.min(...metas.map((m) => m.data[i]?.y ?? bar.y));
+        ctx.fillText(format(value), bar.x, top - 6);
       });
       ctx.restore();
     },

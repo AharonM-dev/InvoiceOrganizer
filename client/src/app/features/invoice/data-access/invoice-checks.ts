@@ -52,12 +52,18 @@ export interface CheckOptions {
    * without lines is normal (D-29).
    */
   reportNoLines: boolean;
+  /**
+   * Typed by hand (no document was read): amounts without VAT get `vat-missing` (D-30, B1). The
+   * server's mirror takes the same flag; it checks drafts as read, so it never sets it today.
+   */
+  manual: boolean;
 }
 
 export function runChecks(input: CheckInput, options: CheckOptions): ExtractionCheck[] {
   const checks: ExtractionCheck[] = [];
   checkLines(input, options, checks);
   checkTotals(input, checks);
+  if (options.manual) checkVatEntered(input, checks);
   checkTaxId(input.supplierTaxId, checks);
   checkDate(input.invoiceDate, options.today, checks);
   checkAllocationNumber(input, options.thresholds, checks);
@@ -112,6 +118,13 @@ function checkTotals(input: CheckInput, checks: ExtractionCheck[]): void {
     !areClose(subtotal + vatAmount, total, AMOUNT_TOLERANCE)
   ) {
     checks.push({ code: 'totals-mismatch', subtotal, vatAmount, total });
+  }
+}
+
+/** Amounts but no VAT: summed with VAT 0, and the warning says so. Nothing is derived. */
+function checkVatEntered(input: CheckInput, checks: ExtractionCheck[]): void {
+  if (!isNumber(input.vatAmount) && (isNumber(input.total) || isNumber(input.subtotal))) {
+    checks.push({ code: 'vat-missing' });
   }
 }
 

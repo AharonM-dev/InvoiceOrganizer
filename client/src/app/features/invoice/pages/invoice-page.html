@@ -194,7 +194,9 @@
       <p class="ip-warnings-head">
         <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
         <span class="ip-warnings-count">{{ status.toCheck(warnings().length) }}</span>
-        <span class="ip-warnings-ok">{{ copy.warnings.canApprove }}</span>
+        @if (ed.kind !== 'saved') {
+          <span class="ip-warnings-ok">{{ copy.warnings.canApprove }}</span>
+        }
       </p>
       <p class="ip-warnings-text" aria-live="polite">{{ w.text }}</p>
       <div class="ip-warnings-nav">
@@ -219,9 +221,15 @@
             <i class="pi pi-chevron-left" aria-hidden="true"></i>
           </button>
         }
-        <button type="button" class="wf-btn ip-goto" (click)="goToWarning(w)">
-          {{ copy.warnings.goTo }}
-        </button>
+        @if (w.invoiceId !== undefined) {
+          <a class="wf-btn ip-goto" [routerLink]="['/invoices', w.invoiceId]">
+            {{ copy.warnings.open }}
+          </a>
+        } @else {
+          <button type="button" class="wf-btn ip-goto" (click)="goToWarning(w)">
+            {{ copy.warnings.goTo }}
+          </button>
+        }
       </div>
     </section>
   } @else if (ed.kind === 'draft') {

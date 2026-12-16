@@ -2,7 +2,8 @@
   "GET /api/account/profile": {
     "id": "4bd46d63-ca19-4697-bc12-1e8f72faf834",
     "username": "משתמש דמו",
-    "email": "demo@invoiceorganizer.test"
+    "email": "demo@invoiceorganizer.test",
+    "isDemo": false
   },
   "GET /api/categories": [
     {
@@ -565,25 +566,29 @@
           "start": "2026-09-01",
           "end": "2026-09-30",
           "total": 3132.69,
-          "partial": false
+          "partial": false,
+          "sameDays": 1086.5
         },
         {
           "start": "2026-10-01",
           "end": "2026-10-31",
           "total": 798.12,
-          "partial": false
+          "partial": false,
+          "sameDays": 412.3
         },
         {
           "start": "2026-11-01",
           "end": "2026-11-30",
           "total": 3380.3,
-          "partial": false
+          "partial": false,
+          "sameDays": 785.4
         },
         {
           "start": "2026-12-01",
           "end": "2026-12-31",
           "total": 1529.79,
-          "partial": true
+          "partial": true,
+          "sameDays": null
         }
       ]
     },

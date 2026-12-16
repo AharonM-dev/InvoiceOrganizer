@@ -15,6 +15,12 @@ public class ProfileDto
 
     /// <summary>Month or two months (VAT reporting).</summary>
     public ReportingPeriodLength ReportingPeriod { get; set; }
+
+    /// <summary>
+    /// A demo account (<c>POST api/account/demo</c>), deleted after 24 hours: Settings shows a note instead of its
+    /// generated email, and the shell a "הדגמה" mark (D-30).
+    /// </summary>
+    public bool IsDemo { get; set; }
 }
 
 /// <summary>

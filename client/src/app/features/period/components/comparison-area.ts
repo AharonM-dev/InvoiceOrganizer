@@ -28,7 +28,9 @@ const wholeIls = new Intl.NumberFormat('en-US', {
 /**
  * Home's area 3, "בהשוואה לתקופות קודמות" (spec §4.1, §9 items 12 and 14): bars for up to six
  * periods, the one on screen last and in ink, hatched while it is still open; one sentence with
- * the change against the average of the earlier ones, over the same number of days. With no
+ * the change against the average of the earlier ones, over the same number of days. While the
+ * period is open, each earlier bar shows those days dark and the rest light, with a line under
+ * the chart that says so, so the sentence reads off the chart (D-30 A2). With no
  * earlier period, only the sentence. A list after the chart holds every value, at every width.
  * On a phone it folds into a row, and the bars carry no value labels (a tap shows the value).
  */
@@ -65,6 +67,9 @@ const wholeIls = new Intl.NumberFormat('en-US', {
               [plugins]="plugins()"
               [label]="copy.chartLabel"
             />
+            @if (legend(); as line) {
+              <p class="comparison-legend">{{ line }}</p>
+            }
             <ul class="sr-only" [attr.aria-label]="copy.values">
               @for (v of values(); track v.start) {
                 <li>{{ v.text }}</li>
@@ -79,6 +84,12 @@ const wholeIls = new Intl.NumberFormat('en-US', {
     .comparison-sentence {
       margin: 0 0 16px;
       font-weight: var(--wf-weight-medium);
+    }
+
+    .comparison-legend {
+      margin: 8px 0 0;
+      color: var(--wf-text-muted);
+      font-size: var(--wf-font-size-sm);
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -113,6 +124,7 @@ export class ComparisonArea {
         value: b.total,
         current: i === bars.length - 1,
         partial: b.partial,
+        sameDays: b.sameDays,
       })),
     );
   });
@@ -122,8 +134,20 @@ export class ComparisonArea {
     return comparisonBarOptions(this.colors(), {
       valueLabels: !this.device.phone(),
       tooltipTitle: (i) => (bars[i] ? periodLabel(bars[i].start, bars[i].end) : ''),
-      value: (v) => formatIls(v),
+      tooltipLines: (i) => {
+        const b = bars[i];
+        if (!b) return [];
+        const lines = [formatIls(b.total)];
+        if (b.sameDays != null) lines.push(this.sameDaysText(b.sameDays));
+        return lines;
+      },
     });
+  });
+
+  /** Under the chart while earlier bars are split: what their dark part is. */
+  protected readonly legend = computed(() => {
+    const c = this.comparison();
+    return c?.bars.some((b) => b.sameDays != null) ? this.copy.sameDaysLegend(c.days) : null;
   });
 
   /** Value labels above the bars, from 768 only. */
@@ -131,15 +155,19 @@ export class ComparisonArea {
     this.device.phone() ? [] : [barValueLabels(this.colors(), (v) => wholeIls.format(v))],
   );
 
+  /** "8 הימים הראשונים: ₪1,950.00", an earlier bar's same-day part. */
+  private sameDaysText(amount: number): string {
+    return `${this.copy.firstDays(this.comparison()?.days ?? 0)}: ${formatIls(amount)}`;
+  }
+
   /** The text alternative: every period and its value. */
   protected readonly values = computed(() => {
     const c = this.comparison();
     const bars = c?.bars ?? [];
-    return bars.map((b, i) => {
+    return bars.map((b) => {
       let note = '';
-      if (b.partial) {
-        note = ` (${i === bars.length - 1 ? this.copy.soFar : this.copy.firstDays(c?.days ?? 0)})`;
-      }
+      if (b.partial) note = ` (${this.copy.soFar})`;
+      else if (b.sameDays != null) note = ` (${this.sameDaysText(b.sameDays)})`;
       return {
         start: b.start,
         text: `${periodLabel(b.start, b.end)}: ${formatIls(b.total)}${note}`,
