@@ -389,3 +389,7 @@ server/API.Tests/      xUnit unit and integration tests
 .github/workflows/     CI (server, client, visual) and repository hygiene
 docs/                  design system, product review and screenshots
 ```
+
+## License
+
+[MIT](LICENSE)
