@@ -28,7 +28,8 @@ import { ShellSection, ShellState } from '../shell/shell-state';
  * A demo account shows a quiet "הדגמה" chip after the brand (D-30, B7).
  *
  * Focus order: brand → tabs → capture → avatar. The avatar opens a menu (tablet, desktop) or a
- * sheet (phone) with the user's name and email, הגדרות and יציאה.
+ * sheet (phone) with the user's name and email, הגדרות and יציאה. A demo account shows
+ * "חשבון הדגמה" there instead of its generated email (D-30, jj).
  */
 @Component({
   selector: 'app-shell-header',

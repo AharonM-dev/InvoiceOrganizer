@@ -44,7 +44,11 @@
       @if (user(); as u) {
         <div appMenuHeader class="shell-who">
           <span class="shell-who-name">{{ u.username }}</span>
-          <span class="shell-who-email" dir="ltr">{{ u.email }}</span>
+          @if (u.isDemo) {
+            <span class="shell-who-demo">{{ copy.demoAccount }}</span>
+          } @else {
+            <span class="shell-who-email" dir="ltr">{{ u.email }}</span>
+          }
         </div>
       }
       <a appMenuItem routerLink="/settings">
@@ -67,7 +71,11 @@
   @if (user(); as u) {
     <div class="wf-menu-header shell-who">
       <span class="shell-who-name">{{ u.username }}</span>
-      <span class="shell-who-email" dir="ltr">{{ u.email }}</span>
+      @if (u.isDemo) {
+        <span class="shell-who-demo">{{ copy.demoAccount }}</span>
+      } @else {
+        <span class="shell-who-email" dir="ltr">{{ u.email }}</span>
+      }
     </div>
   }
   <a class="wf-sheet-action" routerLink="/settings">

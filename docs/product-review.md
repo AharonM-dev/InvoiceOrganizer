@@ -14,14 +14,16 @@
 > | 1. Saved total ~4.7× too high (line total mapped as unit price) | Fixed in [#3](https://github.com/AharonM-dev/InvoiceOrganizer/pull/3): unit price and line total are separate fields, and the server checks the lines against the printed totals. Decimal quantities are still on the roadmap. |
 > | 2. Review screen was read-only | Fixed in [#5](https://github.com/AharonM-dev/InvoiceOrganizer/pull/5): editable lines, add/remove a line, and a live total compared with the document. |
 > | 3. Fake document preview | Fixed in [#5](https://github.com/AharonM-dev/InvoiceOrganizer/pull/5): the real uploaded file is shown beside the fields, served through an authenticated, owner-only endpoint. |
-> | 4–5. Reports stuck loading, wrong monthly average and budget, no overspend alert | Fixed in [#4](https://github.com/AharonM-dev/InvoiceOrganizer/pull/4). |
+> | 4–5. Reports stuck loading, wrong monthly average and budget, no overspend alert | Fixed in [#4](https://github.com/AharonM-dev/InvoiceOrganizer/pull/4). The redesign later removed the reports and the budget ([#80](https://github.com/AharonM-dev/InvoiceOrganizer/pull/80)): see the note below the table. |
 > | 6. New users had no categories | Fixed in [#6](https://github.com/AharonM-dev/InvoiceOrganizer/pull/6): 7 default categories on sign-up. |
 > | 7. Supplier not matched or pre-filled | Fixed in [#5](https://github.com/AharonM-dev/InvoiceOrganizer/pull/5): matched by tax id, then name; otherwise "new supplier" opens pre-filled. |
 > | 8. Invoice numbers limited to digits | Fixed in [#3](https://github.com/AharonM-dev/InvoiceOrganizer/pull/3). |
 > | 9. Technical error text after a failed extraction | Fixed in [#3](https://github.com/AharonM-dev/InvoiceOrganizer/pull/3) (safe Hebrew message) and [#5](https://github.com/AharonM-dev/InvoiceOrganizer/pull/5) ("try again"). |
-> | 10. No manual entry | Open (roadmap). The unsafe entity-bound `POST`/`PUT` endpoints were removed in [#2](https://github.com/AharonM-dev/InvoiceOrganizer/pull/2). |
-> | 11. Invoices list: no details, edit or file | The original file can be viewed from the list ([#5](https://github.com/AharonM-dev/InvoiceOrganizer/pull/5)). A details/edit screen is on the roadmap. |
+> | 10. No manual entry | Done: manual entry without a file in [#29](https://github.com/AharonM-dev/InvoiceOrganizer/pull/29), now part of the invoice screen ([#77](https://github.com/AharonM-dev/InvoiceOrganizer/pull/77)). The unsafe entity-bound `POST`/`PUT` endpoints were removed in [#2](https://github.com/AharonM-dev/InvoiceOrganizer/pull/2). |
+> | 11. Invoices list: no details, edit or file | Done: the original file can be viewed from the list ([#5](https://github.com/AharonM-dev/InvoiceOrganizer/pull/5)), and a saved invoice opens in an edit screen ([#29](https://github.com/AharonM-dev/InvoiceOrganizer/pull/29)), now the invoice screen ([#77](https://github.com/AharonM-dev/InvoiceOrganizer/pull/77)). |
 > | Dead buttons | Implemented or removed in [#5](https://github.com/AharonM-dev/InvoiceOrganizer/pull/5) and [#6](https://github.com/AharonM-dev/InvoiceOrganizer/pull/6). |
+>
+> After this review, the redesign replaced the dashboard, the reports and the monthly budget with Home's period view and the export for the accountant. See the [README](../README.md) for the app as it is now.
 >
 > "Tracks" in section 4 are the work streams of the upgrade plan. The amounts in section 2 come from fictitious test data.
 

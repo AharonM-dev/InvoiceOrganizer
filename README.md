@@ -63,7 +63,7 @@ The interface is in Hebrew (RTL), for phone, tablet and desktop alike.
 
 ![Home: the waiting list, the period card and the comparison with earlier periods](docs/screenshots/home.png)
 
-**The invoice screen, in review:** this fictitious invoice was approved once, then uploaded again. The second copy is flagged as a likely duplicate, beside the invoice number and in the checks at the top, where "פתח" opens the saved one. Its lines also don't add up to the printed pre-VAT amount.
+**The invoice screen, in review:** this fictitious invoice has the same supplier and invoice number as one already saved, so it is flagged as a likely duplicate, beside the invoice number and in the checks at the top, where "פתח" opens the saved one. Its lines also don't add up to the printed pre-VAT amount.
 
 ![Invoice screen with the original beside the fields and the duplicate warning](docs/screenshots/invoice-review.png)
 
@@ -250,7 +250,7 @@ dotnet user-secrets set "Extraction:Provider" "Gemini"
 
 Restart the API. The model is set in `Gemini:Model` in `server/API/appsettings.json`. To go back to the fake provider: `dotnet user-secrets remove "Extraction:Provider"`. Demo accounts keep using the Fake provider either way.
 
-Gemini receives PDF, JPG and PNG files. A TIFF upload fails with a message asking for one of those formats.
+Gemini receives PDF, JPG and PNG files. A TIFF upload fails as an unsupported file type.
 
 > **Privacy.** The uploaded document is sent to Google. On the free tier, Google may use submitted content to improve its products, and it may be read by human reviewers. Check the current [Gemini API terms](https://ai.google.dev/gemini-api/terms) and **use fictitious invoices** for demos. Don't upload real invoices on the free tier.
 
